@@ -19,10 +19,10 @@ The notices and terms for incorporated materials remain applicable. See
 
 ## Vendor API inputs requiring distribution review
 
-**23 December 2026 review.** Publish the project source and notices separately
-from vendor archives and build outputs. Keep the simulator JAR, standalone CLI,
-generated indexes and bundles containing them out of public releases. A Maven
-scope of `provided` does not prevent this build from embedding classes.
+**23 December 2026 review.** The release workflow distributes the simulator
+and standalone CLI with embedded vendor classes and generated indexes. Vendor
+redistribution clearance remains unresolved. A Maven scope of `provided`
+does not prevent this build from embedding classes.
 
 The local simulator JAR contained the following entries when compared by path
 and byte content with the resolved Maven inputs. The standalone CLI includes
@@ -83,8 +83,11 @@ builds that Maven dependency reports label with the same SNAPSHOT version.
 Confirm the vendor permissions above and archive the exact dependency sources,
 license evidence and build instructions. For the shaded GlobalPlatformPro
 library, review [LGPL section 4](https://spdx.org/licenses/LGPL-3.0-only.html)
-and the applicable GPL requirements. Prepare the matching source and materials
-needed to rebuild or relink with a modified library, or establish another
-permitted distribution path. Preserve the applicable modification and reverse
+and the applicable GPL requirements. The workflow includes `globalplatformpro-sources.jar` from the same
+timestamped Maven build and the project source archive. To rebuild with a
+modified library, install the replacement in a local Maven repository, update
+`gppro.version` in the root POM and run `./mvnw -B clean install` with JDK 17.
+The standalone CLI is built under `tool/target/`. Verify the complete source
+and relinking materials for each release. Preserve the applicable modification and reverse
 engineering rights. The files in this package document attribution only.
 The source and relinking review and vendor redistribution clearance remain open.

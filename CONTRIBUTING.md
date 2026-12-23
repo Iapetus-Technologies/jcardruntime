@@ -63,3 +63,35 @@ Enable [GitHub push protection](https://docs.github.com/en/code-security/concept
 where available. CI runs after upload. A clean scan cannot establish that all
 data is safe to share. If a credential was exposed, revoke or rotate it
 immediately and coordinate cleanup of affected commits and copies.
+
+## Publishing a release
+
+A push to `main` starts verification and updates the `development` prerelease.
+To cut a permanent release, update the changelog, wait for the intended commit
+on `main` to pass CI, then push a new lightweight version tag. For example,
+to release the current verified remote tip as 0.1.0, run the following once.
+
+```sh
+git fetch origin main
+git tag v0.1.0 origin/main
+git push origin refs/tags/v0.1.0
+```
+
+The tag triggers the full matrix again. In the disposable build checkout,
+`python3 scripts/release.py --set-version v0.1.0` sets the Maven versions before
+compilation. To reproduce that build, run the same command in a fresh checkout
+of the tag before `./mvnw -B clean install`. Source archives reflect the original commit.
+
+Only the release job requests repository write access. It downloads the JDK 17
+JARs from the same workflow run. The temporary Actions artifact has one-day
+retention and can be downloaded before the other matrix jobs finish. If it
+expires, rerun all jobs. The release job fetches the matching GlobalPlatformPro
+sources and checks their pinned digest. Review the [distribution notice](README.md#releases).
+
+The rolling prerelease needs a writable `development` tag and editable release.
+After an interrupted update, verify the checksums and rerun the workflow for
+the same revision. Review any existing draft before retrying creation. For
+a local preview after packaging, run `python3 scripts/release.py --preview target/release-preview`.
+This downloads the pinned library sources and writes files locally without
+contacting the GitHub Releases API. Run `python3 scripts/test_release.py` to
+check release decisions with simulated GitHub responses.

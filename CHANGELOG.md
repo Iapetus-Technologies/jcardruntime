@@ -1,6 +1,6 @@
 # JCardRuntime change notes
 
-This log starts at the JCardEngine revision from which this simulator was derived. Entries describe changes made here. The [roadmap summary](ROADMAP.md#what-changed-since-jcardengine) pairs completed improvements with remaining work. No release has been published.
+This log starts at the JCardEngine revision from which this simulator was derived. Entries describe changes made here. The [roadmap summary](ROADMAP.md#what-changed-since-jcardengine) pairs completed improvements with remaining work.
 
 ## JCardEngine baseline · 29 November 2026
 
@@ -138,3 +138,8 @@ Established independent build coordinates, executable, reader identity and plugi
 
 - Documented the public contribution workflow from `main` and excluded Git bundles from new additions.
 - Added a source history check to the local and CI publication scan. It detects merges that introduce another root commit.
+
+## GitHub release automation · 23 December 2026
+
+- Added a rolling development prerelease for successful pushes to `main` and permanent releases for `vX.Y.Z` tags. Pull requests and manual checks remain verification-only.
+- Package the tested Linux JDK 17 JARs, sources, license materials, release notes and SHA-256 checksums. Include the matching GlobalPlatformPro source archive and disclose unresolved third-party rights.

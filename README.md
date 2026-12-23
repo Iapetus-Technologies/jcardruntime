@@ -40,15 +40,29 @@ Use trusted development applets and synthetic card data. Applets run inside
 your JVM. Keep private card profiles in `profiles/local/` and follow the
 [credential checks](CONTRIBUTING.md#keeping-credentials-out-of-git) before sharing changes.
 
-## Source distribution
+## Releases
 
-This repository publishes source under [Apache 2.0](LICENSE) with the
-[file-specific notices](THIRD-PARTY-NOTICES.md). The build resolves vendor
-artifacts separately. Check the applicable Oracle and GlobalPlatform terms
-before building. Keep the simulator and standalone CLI JARs private pending
-[redistribution clearance](THIRD-PARTY-NOTICES.md#vendor-api-inputs-requiring-distribution-review).
-The same applies to Maven repositories, build caches and release bundles
-containing those files.
+The [release workflow](.github/workflows/robot.yml) publishes to
+[GitHub Releases](https://github.com/Iapetus-Technologies/jcardruntime/releases)
+after all four verification jobs pass. Download **`jcardruntime.jar`** for
+the standalone CLI. Run `java -jar jcardruntime.jar --version` with JDK 17.
+
+| Trigger | Result |
+|---|---|
+| Push to `main` | Updates the rolling [development prerelease](https://github.com/Iapetus-Technologies/jcardruntime/releases/tag/development) if the tested commit is still the branch tip. |
+| Push a `vX.Y.Z` tag on a commit from `main` | Creates a permanent release using that Maven version. Existing published versions are left intact. |
+| Pull request or manual verification | Runs checks without publishing. |
+
+Each release includes the executable, library, thin CLI, Maven plugin, source
+JARs, the pinned GlobalPlatformPro source JAR, a project source ZIP, license
+materials, release notes and `SHA256SUMS`. After downloading the attached
+assets, run `sha256sum -c SHA256SUMS` in their directory. The manifest covers
+the named assets, excluding GitHub's automatic source archives.
+
+**Distribution notice** — The executable and simulator include Oracle and
+GlobalPlatform classes. [Redistribution rights and GlobalPlatformPro obligations](THIRD-PARTY-NOTICES.md#vendor-api-inputs-requiring-distribution-review)
+remain unresolved. The Apache 2.0 project license does not grant rights to vendor
+components. Review the applicable terms before building or redistributing.
 
 ## Build locally
 
