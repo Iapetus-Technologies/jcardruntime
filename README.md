@@ -27,7 +27,8 @@ available to class-file applets. Implementation is partial, especially for
 
 Compare [jCardSim, JCardEngine and JCardRuntime](notes/Simulator-Comparison.md) for development features, Java Card behavior and GlobalPlatform support.
 
-See the [compatibility guide](notes/Compatibility.md), [roadmap](ROADMAP.md) and [change log](CHANGELOG.md).
+See [what changed since JCardEngine and what’s next](ROADMAP.md#what-changed-since-jcardengine),
+the [dated change log](CHANGELOG.md) and the [compatibility guide](notes/Compatibility.md).
 
 See the [tool integration guide](notes/Tool-Integration.md) for IDE launches,
 debugger attachment and command events.

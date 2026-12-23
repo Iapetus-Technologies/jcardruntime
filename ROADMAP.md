@@ -1,18 +1,24 @@
 # JCardRuntime roadmap
 
-JCardRuntime runs JVM class files for Java Card applet development and IDE debugging. The [compatibility guide](notes/Compatibility.md) records current behavior and the [change log](CHANGELOG.md) records completed work. Keep 3.0.5 as the default and exercise 3.0.4, 3.0.5, 3.1 and 3.2 on each change.
+JCardRuntime runs JVM class files for Java Card applet development and IDE debugging. See the [compatibility guide](notes/Compatibility.md) for current behavior and limitations.
 
-## Current status and order of work
+## What changed since JCardEngine
 
-Reviewed on 23 December 2026. The milestones below describe acceptance criteria for future work. Update this snapshot when a milestone passes.
+The [JCardEngine baseline](CHANGELOG.md#jcardengine-baseline--29-november-2026) already provided a Java Card 3.0.5 simulator, CLI, trace plugin, virtual readers and GlobalPlatform management with SCP02 and SCP03.
 
-| Area | Available now | Next evidence needed |
+As of 23 December 2026, the completed changes below are available in the development build. The [change log](CHANGELOG.md) gives the dated history and test results. The numbered milestones below describe remaining work.
+
+| Area | Completed since the fork | Remaining work |
 |---|---|---|
-| Java Card | [Four selectable targets](README.md#choose-a-java-card-target) on a 3.0.5 implementation base. 3.1 and 3.2 support is partial. | Per-target declaration and behavior reports, including exclusions on older cards. |
-| GlobalPlatform | Three applet API profiles, configurable card identity, optional 2.3.1 discovery and selected management operations. | Separate management behavior profiles backed by command tests. |
-| Development tools | CLI, library, trace plugin, virtual reader, debugger probe and command events. | Versioned capabilities and session events. Keep the [tool integration guide](notes/Tool-Integration.md) current. |
-| Preview | The [version tests](simulator/src/test/java/pro/javacard/engine/JavaCardVersionTest.java) reject a preview target. | Explicit opt-in, isolated API inputs and an independent interoperability run. |
-| Publication | Local builds, release notes, dependency checks and secret scans. | Review source history before GitHub publication and clear third-party terms before binary distribution. |
+| Java Card APIs | Added [per-card target selection](README.md#choose-a-java-card-target) for 3.0.4, 3.0.5, 3.1 and 3.2, installation checks and selected newer methods. The default remains 3.0.5. | Expand partial 3.1 and 3.2 support and verify declarations and behavior on all four targets. |
+| APDUs | Corrected send bounds and extended length handling. Verified a 5 KiB echo through the packaged virtual reader. | **Next up** — interrupt transfers, test chaining and verify recovery on the next command. |
+| Applet lifecycle | Fixed cleanup after failed registration and refused selection. Tested [retry, removal and transient state](notes/Compatibility.md#installation-and-ownership). | Verify selection and deselection across multiple logical channels. |
+| Transactions | Added [rollback and commit capacity tracking](notes/Compatibility.md#persistent-transactions) for instrumented fields, array writes and supported atomic operations. | Verify object lifetime, library writes and overlapping atomic and non-atomic updates. |
+| Context and memory | Added [array ownership checks and configurable memory budgets](notes/Compatibility.md#context-isolation-and-memory-budgets). Stale shareable calls now fail after server removal. | Extend ownership checks and verify reclamation of retained package data. |
+| GlobalPlatform | Added [applet API profiles](notes/Compatibility.md#globalplatform-profiles), card settings, CLI secure channel selection and optional 2.3.1 discovery. | Verify management behavior separately from discovery and implement missing API methods. |
+| Development tools | Added installation checks, command events and configurable idle timeouts. Verified breakpoint, resume and reconnect behavior. | Add versioned capabilities and session events for [tool integrations](notes/Tool-Integration.md). |
+| PQC preview | Compared SDK inputs and [tested rejection of a preview target](simulator/src/test/java/pro/javacard/engine/JavaCardVersionTest.java). | Implement explicit preview selection and independently verify ML-KEM and ML-DSA. |
+| Builds and distribution | Added [isolated verification](README.md#verify-the-packaged-simulator), the 12-combination CLI installation test, release notes, license checks and secret scans. | Extend the matrix to APDU execution and resolve [binary redistribution rights](THIRD-PARTY-NOTICES.md#vendor-api-inputs-requiring-distribution-review). |
 
 **Order of work** — Start with APDU recovery in section 1. Run build and reference work in section 2 alongside it. Use the API inventory and reference fixtures to guide stable implementation. The section 3 pilot needs both the transport tests and reference setup. Stable releases can proceed independently of the preview. Apply section 6 to each publication, including the first source push.
 

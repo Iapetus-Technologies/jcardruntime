@@ -1,6 +1,6 @@
 # JCardRuntime change notes
 
-This log starts at the JCardEngine revision from which this simulator was derived. Entries describe changes made here. Future work and release criteria live in the [simulator roadmap](ROADMAP.md). No release has been published.
+This log starts at the JCardEngine revision from which this simulator was derived. Entries describe changes made here. The [roadmap summary](ROADMAP.md#what-changed-since-jcardengine) pairs completed improvements with remaining work. No release has been published.
 
 ## JCardEngine baseline · 29 November 2026
 
@@ -61,7 +61,7 @@ Established independent build coordinates, executable, reader identity and plugi
 ## Debugger and transaction boundaries · 22 December 2026
 
 - Added a real JDI breakpoint to the packaged loopback test. The applet command thread paused for 1.5 seconds with a 750 ms idle timeout. The command resumed and subsequent APDUs succeeded. A new TCP connection with explicit power-up reset the transient counter. Immediate session release on disconnect remains unverified.
-- Fixed unfinished transactions leaking out of `process()` and refused or exceptional `select()` calls. Normal process return with a pending transaction now yields `6F00` and discards pending response data. Explicit ISOException status words are preserved. Persistent writes still lack rollback.
+- Fixed unfinished transactions leaking out of `process()` and refused or exceptional `select()` calls. Normal process return with a pending transaction now yields `6F00` and discards pending response data. Explicit ISOException status words are preserved. The [later transaction update](#persistent-transactions-and-tool-integration--22-december-2026--unreleased) added rollback for supported persistent writes.
 - Added tests for status, observer depth, subsequent commands, explicit commit and abort, reset and deselection. Linux JDK 17 and 25 each passed 305 tests with one hardware skip. The JDK 17 packaged checks passed, including the plugin consumer, debugger, reconnect and CLI matrix.
 
 ## JCardRuntime naming and documentation · 22 December 2026 · Unreleased
