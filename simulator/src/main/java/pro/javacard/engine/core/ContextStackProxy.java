@@ -1,7 +1,9 @@
 // SPDX-FileCopyrightText: 2025 Martin Paljak <martin@martinpaljak.net>
+// Modified by JCardRuntime contributors in 2026.
 // SPDX-License-Identifier: Apache-2.0
 package pro.javacard.engine.core;
 
+import com.licel.jcardsim.base.Simulator;
 import javacard.framework.CardException;
 import javacard.framework.CardRuntimeException;
 import javacard.framework.ISOException;
@@ -41,6 +43,9 @@ public class ContextStackProxy {
     }
 
     private static Object invoke(EngineRegistryEntry server, Deque<EngineRegistryEntry> stack, Shareable shareable, Method method, Object[] args, boolean platform) throws Throwable {
+        if (Simulator.current().gp().lookup(server.getAID()) != server) {
+            throw new SecurityException("Shareable server no longer installed");
+        }
         Deque<EngineRegistryEntry> saved = null;
         if (platform) {
             log.debug("Switching from <platform> to {}", server.getAID());

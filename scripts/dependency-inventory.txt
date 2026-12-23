@@ -1,0 +1,55 @@
+# SPDX-FileCopyrightText: 2026 JCardRuntime contributors
+# SPDX-License-Identifier: Apache-2.0
+# Maven dependency:tree, all modules and scopes. Also list parent POM snapshot pins.
+# This inventory records review inputs. Redistribution decisions are in THIRD-PARTY-NOTICES.md.
+com.fasterxml.jackson.core:jackson-annotations:jar:2.23:compile
+com.fasterxml.jackson.core:jackson-annotations:jar:2.23:test
+net.bytebuddy:byte-buddy:jar:1.18.14:compile
+net.java.dev.jna:jna-jpms:jar:5.19.1:test
+net.sf.jopt-simple:jopt-simple:jar:5.0.4:compile
+org.apache.maven.plugin-tools:maven-plugin-annotations:jar:3.16.0:provided
+org.apache.maven:maven-artifact:jar:3.9.16:provided
+org.apache.maven:maven-model:jar:3.9.16:provided
+org.apache.maven:maven-plugin-api:jar:3.9.16:provided
+org.bouncycastle:bcpkix-jdk18on:jar:1.87:compile
+org.bouncycastle:bcprov-jdk18on:jar:1.87:compile
+org.bouncycastle:bcutil-jdk18on:jar:1.87:compile
+org.codehaus.plexus:plexus-classworlds:jar:2.11.0:provided
+org.codehaus.plexus:plexus-component-annotations:jar:2.2.0:provided
+org.codehaus.plexus:plexus-utils:jar:3.6.1:provided
+org.eclipse.sisu:org.eclipse.sisu.plexus:jar:1.0.0:provided
+org.jcommander:jcommander:jar:1.83:test
+org.jline:jline:jar:4.4.6:compile
+org.ow2.asm:asm-commons:jar:9.10.1:compile
+org.ow2.asm:asm-tree:jar:9.10.1:compile
+org.ow2.asm:asm:jar:9.10.1:compile
+org.slf4j:slf4j-api:jar:2.0.20:compile
+org.slf4j:slf4j-simple:jar:2.0.20:compile
+org.slf4j:slf4j-simple:jar:2.0.20:test
+org.snakeyaml:snakeyaml-engine:jar:3.0.1:test
+org.testng:testng:jar:7.12.0:test
+org.webjars:jquery:jar:3.7.1:test
+org.yaml:snakeyaml:jar:2.7:test
+pro.javacard:apdu4j-core:jar:26.11.29-SNAPSHOT:compile
+pro.javacard:apdu4j-jnasmartcardio:jar:26.11.29-SNAPSHOT:test
+pro.javacard:apdu4j-pcsc-sim:jar:26.11.29-SNAPSHOT:compile
+pro.javacard:apdu4j-pcsc:jar:26.11.29-SNAPSHOT:test
+pro.javacard:apdu4j-prefs:jar:26.11.29-SNAPSHOT:compile
+pro.javacard:apdu4j-remote:jar:26.11.29-SNAPSHOT:compile
+pro.javacard:capfile:jar:26.11.25:compile
+pro.javacard:globalplatformpro:jar:26.11.29-SNAPSHOT:compile
+pro.javacard:reproducible-zip:jar:26.11.25:compile
+pro.javacard:tlv:jar:26.11.29-SNAPSHOT:compile
+tools.jackson.core:jackson-core:jar:3.3.0:compile
+tools.jackson.core:jackson-core:jar:3.3.0:test
+tools.jackson.core:jackson-databind:jar:3.3.0:compile
+tools.jackson.core:jackson-databind:jar:3.3.0:test
+tools.jackson.dataformat:jackson-dataformat-yaml:jar:3.3.0:test
+vnd.globalplatform:api:jar:1.8:provided
+vnd.globalplatform:broker:jar:1.1:provided
+vnd.globalplatform:contactless:jar:1.4:provided
+vnd.oracle:javacard-sdk:jar:api-classic-3.0.5:26.0:provided
+26.11.29-20261129.155256-1
+26.11.29-20261129.160635-1
+26.11.29-20261129.202725-1
+26.11.29-20261130.062341-4

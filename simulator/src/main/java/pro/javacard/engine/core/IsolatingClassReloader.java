@@ -1,9 +1,12 @@
 // SPDX-FileCopyrightText: 2025 Martin Paljak <martin@martinpaljak.net>
+// Modified by JCardRuntime contributors in 2026.
 // SPDX-License-Identifier: Apache-2.0
 package pro.javacard.engine.core;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import pro.javacard.engine.JavaCardVersion;
+import pro.javacard.engine.globalplatform.GlobalPlatformProfile;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -36,12 +39,30 @@ public final class IsolatingClassReloader extends SecureClassLoader {
     }
 
     public IsolatingClassReloader(ClassLoader parent, EnumSet<Feature> features) {
+        this(parent, features, JavaCardVersion.JC_3_0_5);
+    }
+
+    private final AppletApi api;
+
+    public IsolatingClassReloader(ClassLoader parent, EnumSet<Feature> features, JavaCardVersion version) {
+        this(parent, features, version, GlobalPlatformProfile.CURRENT);
+    }
+
+    public IsolatingClassReloader(ClassLoader parent, EnumSet<Feature> features, JavaCardVersion version,
+                                  GlobalPlatformProfile profile) {
         super("isolating", parent);
+        api = new AppletApi(version, profile);
         this.features = EnumSet.copyOf(features);
     }
 
-    boolean isolates(String type) {
-        return isolated.contains(pkgname(type.replace('/', '.')));
+    public void verifyApplet(Class<?> clazz) {
+        api.verify(clazz);
+    }
+
+    public boolean isolates(String type) {
+        // Injected hooks always use the host card, even for fixtures in the runtime package.
+        String name = type.replace('/', '.');
+        return !name.equals(BytecodeUtils.SIMULATOR.replace('/', '.')) && isolated.contains(pkgname(name));
     }
 
     @Override
@@ -91,10 +112,13 @@ public final class IsolatingClassReloader extends SecureClassLoader {
                 log.error("Could not load bytecode of {}", name);
                 throw new ClassNotFoundException("Could not re-load bytecode for " + name + " from " + getParent().getName());
             }
+            api.verify(classBytes);
             log.trace("Transforming {}", name);
             // Transform the class to intercept byte array allocations
             byte[] transformedBytes = BytecodeUtils.transform(classBytes, this);
             return defineClass(name, transformedBytes, 0, transformedBytes.length, orig.getProtectionDomain());
+        } catch (IllegalArgumentException e) {
+            throw e;
         } catch (Exception e) {
             throw new ClassNotFoundException("Failed to load and transform class: " + name, e);
         }

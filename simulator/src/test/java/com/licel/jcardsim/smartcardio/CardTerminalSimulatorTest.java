@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2025 Martin Paljak <martin@martinpaljak.net>
 // SPDX-FileCopyrightText: 2015 Robert Bachmann
+// Modified by JCardRuntime contributors in 2026.
 // SPDX-License-Identifier: Apache-2.0
 package com.licel.jcardsim.smartcardio;
 
@@ -50,7 +51,7 @@ public class CardTerminalSimulatorTest {
         var factory = engine.toTerminalFactory();
         var terminal = factory.terminals().list().get(0);
 
-        assertEquals(terminal.getName(), "jcardengine.Terminal");
+        assertEquals(terminal.getName(), "JCardRuntime.Terminal");
         assertTrue(terminal.isCardPresent());
 
         var card = terminal.connect("T=1");

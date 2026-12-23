@@ -1,4 +1,5 @@
 // SPDX-FileCopyrightText: 2015 Licel Corporation.
+// Modified by JCardRuntime contributors in 2026.
 // SPDX-License-Identifier: Apache-2.0
 package pro.javacard.engine.proxy.javacardx.crypto;
 
@@ -33,6 +34,7 @@ public class CipherProxy {
      *                         </ul>
      */
     public static final Cipher getInstance(byte algorithm, boolean externalAccess) throws CryptoException {
+        pro.javacard.engine.core.AppletApi.checkIdentifier("javacardx/crypto/Cipher", "ALG_", algorithm);
         Cipher instance = SymmetricCipherImpl.getInstance(algorithm);
         if (instance == null) {
             instance = AsymmetricCipherImpl.getInstance(algorithm);

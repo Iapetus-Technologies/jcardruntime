@@ -1,42 +1,38 @@
-# same as Github
+# Modified by JCardRuntime contributors in 2026.
 export TZ := UTC
 export LC_ALL := C.UTF-8
 SHELL := /bin/bash
-JDK ?= zulu
-JAVA17 ?= /Library/Java/JavaVirtualMachines/$(JDK)-17.jdk/Contents/Home
-JAVA21 ?= /Library/Java/JavaVirtualMachines/$(JDK)-21.jdk/Contents/Home
-JAVA25 ?= /Library/Java/JavaVirtualMachines/$(JDK)-25.jdk/Contents/Home
+# The normal build uses JAVA_HOME or the JDK on PATH. Override JAVA17/21/25 for a specific job.
+JAVA17 ?= $(JAVA_HOME)
+JAVA21 ?= $(JAVA_HOME)
+JAVA25 ?= $(JAVA_HOME)
 
-JAVA_HOME=$(JAVA17)
-export JAVA_HOME
+.PHONY: verify 17 21 25 test fast fastinstall reuse ci gate format format-check
+verify:
+	./mvnw -B clean verify
 
-17: today
-	JAVA_HOME=$(JAVA17) ./mvnw clean install
+# Fail visibly if a versioned target would run the wrong JVM.
+17 21 25:
+	@home="$(JAVA$@)"; exe="$${home:+$$home/bin/}java"; \
+	"$$exe" -XshowSettings:properties -version 2>&1 | grep -Eq 'java[.]specification[.]version = $@$$' || \
+	    { echo "Set JAVA$@ or JAVA_HOME to a JDK $@ installation" >&2; exit 1; }
+	JAVA_HOME="$(JAVA$@)" ./mvnw -B clean $(if $(filter 17,$@),install,verify)
 
-21:
-	JAVA_HOME=$(JAVA21) ./mvnw clean verify
-
-25:
-	JAVA_HOME=$(JAVA25) ./mvnw clean verify
+ci: export CI=true
+ci: 25
 
 test:
 	./mvnw clean verify
 
 fast:
-	JAVA_HOME=$(JAVA17) ./mvnw -Dmaven.test.skip=true -Dspotbugs.skip=true clean package
+	JAVA_HOME="$(JAVA17)" ./mvnw -DskipTests -Dspotbugs.skip=true clean package
 
 fastinstall:
-	./mvnw -Dmaven.test.skip=true -Djacoco.skip=true -Dspotbugs.skip=true -Dcaps.skip=true clean install
-
-today:
-	# for a dirty tree, set the date to today
-	test -z "$(shell git status --porcelain)" || ./mvnw versions:set -DnewVersion=$(shell date +%y.%m.%d)-SNAPSHOT -DgenerateBackupPoms=false
+	./mvnw -DskipTests -Djacoco.skip=true -Dspotbugs.skip=true -Dcaps.skip=true clean install
 
 reuse:
 	reuse --no-multiprocessing lint
-
-ci:
-	JAVA_HOME=$(JAVA25) CI=true ./mvnw -U
+	python3 scripts/check-licenses.py --source
 
 # Everything a commit must pass before it is ready: REUSE, then the full check build as CI runs it
 gate: reuse ci

@@ -1,0 +1,24 @@
+# SPDX-FileCopyrightText: 2026 JCardRuntime contributors
+# SPDX-License-Identifier: Apache-2.0
+[extend]
+useDefault = true
+
+# Only the two exact inherited test vectors at their original and current paths.
+[[rules]]
+id = "generic-api-key"
+[[rules.allowlists]]
+condition = "AND"
+paths = ['''^(.*/)?src/test/java/com/licel/jcardsim/crypto/Symmetric(Cipher|Signature)ImplTest\.java$''']
+regexTarget = "secret"
+regexes = ['''^(?:B1891A49B2EA69F21245D4A51DD132E24F247FAC6D97F007|2B7E151628AED2A6ABF7158809CF4F3C)$''']
+
+[[rules]]
+id = "card-management-key"
+description = "Possible card management key in hexadecimal"
+regex = '''(?i)\b(?:(?:aes|des3?|3des)(?:[_. -]?(?:128|192|256))?|scp0[23]|kenc|kmac|kdek|master|issuer|transport|card|gp|private)[_. -]?(?:key|enc|mac|dek)?["']?\s*[:=]\s*["']?(?:0x)?([a-f0-9]{32,})\b'''
+secretGroup = 1
+[[rules.allowlists]]
+condition = "AND"
+paths = ['''^(.*/)?src/test/java/com/licel/jcardsim/crypto/Symmetric(Cipher|Signature)ImplTest\.java$''']
+regexTarget = "secret"
+regexes = ['''^(?:B1891A49B2EA69F21245D4A51DD132E24F247FAC6D97F007|2B7E151628AED2A6ABF7158809CF4F3C)$''']

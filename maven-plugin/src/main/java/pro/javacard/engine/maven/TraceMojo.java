@@ -1,4 +1,5 @@
 // SPDX-FileCopyrightText: 2026 Martin Paljak <martin@martinpaljak.net>
+// Modified by JCardRuntime contributors in 2026.
 // SPDX-License-Identifier: Apache-2.0
 package pro.javacard.engine.maven;
 
@@ -21,17 +22,17 @@ import java.util.List;
 @Mojo(name = "trace", defaultPhase = LifecyclePhase.PREPARE_PACKAGE, threadSafe = true)
 public class TraceMojo extends AbstractMojo {
 
-    @Parameter(defaultValue = "${project.build.outputDirectory}", property = "jcardengine.trace.classes")
+    @Parameter(defaultValue = "${project.build.outputDirectory}", property = "jcardruntime.trace.classes")
     private File classes;
 
     // Defaults to the classes directory itself
-    @Parameter(property = "jcardengine.trace.output")
+    @Parameter(property = "jcardruntime.trace.output")
     private File output;
 
     @Parameter(defaultValue = "${project.compileSourceRoots}")
     private List<String> sources;
 
-    @Parameter(property = "jcardengine.trace.skip", defaultValue = "false")
+    @Parameter(property = "jcardruntime.trace.skip", defaultValue = "false")
     private boolean skip;
 
     @Parameter(defaultValue = "${project.build.sourceEncoding}")

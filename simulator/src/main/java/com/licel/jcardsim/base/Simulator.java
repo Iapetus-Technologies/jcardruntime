@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2025 Martin Paljak <martin@martinpaljak.net>
 // SPDX-FileCopyrightText: 2011 Licel LLC.
+// Modified by JCardRuntime contributors in 2026.
 // SPDX-License-Identifier: Apache-2.0
 package com.licel.jcardsim.base;
 
@@ -13,7 +14,9 @@ import javacardx.apdu.ExtendedLength;
 import org.bouncycastle.util.encoders.Hex;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import pro.javacard.engine.CardEvent;
 import pro.javacard.engine.JavaCardEngine;
+import pro.javacard.engine.JavaCardVersion;
 import pro.javacard.engine.JavaCardEngineException;
 import pro.javacard.engine.core.CallLog;
 import pro.javacard.engine.core.ContextStackProxy;
@@ -26,7 +29,10 @@ import pro.javacard.engine.globalplatform.CLState;
 import pro.javacard.engine.globalplatform.ContactlessEngine;
 import pro.javacard.engine.globalplatform.Context;
 import pro.javacard.engine.globalplatform.EngineRegistryEntry;
+import pro.javacard.engine.globalplatform.CardProfile;
 import pro.javacard.engine.globalplatform.GlobalPlatformEngine;
+import pro.javacard.engine.globalplatform.GlobalPlatformProfile;
+import pro.javacard.engine.globalplatform.SecurityDomainApplet;
 import pro.javacard.engine.globalplatform.RegistryPolicy;
 
 import java.lang.reflect.InvocationTargetException;
@@ -35,6 +41,7 @@ import java.security.SecureRandom;
 import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.Semaphore;
+import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
 /**
@@ -75,6 +82,7 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
 
     // Transient memory
     protected final TransientMemory transientMemory;
+    private final AppletRoots roots = new AppletRoots();
     // Global Platform support for registry and secure channel
     private final GlobalPlatformEngine globalPlatform;
     // Handles APDU state and IO
@@ -95,8 +103,8 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
     private boolean selecting = false;
 
 
-    // transaction depth
-    private byte transactionDepth = 0;
+    // A single active transaction per card. Null means depth zero.
+    private CommitBuffer transaction;
 
     // Number of allocated bytes
     int bytesAllocated;
@@ -116,7 +124,35 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
     private final CallLog calls;
 
     public Simulator(ClassLoader loader, GlobalPlatformEngine globalPlatform, FaultyConfig faultConfig, Preferences preferences) {
-        this.transientMemory = new TransientMemory();
+        this(loader, globalPlatform, faultConfig, preferences, JavaCardVersion.JC_3_0_5, false, null);
+    }
+
+    private final JavaCardVersion version;
+    private final boolean simulatorMarker;
+    private final Consumer<CardEvent> observer;
+    private Throwable appletFailure;
+
+    @Override
+    public JavaCardVersion javaCardVersion() {
+        return version;
+    }
+
+    @Override
+    public GlobalPlatformProfile globalPlatformProfile() {
+        return globalPlatform.profile();
+    }
+
+    public static JavaCardVersion currentVersion() {
+        var card = currentSimulator.get();
+        return card == null ? JavaCardVersion.JC_3_0_5 : card.version;
+    }
+
+    public Simulator(ClassLoader loader, GlobalPlatformEngine globalPlatform, FaultyConfig faultConfig,
+                     Preferences preferences, JavaCardVersion version, boolean simulatorMarker, Consumer<CardEvent> observer) {
+        this.observer = observer;
+        this.version = version;
+        this.simulatorMarker = simulatorMarker;
+        this.transientMemory = new TransientMemory(contextStack);
         this.globalPlatform = globalPlatform;
         this.currentAPDU = new CurrentAPDU(transientMemory);
         this.faultConfig = faultConfig;
@@ -134,7 +170,10 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
         if (faultConfig != null) {
             features.add(Feature.FAULTY);
         }
-        this.classLoader = new IsolatingClassReloader(loader, features);
+        if (simulatorMarker) {
+            features.add(Feature.MARKER);
+        }
+        this.classLoader = new IsolatingClassReloader(loader, features, version, globalPlatform.profile());
     }
 
     @Override
@@ -221,27 +260,37 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
         try {
             success = instance.getApplet().select();
         } catch (Throwable e) {
+            if (observer != null) {
+                appletFailure = e;
+            }
             log_exception(e, "Exception in Applet.select()");
             success = false;
         } finally {
             contextStack.clear();
         }
-        // JCRE 3.2 4.6.2 step 7: select() true with a transaction in progress is a selection failure.
-        if (success && getTransactionDepth() != 0) {
-            log.warn("select() returned true with transaction in progress: {}", instance.getAID());
+        // JCRE 3.2 7.6.2: clean up even when select() refused or threw.
+        if (getTransactionDepth() != 0) {
+            log.warn("select() exited with transaction in progress: {}", instance.getAID());
             abortTransaction();
             success = false;
         }
         if (!success) {
             selected = null;
+            // A rejected selection must not seed the next selection's transient segment.
+            transientMemory.clearOnDeselect(instance.getContext());
         }
         return success;
     }
 
     @Override
+    public CardProfile cardProfile() {
+        return globalPlatform.cardProfile();
+    }
+
+    @Override
     public byte[] getATR() {
-        // FIXME: remove from this layer unless GPSystem.setATRHistBytes gets implemented
-        return Hex.decode(DEFAULT_ATR);
+        String atr = cardProfile().atr();
+        return Hex.decode(atr.isEmpty() ? DEFAULT_ATR : atr);
     }
 
     // Sink of the comment lines CommentTraceInterceptor injects into applet code
@@ -264,9 +313,39 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
     }
 
     @SuppressWarnings("unused") // used from intercept
+    public static void __beforeField(Object receiver, Class<?> owner, String name) {
+        var card = currentSimulator.get();
+        if (card != null && receiver == null) {
+            card.roots.staticWrite(owner);
+        }
+        if (card != null && card.transaction != null) {
+            card.transaction.field(receiver, owner, name);
+        }
+    }
+
+    public static void __checkArray(Object array) {
+        var card = currentSimulator.get();
+        if (card != null) {
+            card.transientMemory.checkAccess(array, card);
+        }
+    }
+
+    public static void __beforeArray(Object array, int start, int length) {
+        __checkArray(array);
+        var card = currentSimulator.get();
+        if (card != null && card.transaction != null && card.transientMemory.isTransient(array) == JCSystem.NOT_A_TRANSIENT_OBJECT) {
+            card.transaction.array(array, start, length);
+        }
+    }
+
+    private static void writeStatus(byte[] status, short value) {
+        status[0] = (byte) (value >>> 8);
+        status[1] = (byte) value;
+    }
+
     public static byte[] __allocate_bytes(int size) {
         Simulator current = (Simulator) current();
-        byte[] v = current.getTransientMemory().makeByteArray(size, JCSystem.MEMORY_TYPE_PERSISTENT, null);
+        byte[] v = current.getTransientMemory().makeByteArray(size, JCSystem.MEMORY_TYPE_PERSISTENT, current.activeContext());
         current.registerAllocation(v);
         return v;
     }
@@ -275,7 +354,7 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
     public static short[] __allocate_shorts(int size) {
         log.debug("Allocating short array");
         Simulator current = (Simulator) current();
-        var v = current.getTransientMemory().makeShortArray((short) size, JCSystem.MEMORY_TYPE_PERSISTENT, null);
+        var v = current.getTransientMemory().makeShortArray(size, JCSystem.MEMORY_TYPE_PERSISTENT, current.activeContext());
         current.registerAllocation(v);
         return v;
     }
@@ -284,9 +363,21 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
     public static boolean[] __allocate_booleans(int size) {
         log.debug("Allocating boolean array");
         Simulator current = (Simulator) current();
-        var v = current.getTransientMemory().makeBooleanArray((short) size, JCSystem.MEMORY_TYPE_PERSISTENT, null);
+        var v = current.getTransientMemory().makeBooleanArray(size, JCSystem.MEMORY_TYPE_PERSISTENT, current.activeContext());
         current.registerAllocation(v);
         return v;
+    }
+
+    // Preserve the JVM component type for reference arrays. Reserve before allocation.
+    public static void __checkAllocation(int length, int width) {
+        current().getTransientMemory().checkSpace(length, width, JCSystem.MEMORY_TYPE_PERSISTENT);
+    }
+
+    public static void __trackArray(Object array) {
+        Simulator card = (Simulator) current();
+        int bytes = array instanceof int[] ints ? ints.length * 4 : ((Object[]) array).length * 2;
+        card.transientMemory.storeArray(array, JCSystem.MEMORY_TYPE_PERSISTENT, card.activeContext(), bytes);
+        card.registerAllocation(array);
     }
 
     private void registerAllocation(Object array) {
@@ -435,15 +526,23 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
                 contextStack.clear();
                 contextStack.push(app);
                 ((AppletEvent) applet).uninstall();
+                if (getTransactionDepth() != 0) {
+                    uninstallFailure = new JavaCardEngineException("uninstall() left a transaction open");
+                }
             } catch (Exception e) {
                 // JCRE ignores uninstall() exceptions; we still throw so deleteApplet() is testable.
                 uninstallFailure = new JavaCardEngineException("uninstall() failed", e);
+            } finally {
+                if (getTransactionDepth() != 0) {
+                    abortTransaction();
+                }
+                contextStack.clear();
+                contextStack.addAll(savedStack);
             }
         }
-        contextStack.clear();
-        contextStack.addAll(savedStack);
         // The OPEN restores spec-defaulted privileges (still seeing the deletee's set) and removes it.
         globalPlatform.remove(app);
+        transientMemory.release(app, roots.remaining(app));
         if (selected == app) {
             selected = null;
         }
@@ -488,6 +587,40 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
 
     int command_counter = 0;
 
+    byte[] transceive(String protocol, byte protocolByte, byte[] command) {
+        if (observer == null) {
+            return _transceive(protocolByte, command);
+        }
+        try {
+            byte[] response = _transceive(protocolByte, command);
+            int sw = Short.toUnsignedInt(Util.getShort(response, (short) (response.length - 2)));
+            var failure = appletFailure;
+            String source = null;
+            Integer reason = null;
+            if (failure != null) {
+                if (failure instanceof CardRuntimeException cardError) {
+                    reason = Short.toUnsignedInt(cardError.getReason());
+                }
+                source = Arrays.stream(failure.getStackTrace())
+                        .filter(frame -> classLoader.isolates(frame.getClassName()))
+                        .findFirst().map(StackTraceElement::toString).orElse(null);
+            }
+            var event = new CardEvent(version, command_counter, protocol,
+                    selected == null ? null : selected.getAID().toString(),
+                    globalPlatform.getApplets().stream().map(entry -> entry.getAID().toString()).toList(),
+                    sw, getTransactionDepth(), transientMemory.getSumPersistent(), transientMemory.getSumCOR(),
+                    transientMemory.getSumCOD(), failure == null ? null : failure.getClass().getName(), reason, source);
+            try {
+                observer.accept(event);
+            } catch (RuntimeException e) {
+                log.warn("Command observer failed: {}", e.getClass().getName());
+            }
+            return response;
+        } finally {
+            appletFailure = null;
+        }
+    }
+
     byte[] _transceive(byte protocol, byte[] command) throws SystemException {
         final CommandAPDU cmd;
         try {
@@ -496,8 +629,11 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
             // The card advances no state for a frame it cannot decode.
             log.warn("Rejecting malformed command APDU: {}", e.getMessage());
             final var theSW = new byte[2];
-            Util.setShort(theSW, (short) 0, ISO7816.SW_WRONG_LENGTH);
+            writeStatus(theSW, ISO7816.SW_WRONG_LENGTH);
             return theSW;
+        }
+        if (cmd.getNc() > Short.MAX_VALUE) {
+            return new byte[]{(byte) 0x67, 0};
         }
         final var extended = CurrentAPDU.isExtended(command);
         command_counter++;
@@ -531,14 +667,14 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
                     log.warn("Auto-select on power-up failed: {}", implicit);
                 }
             }
-            log.trace("APDU: {}", Hex.toHexString(command));
+            log.trace("APDU #{} ({} bytes)", command_counter, command.length);
             final var theSW = new byte[2];
             byte[] response;
 
             // MANAGE CHANNEL (INS=0x70) - not supported
             if ((command[ISO7816.OFFSET_CLA] & 0x80) == 0x00 && command[ISO7816.OFFSET_INS] == 0x70) {
                 log.warn("MANAGE CHANNEL not supported");
-                Util.setShort(theSW, (short) 0, (short) 0x6881);
+                writeStatus(theSW, (short) 0x6881);
                 return theSW;
             }
 
@@ -563,29 +699,33 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
                     if (!candidates.isEmpty()) {
                         // JCRE 3.2 4.6.2: every match refused, so nothing is selected.
                         log.warn("Applet.select() denied selection: {}", candidates);
-                        Util.setShort(theSW, (short) 0, ISO7816.SW_APPLET_SELECT_FAILED);
+                        writeStatus(theSW, ISO7816.SW_APPLET_SELECT_FAILED);
                         return theSW;
                     }
                     // SELECT [by name] miss (GPC v2.3.1 6.4.2.1.2): the current Application stays selected and
                     // the SELECT is dispatched to it. An exhausted [next occurrence] is answered by the OPEN
                     // instead (GPC v2.3.1 Table 11-84), as is a miss with nothing selected.
                     if (nextOccurrence || selected == null) {
-                        Util.setShort(theSW, (short) 0, ISO7816.SW_FILE_NOT_FOUND);
+                        writeStatus(theSW, ISO7816.SW_FILE_NOT_FOUND);
                         return theSW;
                     }
                 }
             } else {
                 // Non-SELECT command with no applet active: JCRE 3.2 4.8 mandates 6999.
                 if (selected == null) {
-                    Util.setShort(theSW, (short) 0, ISO7816.SW_APPLET_SELECT_FAILED);
+                    writeStatus(theSW, ISO7816.SW_APPLET_SELECT_FAILED);
                     return theSW;
                 }
             }
             applet = selected.getApplet();
+            if (applet instanceof SecurityDomainApplet
+                    && cmd.getNc() > cardProfile().maxCommandData()) {
+                return new byte[]{0x67, 0};
+            }
 
             if (extended) {
                 if (!(applet instanceof ExtendedLength)) {
-                    Util.setShort(theSW, (short) 0, ISO7816.SW_WRONG_LENGTH);
+                    writeStatus(theSW, ISO7816.SW_WRONG_LENGTH);
                     return theSW;
                 }
             }
@@ -596,15 +736,23 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
                 currentAPDU.reset(cmd);
                 contextStack.push(selected);
                 applet.process(apdu);
-                Util.setShort(theSW, (short) 0, (short) 0x9000);
+                // JCRE 3.2 3.3: a normal return with an open transaction fails the command.
+                writeStatus(theSW, getTransactionDepth() == 0 ? ISO7816.SW_NO_ERROR : ISO7816.SW_UNKNOWN);
             } catch (Throwable e) {
-                Util.setShort(theSW, (short) 0, ISO7816.SW_UNKNOWN);
+                if (observer != null) {
+                    appletFailure = e;
+                }
+                writeStatus(theSW, ISO7816.SW_UNKNOWN);
                 if (e instanceof ISOException) {
-                    Util.setShort(theSW, (short) 0, ((ISOException) e).getReason());
+                    writeStatus(theSW, ((ISOException) e).getReason());
                 } else {
                     log_exception(e, "Exception in process()");
                 }
             } finally {
+                // Preserve the status of an explicit ISOException while clearing the transaction.
+                if (getTransactionDepth() != 0) {
+                    abortTransaction();
+                }
                 selecting = false;
                 currentAPDU.disable(); // APDU.getCurrentAPDU() will not be available
                 contextStack.clear();
@@ -711,17 +859,17 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
     // Power down: clear volatile state and arm power-up. Reachable only through a session that
     // closes with resetOnClose (SimulatorSession), never as a bare call.
     void reset() {
-        // FIXME: lock
-        // lock.acquireUninterruptibly();
+        // The owning session holds the card lock until reset is complete.
         Arrays.fill(responseBuffer, (byte) 0);
-        transactionDepth = 0;
+        if (transaction != null) {
+            abortTransaction();
+        }
         responseBufferSize = 0;
         selected = null;
         contextStack.clear();
         command_counter = 0;
         transientMemory.clearOnReset();
         globalPlatform.reset();
-        // lock.release();
     }
 
     @Override
@@ -745,10 +893,10 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
      */
     @Override
     public void beginTransaction() {
-        if (transactionDepth != 0) {
+        if (transaction != null) {
             TransactionException.throwIt(TransactionException.IN_PROGRESS);
         }
-        transactionDepth = 1;
+        transaction = new CommitBuffer();
     }
 
     /**
@@ -756,10 +904,12 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
      */
     @Override
     public void abortTransaction() {
-        if (transactionDepth == 0) {
+        if (transaction == null) {
             TransactionException.throwIt(TransactionException.NOT_IN_PROGRESS);
         }
-        transactionDepth = 0;
+        var pending = transaction;
+        transaction = null;
+        pending.restore();
     }
 
     /**
@@ -767,10 +917,10 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
      */
     @Override
     public void commitTransaction() {
-        if (transactionDepth == 0) {
+        if (transaction == null) {
             TransactionException.throwIt(TransactionException.NOT_IN_PROGRESS);
         }
-        transactionDepth = 0;
+        transaction = null;
     }
 
     /**
@@ -779,16 +929,15 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
      */
     @Override
     public byte getTransactionDepth() {
-        return transactionDepth;
+        return (byte) (transaction == null ? 0 : 1);
     }
 
     /**
-     * @return The current implementation always returns 32767
      * @see javacard.framework.JCSystem#getUnusedCommitCapacity()
      */
     @Override
     public short getUnusedCommitCapacity() {
-        return Short.MAX_VALUE;
+        return transaction == null ? getMaxCommitCapacity() : transaction.remaining();
     }
 
     /**
@@ -929,6 +1078,7 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
 
     @Override
     public void loadApplet(AID packageAid, AID appletAid, Class<? extends Applet> appletClass) {
+        classLoader.verifyApplet(appletClass);
         var scope = asCurrent();
         try (scope) {
             Simulator.current().gp().loadClass(packageAid, appletAid, appletClass, null);
@@ -979,22 +1129,39 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
         // entry is the execution frame from the first statement. The INSTALL command fixes everything about
         // it except the instance, which register() attaches as it publishes the entry.
         var entry = globalPlatform.newApplet(appletAID, exposed, privileges, pkg);
+        boolean completed = false;
         installing = entry;
         contextStack.push(entry);
         try {
-            // Check for magic field
-            // TODO: same feature flag as for bytecode change
+            // Legacy applets may opt in to the simulator marker.
             // Writing the static runs the applet's <clinit>, whose arrays JCRE 3.2 11.2 gives to the new
             // applet's context, so it happens inside the install frame.
-            try {
-                var magic = klass.getField("jcardengine");
-                magic.setBoolean(null, true);
-            } catch (NoSuchFieldException e) {
-                // Nothing.
-            } catch (IllegalAccessException e) {
-                log.warn("Could not set magic field: {}", e.getMessage());
+            if (simulatorMarker) {
+                for (String field : List.of("jcardruntime", "jcardengine")) {
+                    try {
+                        var magic = klass.getField(field);
+                        if (magic.getType() == boolean.class && java.lang.reflect.Modifier.isStatic(magic.getModifiers())
+                                && !java.lang.reflect.Modifier.isFinal(magic.getModifiers())) {
+                            magic.setBoolean(null, true);
+                        }
+                    } catch (NoSuchFieldException e) {
+                        // The marker is optional.
+                    } catch (IllegalAccessException e) {
+                        log.warn("Could not set magic field: {}", e.getMessage());
+                    }
+                }
             }
             installMethod.invoke(null, install_buffer, (short) 0, (byte) install_parameters.length);
+            if (entry.owner() == null) {
+                throw new JavaCardEngineException("install() did not call register()");
+            }
+            if (getTransactionDepth() != 0) {
+                throw new JavaCardEngineException("install() left a transaction open");
+            }
+            globalPlatform.completeInstallation(entry);
+            completed = true;
+        } catch (JavaCardEngineException e) {
+            throw e;
         } catch (InvocationTargetException e) {
             log.warn("Exception in install(): {}", appletAID, e);
             if (e.getCause() instanceof ISOException isoex) {
@@ -1007,20 +1174,26 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
         } finally {
             contextStack.pop();
             installing = null;
+            if (!completed) {
+                if (getTransactionDepth() != 0) {
+                    abortTransaction();
+                }
+                globalPlatform.cancelInstallation(entry);
+                transientMemory.release(entry, roots.remaining(entry));
+                if (!isSelectedContext(entry.getContext())) {
+                    transientMemory.clearOnDeselect(entry.getContext());
+                }
+            }
             interesting.clear();
             // JCRE 3.2 11.2: bArray is zeroed after install() returns
             Arrays.fill(install_buffer, (byte) 0);
-        }
-        // An entry with no owner never went through register(), so the installation did not complete.
-        if (entry.owner() == null) {
-            log.warn("install() did not call register(): {}", appletAID);
-            throw new JavaCardEngineException("install() did not call register()");
         }
         memstat();
         return entry;
     }
 
     private AID installApplet(AID appletAID, Class<? extends Applet> appletClass, byte[] parameters, boolean exposed) {
+        classLoader.verifyApplet(appletClass);
         var scope = asCurrent();
         try (scope) {
             // If there is a currently selected applet, deselect it. installApplet is like implicit selection of card manager
@@ -1076,6 +1249,7 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
         }
         log.info("Registering {} as {} in {}", instance.getClass().getName(), installing.getAID(), System.identityHashCode(this));
         globalPlatform.publish(installing, instance);
+        roots.register(installing, instance);
     }
 
     public void correct() {

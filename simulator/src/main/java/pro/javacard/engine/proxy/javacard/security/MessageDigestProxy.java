@@ -1,4 +1,5 @@
 // SPDX-FileCopyrightText: 2015 Licel Corporation.
+// Modified by JCardRuntime contributors in 2026.
 // SPDX-License-Identifier: Apache-2.0
 package pro.javacard.engine.proxy.javacard.security;
 
@@ -32,6 +33,7 @@ public class MessageDigestProxy {
      */
     public static final MessageDigest getInstance(byte algorithm, boolean externalAccess)
             throws CryptoException {
+        pro.javacard.engine.core.AppletApi.checkIdentifier("javacard/security/MessageDigest", "ALG_", algorithm);
         MessageDigest instance = new MessageDigestImpl(algorithm);
         return instance;
     }
@@ -54,6 +56,7 @@ public class MessageDigestProxy {
      */
     public static final InitializedMessageDigest getInitializedMessageDigestInstance(byte algorithm,
                                                                                      boolean externalAccess) throws CryptoException {
+        pro.javacard.engine.core.AppletApi.checkIdentifier("javacard/security/MessageDigest", "ALG_", algorithm);
         if (!isIntermediateMessageDigestSupported(algorithm)) {
             CryptoException.throwIt(CryptoException.NO_SUCH_ALGORITHM);
         }

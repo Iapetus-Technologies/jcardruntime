@@ -1,4 +1,5 @@
 // SPDX-FileCopyrightText: 2015 Licel Corporation.
+// Modified by JCardRuntime contributors in 2026.
 // SPDX-License-Identifier: Apache-2.0
 package pro.javacard.engine.proxy.javacard.framework;
 
@@ -11,6 +12,7 @@ import javacard.framework.*;
  * @see JCSystem
  */
 public class JCSystemProxy {
+    private JCSystemProxy() { }
 
     /**
      * Checks if the specified object is transient.
@@ -116,8 +118,11 @@ public class JCSystemProxy {
     }
 
     private static void checkDeselectContext(byte event) {
-        if (event != JCSystem.CLEAR_ON_DESELECT) {
+        if (event == JCSystem.CLEAR_ON_RESET) {
             return;
+        }
+        if (event != JCSystem.CLEAR_ON_DESELECT) {
+            SystemException.throwIt(SystemException.ILLEGAL_VALUE);
         }
         var current = Simulator.current();
         if (!current.isSelectedContext(current.activeContext())) {
@@ -151,8 +156,7 @@ public class JCSystemProxy {
      * @return version number as byte.byte (major.minor)
      */
     public static short getVersion() {
-        // NOTE: there is no "dynamic versioning", we claim always the highest we intend to implement.
-        return 0x0300;
+        return Simulator.currentVersion().versionWord();
     }
 
     /**
@@ -366,6 +370,16 @@ public class JCSystemProxy {
         int available = getAvailableMemoryInt(memoryType);
         buffer[offset] = (short) (available >>> 16);
         buffer[(short) (offset + 1)] = (short) (available & 0xFFFF);
+    }
+
+    public static void getAvailableMemory(byte[] buffer, short offset, byte memoryType) {
+        if (offset < 0 || offset > buffer.length - 4) {
+            throw new ArrayIndexOutOfBoundsException(offset);
+        }
+        int available = getAvailableMemoryInt(memoryType);
+        for (int i = 0; i < 4; i++) {
+            buffer[offset + i] = (byte) ((available >>> (24 - 8 * i)) & 0xFF);
+        }
     }
 
     private static int getAvailableMemoryInt(byte memoryType) {

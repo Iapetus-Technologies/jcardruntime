@@ -1,7 +1,9 @@
 // SPDX-FileCopyrightText: 2015 Licel Corporation.
+// Modified by JCardRuntime contributors in 2026.
 // SPDX-License-Identifier: Apache-2.0
 package pro.javacard.engine.proxy.javacard.framework;
 
+import com.licel.jcardsim.base.Simulator;
 import javacard.framework.TransactionException;
 
 /**
@@ -10,6 +12,7 @@ import javacard.framework.TransactionException;
  * @see javacard.framework.Util
  */
 public class UtilProxy {
+    private UtilProxy() { }
     /**
      * Copies an array from the specified source array,
      * beginning at the specified position,
@@ -17,7 +20,6 @@ public class UtilProxy {
      * <p>
      * Note:
      * <ul>
-     * <li><em>!!! CHECK <b>Current implementation use <code>System.arraycopy</code> method and no supported transactions !</b> !!!</em></li>
      * <li><em>If </em><code>srcOff</code><em> or </em><code>destOff</code><em> or </em><code>length</code><em> parameter
      *    is negative an </em><code>ArrayIndexOutOfBoundsException</code><em> exception is thrown.</em></li>
      * <li><em>If </em><code>srcOff+length</code><em> is greater than </em><code>src.length</code><em>, the length
@@ -52,6 +54,11 @@ public class UtilProxy {
      */
     public static short arrayCopy(byte[] src, short srcOff, byte[] dest, short destOff, short length)
             throws ArrayIndexOutOfBoundsException, NullPointerException, TransactionException {
+        Simulator.__checkArray(src);
+        if (srcOff < 0 || destOff < 0 || length < 0 || srcOff + length > src.length || destOff + length > dest.length) {
+            throw new ArrayIndexOutOfBoundsException();
+        }
+        Simulator.__beforeArray(dest, destOff, length);
         System.arraycopy(src, srcOff, dest, destOff, length);
         return (short) (destOff + length);
     }
@@ -66,7 +73,6 @@ public class UtilProxy {
      * a partially modified state in the event of a power loss in the middle of the copy operation.
      * <p>
      * Note:<ul>
-     * <li><em>!!! CHECK <b>Current implementation use <code>System.arraycopy</code> method and no supported transactions !</b> !!!</em></li>
      * <li><em>If </em><code>srcOff</code><em> or </em><code>destOff</code><em> or </em><code>length</code><em> parameter
      * is negative an </em><code>ArrayIndexOutOfBoundsException</code><em> exception is thrown.</em>
      * <li><em>If </em><code>srcOff+length</code><em> is greater than </em><code>src.length</code><em>, the length
@@ -99,7 +105,10 @@ public class UtilProxy {
      */
     public static short arrayCopyNonAtomic(byte[] src, short srcOff, byte[] dest, short destOff, short length)
             throws ArrayIndexOutOfBoundsException, NullPointerException {
-        return arrayCopy(src, srcOff, dest, destOff, length);
+        Simulator.__checkArray(src);
+        Simulator.__checkArray(dest);
+        System.arraycopy(src, srcOff, dest, destOff, length);
+        return (short) (destOff + length);
     }
 
     /**
@@ -132,6 +141,7 @@ public class UtilProxy {
      */
     public static short arrayFillNonAtomic(byte[] bArray, short bOff, short bLen, byte bValue)
             throws ArrayIndexOutOfBoundsException, NullPointerException {
+        Simulator.__checkArray(bArray);
         if (bLen < 0 || bOff < 0 || bOff + bLen > bArray.length) {
             throw new ArrayIndexOutOfBoundsException();
         }
@@ -145,6 +155,7 @@ public class UtilProxy {
 
     public static short arrayFill(byte[] bArray, short bOff, short bLen, byte bValue)
             throws ArrayIndexOutOfBoundsException, NullPointerException {
+        Simulator.__beforeArray(bArray, bOff, bLen);
         return arrayFillNonAtomic(bArray, bOff, bLen, bValue);
     }
 
@@ -179,6 +190,8 @@ public class UtilProxy {
      */
     public static byte arrayCompare(byte[] src, short srcOff, byte[] dest, short destOff, short length)
             throws ArrayIndexOutOfBoundsException, NullPointerException {
+        Simulator.__checkArray(src);
+        Simulator.__checkArray(dest);
         if (length < 0 || srcOff < 0 || destOff < 0
                 || srcOff + length > src.length || destOff + length > dest.length) {
             throw new ArrayIndexOutOfBoundsException();
@@ -214,6 +227,7 @@ public class UtilProxy {
      * @throws NullPointerException           if the <CODE>bArray</CODE> parameter is <CODE>null</CODE>
      */
     public static short getShort(byte[] bArray, short bOff) throws ArrayIndexOutOfBoundsException, NullPointerException {
+        Simulator.__checkArray(bArray);
         return (short) (((short) bArray[bOff] << 8) + ((short) bArray[bOff + 1] & 0xff));
     }
 
@@ -236,6 +250,10 @@ public class UtilProxy {
      */
     public static short setShort(byte[] bArray, short bOff, short sValue)
             throws TransactionException, ArrayIndexOutOfBoundsException, NullPointerException {
+        if (bOff < 0 || bOff + 2 > bArray.length) {
+            throw new ArrayIndexOutOfBoundsException();
+        }
+        Simulator.__beforeArray(bArray, bOff, 2);
         bArray[bOff] = (byte) (sValue >> 8);
         bArray[bOff + 1] = (byte) sValue;
         return (short) (bOff + 2);

@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2025 Martin Paljak <martin@martinpaljak.net>
 // SPDX-FileCopyrightText: 2015 Robert Bachmann
+// Modified by JCardRuntime contributors in 2026.
 // SPDX-License-Identifier: Apache-2.0
 package com.licel.jcardsim;
 
@@ -138,7 +139,7 @@ public class DocumentationCodeSamplesTest implements SmartCardTest {
         var cardTerminals = factory.terminals();
 
         // 3. Get terminal
-        var terminal = cardTerminals.getTerminal("jcardengine.Terminal");
+        var terminal = cardTerminals.getTerminal("JCardRuntime.Terminal");
         assertNotNull(terminal);
 
         // 4. Card is present via factory mode

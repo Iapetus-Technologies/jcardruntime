@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: 2025 Martin Paljak <martin@martinpaljak.net>
+// Modified by JCardRuntime contributors in 2026.
 // SPDX-License-Identifier: Apache-2.0
 package com.licel.jcardsim.samples;
 
 import javacard.framework.*;
 
 public class AppletThrowsInUninstall extends Applet implements AppletEvent {
-    public static final boolean jcardengine = false;
+    public static final boolean jcardruntime = false;
 
     public static void install(byte[] bArray, short bOffset, byte bLength)
             throws ISOException {
@@ -17,7 +18,7 @@ public class AppletThrowsInUninstall extends Applet implements AppletEvent {
         if (selectingApplet()) {
             ISOException.throwIt((short) 0x9000);
         }
-        ISOException.throwIt((short) (jcardengine ? 0x9002 : 0x9001));
+        ISOException.throwIt((short) (jcardruntime ? 0x9002 : 0x9001));
     }
 
     @Override

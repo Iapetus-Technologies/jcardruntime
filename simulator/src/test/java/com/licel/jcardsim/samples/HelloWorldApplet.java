@@ -1,4 +1,5 @@
 // SPDX-FileCopyrightText: 2012 Licel LLC.
+// Modified by JCardRuntime contributors in 2026.
 // SPDX-License-Identifier: Apache-2.0
 package com.licel.jcardsim.samples;
 
@@ -55,7 +56,7 @@ public class HelloWorldApplet extends Applet {
     private byte[] initParamsBytes;
     private final byte[] transientMemory;
     private static final short LENGTH_ECHO_BYTES = 256;
-    public static boolean jcardengine = false;
+    public static boolean jcardruntime = false;
 
     /**
      * Only this class's install method should create the applet object.
@@ -89,11 +90,6 @@ public class HelloWorldApplet extends Applet {
     public static void install(byte[] bArray, short bOffset, byte bLength)
             throws ISOException {
         new HelloWorldApplet(bArray, bOffset, bLength).register(bArray, (short) (bOffset + 1), bArray[bOffset]);
-    }
-
-    @Override
-    public boolean select() {
-        return jcardengine;
     }
 
     /**

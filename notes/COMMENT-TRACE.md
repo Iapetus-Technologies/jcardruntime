@@ -1,7 +1,9 @@
-# Comment trace
+# JCardRuntime comment tracing
+
+_Modified by JCardRuntime contributors in 2026._
 
 Log the comments of your applet source as the engine runs the code below them.
-The applet artifact stays a plain JavaCard class set: the build step adds only data, the engine adds the calls at load time.
+The applet artifact stays a plain Java Card class set. The plugin records metadata and the engine inserts logging calls at load time.
 
 ## Quickstart
 
@@ -16,9 +18,9 @@ Add the plugin to the applet module (the one that runs `javac`):
 
 ```xml
 <plugin>
-    <groupId>pro.javacard</groupId>
-    <artifactId>jcardengine-maven-plugin</artifactId>
-    <version>26.09.02-SNAPSHOT</version>
+    <groupId>local.jcardruntime</groupId>
+    <artifactId>jcardruntime-maven-plugin</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
     <executions>
         <execution>
             <goals>
@@ -31,8 +33,8 @@ Add the plugin to the applet module (the one that runs `javac`):
 
 The build records every `//` line inside a method body, without a convention of its own. One regex, searched in each recorded line, brings in yours: `step:` for the form above, `REQ_\d+` for `// REQ_123: ...` tags, `.` for every comment. Unset means silent:
 
-* Tests: `Preferences.of(JavaCardEngine.TRACE_FILTER, "step:")` on the `Builder`, or `-Djcardengine.trace.filter=step:`
-* jcard.jar: `java -Djcardengine.trace.filter=step: -jar jcard.jar --vsmartcard applet.jar`
+* Tests: `Preferences.of(JavaCardEngine.TRACE_FILTER, "step:")` on the `Builder`, or `-Djcardruntime.trace.filter=step:`
+* jcardruntime.jar: `java -Djcardruntime.trace.filter=step: -jar tool/target/jcardruntime.jar --vsmartcard applet.jar`
 
 ```
 [INFO] trace - MemoryApplet.java:91 // step: Dispatch on INS
@@ -120,20 +122,16 @@ public class Flow {
 }
 ```
 
-A comment attaches to the next line of code below it inside its own block. When there is none, the build drops the comment and prints its path and line. That covers a comment written as the last line of a nested block, and a comment inside code javac removed, such as an `if (DEBUG)` block behind a `static final boolean DEBUG = false`. The closing brace of a void method or constructor is a code line, javac puts the implicit return there, so a comment written as its last line logs when the method returns. The same goes for the last line of a `do` body: the `} while (c);` line holds the condition, so the comment logs per iteration. A comment inside `finally` is the known gap: javac emits one copy of the finally body per exit path and only the first copy, the normal one, is instrumented. Put the comment in the `catch` and after the `try` instead.
+A comment attaches to the next executable line in its block. The plugin reports the file and line for comments with no matching code, including branches removed by javac. A closing brace can hold the implicit return of a void method or constructor. A comment before a do-while condition runs on each iteration.
 
-The call goes in before the first instruction of the line, so a comment above `ISOException.throwIt(...)` is logged and then the exception flies. A JaCoCo probe sits after the line, so it never sees a throwing line complete.
+The engine logs before executing the instruction, including a call that throws. For `finally`, javac can emit multiple copies and the engine instruments the first. Put separate comments in the catch block and after the try statement to distinguish exit paths.
 
-## Format
+## How tracing works
 
-Each class gets one class-level attribute named `CommentTrace`, next to `SourceFile` and `InnerClasses`. JVMS 4.7 lets a tool define its own attributes and requires every reader to ignore the ones it does not know, so `java`, `javac` and shading pass it through. Bytecode is untouched.
+1. At `prepare-package`, the `trace` goal parses source blocks and line tables and adds a `CommentTrace` attribute to each class in `target/classes`. Repeating the goal replaces the metadata. Use matching plugin and simulator versions.
+2. When a filter is configured, `CommentTraceInterceptor` reads the attribute as the applet loads and inserts a call before each matching code line. It positions loop-entry calls so backward jumps skip them. A missing attribute produces a warning.
+3. At runtime, `Simulator.trace` logs matching comments at INFO through `pro.javacard.engine.trace`.
 
-Layout: `u2 count`, then per entry `u2 line`, `u1 once` and `u2 index` of a `CONSTANT_Utf8` holding `File.java:NN // text`. `once` is set for a comment written above a loop. `line` is the code line the comment anchors to: the nearest following entry in the `LineNumberTable` of any class compiled from that source file, so a comment above a nested class method anchors into that nested class. Every class of one source file carries the same map; a class only fires the lines it has. A class without body comments carries an empty one, which marks it as processed.
+## Attribute format
 
-## How it works
-
-1. **Build**, `trace` goal at `prepare-package`, in place on `target/classes`, idempotent: javac's own parser (`com.sun.source`) gives the line ranges of every block, switch case and loop. Only `//` lines inside a block qualify, a comment above a class, field or method never fires. Line tables are pooled per `SourceFile`, each comment is anchored to the next code line within its block or dropped and reported, and ASM writes the attribute. Sources are read only at build time.
-2. **Load**: the engine reloads applet classes through its own class loader. With no filter set the attribute passes through untouched and no call is injected. With a filter, `CommentTraceInterceptor` reads the attribute, drops it, and inserts `Simulator.trace("...")` at the first instruction of each anchored line, once per line per method. So a comment inside a loop body logs per iteration and a comment inside an `if` logs only when the branch is taken. A `once` comment lands before a fresh label and the loop's backward jumps are retargeted to that label, so the call runs when control enters the loop and is skipped on every iteration. A class without the attribute was not built with the trace goal and is reported with a warning when it loads.
-3. **Run**: `Simulator.trace` logs the line to `pro.javacard.engine.trace` at INFO when the current card's `jcardengine.trace.filter` finds a match.
-
-Keep the CAP build on its own `javac` run from `src`. The Java-side classes carry the attribute, the converter never needs to see them. The engine and the plugin MUST be the same version.
+Each source file has one map shared by its compiled classes. Each class executes the entries for its own lines. The attribute starts with a `u2` count. Each entry contains a `u2` line number, a `u1` flag for a loop-entry comment and a `u2` constant pool index for the UTF-8 text `File.java:NN // text`. An empty map marks a processed class with no qualifying comments.

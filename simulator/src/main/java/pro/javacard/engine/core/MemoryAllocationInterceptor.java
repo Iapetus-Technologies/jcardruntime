@@ -1,4 +1,5 @@
 // SPDX-FileCopyrightText: 2025 Martin Paljak <martin@martinpaljak.net>
+// Modified by JCardRuntime contributors in 2026.
 // SPDX-License-Identifier: Apache-2.0
 package pro.javacard.engine.core;
 
@@ -10,25 +11,26 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 // Utility class to intercept all "new byte[int]" calls and replace them with "Simulator.allocate(int)"
-// This also sets the magic "jcardengine" flag to true.
+// Setting the legacy jcardruntime marker requires explicit opt-in.
 public class MemoryAllocationInterceptor extends ClassVisitor {
     private static final Logger log = LoggerFactory.getLogger(MemoryAllocationInterceptor.class);
 
-    public MemoryAllocationInterceptor(ClassVisitor classVisitor) {
+    private final boolean marker;
+
+    public MemoryAllocationInterceptor(ClassVisitor classVisitor, boolean marker) {
         super(Opcodes.ASM9, classVisitor);
+        this.marker = marker;
     }
 
-    // Feature: set the magic flag in any class to true
-    // TODO: feature flag for this
     @Override
     public FieldVisitor visitField(int access, String name, String descriptor,
                                    String signature, Object value) {
-        // Check if this is a "public static boolean jcardengine" field
-        if (name.equals("jcardengine") &&
+        // Check if this is a "public static boolean jcardruntime" field
+        if (marker && name.equals("jcardruntime") &&
                 descriptor.equals("Z") &&
                 (access & Opcodes.ACC_PUBLIC) != 0 &&
                 (access & Opcodes.ACC_STATIC) != 0) {
-            log.info("Setting magic jcardengine field to true");
+            log.info("Setting magic jcardruntime field to true");
             // Force the value to true (represented as 1 for boolean)
             return super.visitField(access, name, descriptor, signature, 1);
         }
@@ -48,9 +50,37 @@ public class MemoryAllocationInterceptor extends ClassVisitor {
             super(Opcodes.ASM9, methodVisitor);
         }
 
+        private void checkSize(int width) {
+            super.visitInsn(Opcodes.DUP);
+            super.visitInsn(width);
+            super.visitMethodInsn(Opcodes.INVOKESTATIC, BytecodeUtils.SIMULATOR, "__checkAllocation", "(II)V", false);
+        }
+
+        private void trackArray() {
+            super.visitInsn(Opcodes.DUP);
+            super.visitMethodInsn(Opcodes.INVOKESTATIC, BytecodeUtils.SIMULATOR, "__trackArray", "(Ljava/lang/Object;)V", false);
+        }
+
+        @Override
+        public void visitTypeInsn(int opcode, String type) {
+            if (opcode == Opcodes.ANEWARRAY) {
+                checkSize(Opcodes.ICONST_2);
+                super.visitTypeInsn(opcode, type);
+                trackArray();
+                return;
+            }
+            super.visitTypeInsn(opcode, type);
+        }
+
         @Override
         public void visitIntInsn(int opcode, int operand) {
             if (opcode == Opcodes.NEWARRAY) {
+                if (operand == Opcodes.T_INT) {
+                    checkSize(Opcodes.ICONST_4);
+                    super.visitIntInsn(opcode, operand);
+                    trackArray();
+                    return;
+                }
                 String method = null;
                 String desc = null;
                 if (operand == Opcodes.T_BYTE) {

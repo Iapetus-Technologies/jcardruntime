@@ -1,0 +1,169 @@
+JCardRuntime
+Copyright 2026 JCardRuntime contributors
+
+JCardRuntime is an independent derivative of Martin Paljak's JCardEngine
+(revision 7995b4f26b80f448fc81ddf6249e1a6a5f2cd8f2), which derives from
+Licel's jCardSim (revision aa60a02f042c18211e4d0f0aef75f27b0e5cf873).
+Original copyrights and file-specific license notices remain in the sources.
+
+Oracle and Java are trademarks of Oracle Corporation. GlobalPlatform is a
+trademark of GlobalPlatform, Inc.
+
+The standalone CLI includes GlobalPlatformPro. Its library and its use
+are covered by the GNU Lesser General Public License version 3 or later.
+See third-party/LGPL-3/LICENSE and third-party/GPL-3/LICENSE.
+See THIRD-PARTY-NOTICES.md for the artifact inventory and vendor inputs.
+
+Historical jCardSim attribution
+------------------------------
+The following software included in this product:
+Bouncy Castle Crypto APIs
+
+
+Please note: our license is an adaptation of the MIT X11 License and
+should be read as such.
+
+License Copyright (c) 2000 - 2009 The Legion Of The Bouncy Castle
+(http://www.bouncycastle.org)
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions: The above copyright notice and this
+permission notice shall be included in all copies or substantial
+portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS
+BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN
+ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Byte Buddy
+----------
+Copyright 2014 - Present Rafael Winterhalter
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+
+
+Jackson annotations
+-------------------
+# Jackson JSON processor
+
+Jackson is a high-performance, Free/Open Source JSON processing library.
+It was originally written by Tatu Saloranta (tatu.saloranta@iki.fi), and has
+been in development since 2007.
+It is currently developed by a community of developers.
+
+## Copyright
+
+Copyright 2007-, Tatu Saloranta (tatu.saloranta@iki.fi)
+
+## Licensing
+
+Jackson 2.x core and extension components are licensed under Apache License 2.0
+To find the details that apply to this artifact see the accompanying LICENSE file.
+
+## Credits
+
+A list of contributors may be found from CREDITS(-2.x) file, which is included
+in some artifacts (usually source distributions); but is always available
+from the source code management (SCM) system project uses.
+
+
+Jackson core
+------------
+# Jackson JSON processor
+
+Jackson is a high-performance, Free/Open Source JSON processing library.
+It was originally written by Tatu Saloranta (tatu.saloranta@iki.fi), and has
+been in development since 2007.
+It is currently developed by a community of developers.
+
+## Copyright
+
+Copyright 2007-, Tatu Saloranta (tatu.saloranta@iki.fi)
+
+## Licensing
+
+Jackson 3.x core and extension components are licensed under Apache License 2.0
+To find the details that apply to this artifact see the accompanying LICENSE file.
+
+## Credits
+
+A list of contributors may be found from CREDITS file, which is included
+in some artifacts (usually source distributions); but is always available
+from the source code management (SCM) system project uses.
+
+## FastDoubleParser
+
+jackson-core bundles a shaded copy of FastDoubleParser <https://github.com/wrandelshofer/FastDoubleParser>.
+That code is available under an MIT license <https://github.com/wrandelshofer/FastDoubleParser/blob/main/LICENSE>
+under the following copyright.
+
+Copyright © 2023 Werner Randelshofer, Switzerland. MIT License.
+
+See FastDoubleParser-LICENSE and also FastDoubleParser-ThirdParty-LICENSE for details of other source code
+included in FastDoubleParser and the licenses and copyrights that apply to that code.
+
+## jsoniter-scala
+
+jackson-core bundles a Java port of the float/double-to-decimal-string code from
+jsoniter-scala <https://github.com/plokhotnyuk/jsoniter-scala> (its `JsonWriter`).
+That code is available under an MIT license <https://github.com/plokhotnyuk/jsoniter-scala/blob/master/LICENSE>
+under the following copyright.
+
+Copyright (c) 2017-2026 Andriy Plokhotnyuk, and respective contributors
+
+See jsoniter-scala-LICENSE.
+
+## xjb
+
+The jsoniter-scala code above implements the "xjb: Fast Float to String Algorithm" by
+Xiang JunBo and Wang TieJun <https://github.com/xjb714/xjb>.
+That reference implementation is available under the Apache License 2.0
+<https://github.com/xjb714/xjb/blob/main/LICENSE> under the following copyright.
+
+Copyright 2026 xjb714 and contributors
+
+See xjb-LICENSE.
+
+
+Jackson databind
+----------------
+# Jackson JSON processor
+
+Jackson is a high-performance, Free/Open Source JSON processing library.
+It was originally written by Tatu Saloranta (tatu.saloranta@iki.fi), and has
+been in development since 2007.
+It is currently developed by a community of developers.
+
+## Copyright
+
+Copyright 2007-, Tatu Saloranta (tatu.saloranta@iki.fi)
+
+## Licensing
+
+Jackson 3.x core and extension components are licensed under Apache License 2.0
+To find the details that apply to this artifact see the accompanying LICENSE file.
+
+## Credits
+
+A list of contributors may be found from CREDITS file, which is included
+in some artifacts (usually source distributions); but is always available
+from the source code management (SCM) system project uses.

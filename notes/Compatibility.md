@@ -1,0 +1,99 @@
+# JCardRuntime compatibility guide
+
+Choose the [Java Card target](../README.md#choose-a-java-card-target), GlobalPlatform applet API and card settings independently for each engine. Compile the applet and its dependencies against the matching vendor APIs. Run the same APDUs on each target to check behavior after installation.
+
+## Java Card API checks
+
+The default is 3.0.5. The installer checks symbolic references in the applet and directly referenced helpers in the same artifact against the SDK index and the runtime index. Diagnostics distinguish a reference outside the selected target from a missing implementation. Reflection, external dependencies and inlined constants need separate tests. Factory checks cover selected digest, random, signature, key agreement, key pair, cipher, AEAD and key type identifiers.
+
+[GeneratedApiTest](../simulator/src/test/java/pro/javacard/engine/GeneratedApiTest.java) compares SDK 26.0's 3.0.5 declarations with the assembled classes, including hierarchy, member visibility, values and exceptions. It normalizes the native flag for Java implementations. The comparison permits six extra host methods.
+
+| Host method | Applet availability |
+|---|---|
+| AID.hashCode() and AID.toString() | Host overrides. The applet check follows the reference class declarations. |
+| KeyBuilder.getMemoryType(Key) | 3.1 and 3.2 |
+| MessageDigest.isIntermediateMessageDigestSupported(byte) | 3.2. Coverage here is limited to the support query. |
+| APDU.getLogicalChannelEncoding() | 3.2, basic channel only |
+| JCSystem.getAvailableMemory(byte[], short, byte) | 3.2, four bytes most significant first. Uses the existing simulated allocation figures. |
+
+The [3.2 APDU API](https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacard/framework/APDU.html) and [JCSystem API](https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacard/framework/JCSystem.html) define the channel and memory queries. The [3.0.5 SensitiveArrays contract](https://docs.oracle.com/cd/E59935_01/api/javacard/framework/SensitiveArrays.html) allows a simulator to report that integrity-sensitive arrays are unavailable. The factory now rejects creation with `ILLEGAL_USE` and clearing a regular array reports `ILLEGAL_VALUE` without modifying its contents. SensitiveResult operations raise an explicit host UnsupportedOperationException. This is a development diagnostic pending actual result tracking.
+
+## Installation and ownership
+
+The [lifecycle tests](../simulator/src/test/java/com/licel/jcardsim/base/InstallationLifecycleTest.java) exercise two applets using [Java Card RE 3.2 sections 4.6, 7.6.2 and 11.2](https://docs.oracle.com/en/java/javacard/3.2/jc-re-spec/F74157_03.pdf) as the reference.
+
+- `register()` makes the instance visible during installation. Successful return completes the installation, transfers single-holder privileges and advances the GlobalPlatform update counter. Missing registration, an uncaught exception or an open transaction fails installation. A retry can reuse the AID. A duplicate attempt preserves the existing instance.
+- The host API reports an exception or unfinished transaction in `uninstall()` through `JavaCardEngineException` after removing the instance. Check the registry before retrying deletion.
+- Refused selection clears the candidate context’s deselect buffers. Switching away clears deselect-scoped arrays and transient AES keys. Reset-scoped arrays and OwnerPIN validation survive that switch until reset unless applet code clears them. In the Java API, `connect("T=1", true)` requests reset when that session closes.
+- Cleanup covers instance registration and aborts open transactions. Loaded package state and changes outside a transaction can outlive an unsuccessful installation.
+
+## Runtime behavior
+
+- [JavaCardVersionTest](../simulator/src/test/java/pro/javacard/engine/JavaCardVersionTest.java) exercises per-card isolation and applet compatibility. Array views and the 26.1 PQC preview are [planned](../ROADMAP.md).
+- The APDU buffer is 261 bytes. Receive large commands in segments. Incoming lengths must fit a signed short. Exercise response bounds and short and extended expected lengths separately.
+- [CallbackTransactionTest](../simulator/src/test/java/com/licel/jcardsim/base/CallbackTransactionTest.java) covers transaction depth at callback boundaries. Normal return from `process()` with a pending transaction discards the response and yields `6F00`. Explicit ISO status words survive cleanup.
+- Use trusted applet classes. The simulator provides development diagnostics for selected firewall rules.
+
+## Context isolation and memory budgets
+
+[ContextMemoryTest](../simulator/src/test/java/com/licel/jcardsim/base/ContextMemoryTest.java) exercises two applets in separate simulated packages. A shareable call switches to the server context. An instrumented caller can receive an array reference but attempting to read, write, query the length or copy a tracked private array from another context raises `SecurityException`. Global arrays remain accessible. Deselect-scoped data also requires its owner context to be selected. A cached shareable proxy rejects calls after the server is removed.
+
+Set optional byte budgets in a [card profile](#card-settings). For example, add these lines to a copy of [development.properties](../profiles/development.properties).
+
+```properties
+persistentBytes=32768
+resetBytes=2048
+deselectBytes=512
+```
+
+- Budgets apply to modeled array storage after the engine boots. Each pool is independent. Omitted values keep the existing integer maximum. A byte or boolean counts as one byte, a short or reference two and an int four. Event totals include boot allocations. `JCSystem.getAvailableMemory` reports the remaining modeled budget within the API's return range.
+- An oversized persistent allocation raises `OutOfMemoryError`. A transient request over budget raises `SystemException.NO_TRANSIENT_SPACE`. Reset and deselection clear contents while keeping allocated space reserved.
+- Failed installation and deletion release the instance's tracked arrays except those found through loaded package statics or surviving isolated applet fields. The scan follows ordinary isolated objects and reference arrays. Retained package allocations stay charged. Cleanup runs at lifecycle boundaries.
+- Checks cover instrumented single-dimensional primitive and reference arrays supported by the simulator and selected framework methods. Exposed applets, uninstrumented dependencies, object headers, native code, reflection and provider-managed storage can bypass the model. SensitiveResult assertions continue to report unavailable before and after reset. Use a reference card to validate hardware-specific resource and firewall behavior.
+
+## Persistent transactions
+
+The [transaction tests](../simulator/src/test/java/com/licel/jcardsim/base/PersistentTransactionTest.java) check the contents of persistent objects after commit, explicit abort, an uncaught ISO exception, an unfinished command and reset. See [Java Card RE chapter 7](https://docs.oracle.com/en/java/javacard/3.2/jc-re-spec/F74157_03.pdf#page=69) and the [Util API](https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacard/framework/Util.html).
+
+- During an explicit transaction, the simulator records the original value on the first write to each supported location. Commit keeps the new values. Abort and reset restore originals. Command observers see transaction depth after cleanup. Read the data back in a second command to verify the outcome.
+- Instrumented applet classes cover mutable instance and static fields, and byte, boolean, short, int and reference array stores. Atomic `Util.arrayCopy`, `arrayFill` and `setShort` reserve their entire destination range before writing. Transient arrays, `arrayCopyNonAtomic` and `arrayFillNonAtomic` bypass the log. When atomic and non-atomic writes overlap, abort restores any location already logged. Use separate ranges for portable tests.
+- The modeled commit buffer holds 32,767 bytes per engine. Each distinct byte or boolean costs one byte, a short or reference two and an int four. Repeated writes reuse the entry. `getUnusedCommitCapacity()` reports the balance. An operation that would overflow raises `TransactionException.BUFFER_FULL` before any partial atomic copy or fill. Actual card overhead varies.
+- Direct stores in exposed applets, external uninstrumented classes, reflection, native bulk operations and provider internals bypass bytecode instrumentation. Object creation and deletion, power loss mid-instruction and card-specific commit metadata remain outside this model. Check these cases with a reference implementation.
+
+## GlobalPlatform profiles
+
+| `--gp-profile` | Core | Contactless | Broker | Installation |
+|---|---|---|---|---|
+| `current` (default) | 1.8 | 1.4 | 1.1 | Permissive |
+| `api-1.6` | 1.6 | 1.2 | Absent | Checks references and implementation |
+| `api-1.8` | 1.8 | 1.4 | 1.1 | Checks references and implementation |
+
+These versions describe package declarations. [GlobalPlatformProfileTest](../simulator/src/test/java/pro/javacard/engine/GlobalPlatformProfileTest.java) checks the installation boundary. The versioned profiles reject references to seven placeholders where declared.
+
+- `GPSystem` has placeholders for `getCardInfo` and `getCardInfoLength`.
+- `GPCLSystem` has placeholders for `isCommunicationInterfaceEnabled`, `getSecureElementType`, `getHostDeviceUserInterfaceState`, `launchHostDeviceApplication` and `checkCommunicationInterfaceAccess`.
+
+`setATRHistBytes` returns false. Contactless calls to `setVolatilePriority`, `getCardCLInfo` and `setCommunicationInterface` report unsupported functionality. Verify broker behavior per operation.
+
+## Card settings
+
+The management implementation combines SCP02 and SCP03 with selected GlobalPlatform commands. Optional discovery follows [Card Specification 2.3.1 Appendix H](https://globalplatform.org/wp-content/uploads/2018/05/GPC_CardSpecification_v2.3.1_PublicRelease_CC.pdf#page=327). Treat the advertised version as synthetic discovery data. Use [reference traces](Independent-Verification.md) to establish behavior for a specific card and firmware.
+
+Load [development.properties](../profiles/development.properties) with `--card-profile` or pass a `CardProfile` instance to `JavaCardEngine.Builder.withCardProfile`. An engine's `cardProfile()` returns the initial settings. Read the live card via APDUs after personalization. No settings are written back to the file.
+
+| Property | Meaning and default |
+| --- | --- |
+| `persistentBytes` | Optional nonnegative budget for persistent array storage after boot. |
+| `resetBytes` | Optional nonnegative budget for reset-scoped arrays after boot. |
+| `deselectBytes` | Optional nonnegative budget for deselect-scoped arrays after boot. |
+| `id` | Required file identifier of 1–64 letters, digits, periods, underscores or hyphens. The built-in profile is `current`. |
+| `issuerAid` | Initial issuer security domain AID, 5–16 bytes of hex. Defaults to `A000000151000000`. Built-in package and module collisions are rejected. |
+| `cplc` | Raw 42-byte hex value without the 9F7F tag or length. Defaults to the existing simulator data. Use synthetic values. |
+| `atr` | Optional hex override for the engine, synthesized terminal and local CLI adapters. An explicit adapter ATR takes priority. Basic checks cover initial byte and length only. Configure a matching reader protocol separately. |
+| `exposeCplc` | Defaults to true. False returns `6A88` for GET DATA 9F7F. The issuer retains its internal CPLC and authorized personalization behavior. |
+| `maxCommandData` | 32–255 bytes, default 255. SELECT advertises the value in 9F65. A Security Domain command over the limit returns `6700` before dispatch. This applies to each transmitted command, including wrapping overhead. |
+| `advertiseGp231` | Defaults to false. True generates Card Data at the issuer and rejects attempts to replace generated tags 66 and 73 via STORE DATA. SCP03 S8 reports option 70 and S16 reports 71 in hexadecimal. SCP02 remains usable with discovery off. |
+
+CLI secure channel options are `--scp scp03-s16` (default), `--scp scp03-s8` and `--scp scp02`. The CLI uses existing development keys. The file format intentionally excludes keys. Java callers can continue using `withSCP`.
+
+[CardProfileTest](../simulator/src/test/java/pro/javacard/engine/globalplatform/CardProfileTest.java) checks SELECT and Card Data bytes, SCP03 options, CPLC visibility, invalid settings, authenticated issuer renaming and command limits using GlobalPlatformPro.

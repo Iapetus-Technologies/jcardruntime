@@ -1,4 +1,5 @@
 // SPDX-FileCopyrightText: 2015 Licel Corporation.
+// Modified by JCardRuntime contributors in 2026.
 // SPDX-License-Identifier: Apache-2.0
 package pro.javacard.engine.proxy.javacard.security;
 
@@ -29,6 +30,7 @@ public class RandomDataProxy {
      */
     public static RandomData getInstance(byte algorithm)
             throws CryptoException {
+        pro.javacard.engine.core.AppletApi.checkIdentifier("javacard/security/RandomData", "ALG_", algorithm);
         RandomData instance = null;
         switch (algorithm) {
             case ALG_PSEUDO_RANDOM:

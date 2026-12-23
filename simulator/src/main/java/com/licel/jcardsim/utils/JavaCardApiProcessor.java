@@ -1,4 +1,5 @@
 // SPDX-FileCopyrightText: 2015 Licel Corporation.
+// Modified by JCardRuntime contributors in 2026.
 // SPDX-License-Identifier: Apache-2.0
 package com.licel.jcardsim.utils;
 
@@ -70,6 +71,7 @@ public class JavaCardApiProcessor {
         // Global Platform
         proxyClass(buildDir, "pro.javacard.engine.proxy.org.globalplatform.GPSystemProxy", "org.globalplatform.GPSystem", false);
         proxyClass(buildDir, "pro.javacard.engine.proxy.org.globalplatform.contactless.GPCLSystemProxy", "org.globalplatform.contactless.GPCLSystem", false);
+        ApiIndex.generate(buildDir.toPath());
     }
 
     public static void proxyClass(File buildDir, Class<?> proxyClass, Class<?> targetClass, boolean skipConstructor) throws IOException {
@@ -147,6 +149,8 @@ public class JavaCardApiProcessor {
 
     static class ExceptionClassProxy extends ClassVisitor implements Opcodes {
 
+        private String[] throwItExceptions;
+        private boolean defaultConstructor;
         String superClassName;
         String className;
 
@@ -158,6 +162,12 @@ public class JavaCardApiProcessor {
 
         @Override
         public MethodVisitor visitMethod(int access, String name, String desc, String signature, String[] exceptions) {
+            if (name.equals("throwIt")) {
+                throwItExceptions = exceptions == null ? null : exceptions.clone();
+            }
+            if (name.equals("<init>") && desc.equals("()V")) {
+                defaultConstructor = true;
+            }
             return null;
         }
 
@@ -182,7 +192,17 @@ public class JavaCardApiProcessor {
             mv.visitInsn(RETURN);
             mv.visitMaxs(2, 2);
             mv.visitEnd();
-            mv = cv.visitMethod(ACC_PUBLIC + ACC_STATIC, "throwIt", "(S)V", null, null);
+            if (defaultConstructor) {
+                mv = cv.visitMethod(ACC_PUBLIC, "<init>", "()V", null, null);
+                mv.visitCode();
+                mv.visitVarInsn(ALOAD, 0);
+                mv.visitInsn(ICONST_0);
+                mv.visitMethodInsn(INVOKESPECIAL, className, "<init>", "(S)V", false);
+                mv.visitInsn(RETURN);
+                mv.visitMaxs(2, 1);
+                mv.visitEnd();
+            }
+            mv = cv.visitMethod(ACC_PUBLIC + ACC_STATIC, "throwIt", "(S)V", null, throwItExceptions);
             mv.visitCode();
             mv.visitTypeInsn(NEW, className);
             mv.visitInsn(DUP);
@@ -244,8 +264,17 @@ public class JavaCardApiProcessor {
 
         @Override
         public MethodVisitor visitMethod(int access, String name, String desc, String signature, String[] exceptions) {
-            if (cnMethods.containsKey(name + desc) || ((access & (ACC_PUBLIC | ACC_PROTECTED)) == 0)) {
-                //System.out.println("Use proxy method:    " + cname + "::" + name + desc);
+            MethodNode proxy = cnMethods.get(name + desc);
+            if (proxy != null) {
+                // Keep the SDK declaration, replacing only its implementation.
+                proxy.access = access & ~(ACC_NATIVE | ACC_ABSTRACT);
+                proxy.exceptions.clear();
+                if (exceptions != null) {
+                    proxy.exceptions.addAll(java.util.List.of(exceptions));
+                }
+                return null;
+            }
+            if ((access & (ACC_PUBLIC | ACC_PROTECTED)) == 0) {
                 return null;
             }
             System.out.println("Uses original method: " + cname + "::" + name + desc);

@@ -1,4 +1,5 @@
 // SPDX-FileCopyrightText: 2025 Martin Paljak <martin@martinpaljak.net>
+// Modified by JCardRuntime contributors in 2026.
 // SPDX-License-Identifier: Apache-2.0
 package pro.javacard.engine.globalplatform;
 
@@ -41,7 +42,28 @@ public final class GlobalPlatformEngine {
     // Application installed without its own tag 81. ISD-settable via empty-AID INSTALL [for registry update].
     CLState defaultInitial = CLState.DEACTIVATED;
 
+    private final GlobalPlatformProfile profile;
+    private final CardProfile cardProfile;
+
+    public CardProfile cardProfile() {
+        return cardProfile;
+    }
+
+    public GlobalPlatformProfile profile() {
+        return profile;
+    }
+
     public GlobalPlatformEngine(SCPConfig scpConfig) {
+        this(scpConfig, GlobalPlatformProfile.CURRENT);
+    }
+
+    public GlobalPlatformEngine(SCPConfig scpConfig, GlobalPlatformProfile profile) {
+        this(scpConfig, profile, CardProfile.DEFAULT);
+    }
+
+    public GlobalPlatformEngine(SCPConfig scpConfig, GlobalPlatformProfile profile, CardProfile cardProfile) {
+        this.cardProfile = Objects.requireNonNull(cardProfile);
+        this.profile = Objects.requireNonNull(profile);
         Objects.requireNonNull(scpConfig, "GlobalPlatform requires an SCP configuration");
         KeySet factoryKeys;
         if (scpConfig instanceof SCPConfig.SCP02 c) {
@@ -55,10 +77,16 @@ public final class GlobalPlatformEngine {
         }
         // The ISD is bootstrapped directly with the factory KVN (0xFF) keyset, bypassing putKey.
         var isdApplet = new SecurityDomainApplet(factoryKeys);
-        isd = EngineRegistryEntry.forISD(SecurityDomainApplet.OPEN_AID, isdApplet, SecurityDomainApplet.SSD_PACKAGE_AID);
-        registry.put(SecurityDomainApplet.OPEN_AID, isd);
-        // CPLC (9F7F) is card-wide: seed the default into the ISD's data store as a usual tag.
-        isd.putData(GPData.CPLC, SecurityDomainApplet.DEFAULT_CPLC);
+        var issuer = AIDUtil.create(cardProfile.issuerAid());
+        isd = EngineRegistryEntry.forISD(issuer, isdApplet, SecurityDomainApplet.SSD_PACKAGE_AID);
+        registry.put(issuer, isd);
+        isd.putData(GPData.CPLC, java.util.HexFormat.of().parseHex(cardProfile.cplc()));
+        if (cardProfile.advertiseGp231()) {
+            if (!(sc instanceof SCP03SecureChannel channel)) {
+                throw new IllegalArgumentException("Generated GP 2.3.1 discovery requires SCP03");
+            }
+            isd.putData(GPData.CARD_DATA, cardProfile.cardData(channel));
+        }
         addBuiltinPackage(SecurityDomainApplet.SSD_PACKAGE_AID, SecurityDomainApplet.SSD_MODULE_AID, SecurityDomainApplet.class);
         isd.setContext(lookup(SecurityDomainApplet.SSD_PACKAGE_AID).getContext());
     }
@@ -143,11 +171,19 @@ public final class GlobalPlatformEngine {
         return entry;
     }
 
-    // The register() commit point: the instance is attached and the entry becomes findable. Taking the
-    // single-holder privileges happens here rather than at newApplet, so an install() that throws does
-    // not leave another Application stripped for an installation that never happened.
+    // register() makes the instance findable during install(). Only a successful return
+    // transfers single-holder privileges and advances the Global Update Counter.
     public void publish(EngineRegistryEntry entry, Object instance) {
         entry.setInstance(instance);
+        registry.put(entry.getAID(), entry);
+    }
+
+    public void cancelInstallation(EngineRegistryEntry entry) {
+        // A failed duplicate registration must leave the original instance intact.
+        registry.remove(entry.getAID(), entry);
+    }
+
+    public void completeInstallation(EngineRegistryEntry entry) {
         // GPC v2.3.1 6.6.2: Card Reset is single-holder.
         if (entry.getPrivileges().contains(Privilege.CardReset)) {
             RegistryPolicy.stripFromOthers(this, entry, Privilege.CardReset);
@@ -160,7 +196,6 @@ public final class GlobalPlatformEngine {
         if (entry.getPrivileges().contains(Privilege.ContactlessActivation)) {
             RegistryPolicy.stripFromOthers(this, entry, Privilege.ContactlessActivation);
         }
-        registry.put(entry.getAID(), entry);
         bumpUpdateCounter();
     }
 

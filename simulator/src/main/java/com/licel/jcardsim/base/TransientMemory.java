@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2025 Martin Paljak <martin@martinpaljak.net>
 // SPDX-FileCopyrightText: 2011 Licel LLC.
+// Modified by JCardRuntime contributors in 2026.
 // SPDX-License-Identifier: Apache-2.0
 package com.licel.jcardsim.base;
 
@@ -9,30 +10,53 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import pro.javacard.engine.globalplatform.Context;
+import pro.javacard.engine.globalplatform.CardProfile;
+import pro.javacard.engine.globalplatform.EngineRegistryEntry;
 
 import java.lang.ref.WeakReference;
-import java.util.ArrayList;
+import java.util.IdentityHashMap;
+import java.util.Deque;
 import java.util.Arrays;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-// Manages transient, persistent, and sensitive memory
+// Manages transient and persistent memory
 public final class TransientMemory {
     private static final Logger log = LoggerFactory.getLogger(TransientMemory.class);
 
-    // CLEAR_ON_DESELECT arrays keyed by owning context (JCRE 5.1.2): deselecting one applet clears
-    // only its own context's arrays.
-    private final Map<Context, List<Object>> clearOnDeselect = new HashMap<>();
-    private final ArrayList<Object> clearOnReset = new ArrayList<>();
-    private final ArrayList<Object> sensitive = new ArrayList<>(); // TODO: map of object to checksum
-    private final ArrayList<Object> persistent = new ArrayList<>();
+    private record Allocation(byte event, Context context, Object token, int bytes) { }
+
+    private final Map<Object, Allocation> memory = new IdentityHashMap<>();
+    // A retained package array must not keep its deleted applet instance alive.
+    private final Map<EngineRegistryEntry, Object> tokens = new IdentityHashMap<>();
+    private final Deque<EngineRegistryEntry> current;
+    private int persistentLimit = Integer.MAX_VALUE;
+    private int resetLimit = Integer.MAX_VALUE;
+    private int deselectLimit = Integer.MAX_VALUE;
+
+    public TransientMemory() {
+        this(new java.util.ArrayDeque<>());
+    }
+
+    TransientMemory(Deque<EngineRegistryEntry> current) {
+        this.current = current;
+    }
+
+    // Profile budgets describe space available after boot, including the APDU buffer in the baseline.
+    public void configure(CardProfile profile) {
+        persistentLimit = budget(profile.persistentBytes(), sumPersistent);
+        resetLimit = budget(profile.resetBytes(), sumCOR);
+        deselectLimit = budget(profile.deselectBytes(), sumCOD);
+    }
+
+    private static int budget(int available, int baseline) {
+        return (int) Math.min(Integer.MAX_VALUE, (long) available + baseline);
+    }
 
     private int sumCOD;
     private int sumCOR;
     private int sumPersistent;
-    private int sumSensitive;
 
     // Registry of all allocated arrays (persistent and transient)
     // Key: Class Name -> Line Number -> List of arrays created/assigned there
@@ -65,28 +89,21 @@ public final class TransientMemory {
         return null;
     }
 
-    // Compute "virtual size"
-    private void add(Object obj, byte event) {
-        int toAdd = 0;
-        if (obj instanceof byte[] bytes) {
-            toAdd += bytes.length;
-        } else if (obj instanceof short[] shorts) {
-            toAdd += shorts.length * 2;
-        } else if (obj instanceof Object[] objects) {
-            // Assume 16 bits for pointer. Arbitrary
-            toAdd += objects.length * 2;
-        } else if (obj instanceof boolean[] booleans) {
-            toAdd += booleans.length;
-        } else {
-            log.warn("Unsupported object type: {}", obj.getClass());
+    void checkSpace(int length, int width, byte event) {
+        if (length < 0) {
+            throw new NegativeArraySizeException();
         }
-
-        if (event == JCSystem.MEMORY_TYPE_TRANSIENT_RESET) {
-            sumCOR += toAdd;
-        } else if (event == JCSystem.MEMORY_TYPE_TRANSIENT_DESELECT) {
-            sumCOD += toAdd;
-        } else {
-            sumPersistent += toAdd;
+        int available = switch (event) {
+            case JCSystem.CLEAR_ON_RESET -> getAvailableTransientResetMemory();
+            case JCSystem.CLEAR_ON_DESELECT -> getAvailableTransientDeselectMemory();
+            case JCSystem.MEMORY_TYPE_PERSISTENT -> getAvailablePersistentMemory();
+            default -> throw new SystemException(SystemException.ILLEGAL_VALUE);
+        };
+        if (length > available / width) {
+            if (event == JCSystem.MEMORY_TYPE_PERSISTENT) {
+                throw new OutOfMemoryError("Simulated persistent memory exhausted");
+            }
+            SystemException.throwIt(SystemException.NO_TRANSIENT_SPACE);
         }
     }
 
@@ -97,8 +114,13 @@ public final class TransientMemory {
      * @see javacard.framework.JCSystem#makeTransientBooleanArray(short, byte)
      */
     public boolean[] makeBooleanArray(short length, byte event, Context owner) {
+        return makeBooleanArray((int) length, event, owner);
+    }
+
+    boolean[] makeBooleanArray(int length, byte event, Context owner) {
+        checkSpace(length, 1, event);
         boolean[] array = new boolean[length];
-        storeArray(array, event, owner);
+        storeArray(array, event, owner, length * 1);
         return array;
     }
 
@@ -109,8 +131,9 @@ public final class TransientMemory {
      * @see javacard.framework.JCSystem#makeTransientByteArray(short, byte)
      */
     public byte[] makeByteArray(int length, byte event, Context owner) {
+        checkSpace(length, 1, event);
         byte[] array = new byte[length];
-        storeArray(array, event, owner);
+        storeArray(array, event, owner, length * 1);
         return array;
     }
 
@@ -121,8 +144,9 @@ public final class TransientMemory {
      * @see javacard.framework.JCSystem#makeTransientShortArray(short, byte)
      */
     public short[] makeShortArray(int length, byte event, Context owner) {
+        checkSpace(length, 2, event);
         short[] array = new short[length];
-        storeArray(array, event, owner);
+        storeArray(array, event, owner, length * 2);
         return array;
     }
 
@@ -133,8 +157,9 @@ public final class TransientMemory {
      * @see javacard.framework.JCSystem#makeTransientObjectArray(short, byte)
      */
     public Object[] makeObjectArray(int length, byte event, Context owner) {
+        checkSpace(length, 2, event);
         Object[] array = new Object[length];
-        storeArray(array, event, owner);
+        storeArray(array, event, owner, length * 2);
         return array;
     }
 
@@ -176,99 +201,87 @@ public final class TransientMemory {
      * @see javacard.framework.JCSystem#isTransient(Object)
      */
     public byte isTransient(Object theObj) {
-        if (isClearOnDeselect(theObj)) {
-            return JCSystem.CLEAR_ON_DESELECT;
-        } else if (clearOnReset.contains(theObj)) {
-            return JCSystem.CLEAR_ON_RESET;
-        } else {
-            return JCSystem.NOT_A_TRANSIENT_OBJECT;
-        }
+        var allocation = memory.get(theObj);
+        return allocation == null ? JCSystem.NOT_A_TRANSIENT_OBJECT : allocation.event();
     }
 
-    public boolean isSensitive(Object obj) {
-        return sensitive.contains(obj);
+    void storeArray(Object array, byte event, Context owner, int bytes) {
+        var instance = current.peek();
+        var token = instance == null ? null : tokens.computeIfAbsent(instance, ignored -> new Object());
+        memory.put(array, new Allocation(event, owner, token, bytes));
+        account(event, bytes);
     }
 
-    public void markSensitive(Object obj) {
-        if (!sensitive.contains(obj)) {
-            sensitive.add(obj);
-        }
-    }
-
-    /**
-     * Store <code>arrayRef</code> in memory depends by event type
-     *
-     * @param arrayRef array reference
-     * @param event    event type
-     */
-    private void storeArray(Object arrayRef, byte event, Context owner) {
+    private void account(byte event, int bytes) {
         switch (event) {
-            case JCSystem.CLEAR_ON_DESELECT:
-                clearOnDeselect.computeIfAbsent(owner, k -> new ArrayList<>()).add(arrayRef);
-                break;
-            case JCSystem.CLEAR_ON_RESET:
-                clearOnReset.add(arrayRef);
-                break;
-            case JCSystem.MEMORY_TYPE_PERSISTENT:
-                persistent.add(arrayRef);
-                break;
-            default:
-                SystemException.throwIt(SystemException.ILLEGAL_VALUE);
+            case JCSystem.CLEAR_ON_DESELECT -> sumCOD += bytes;
+            case JCSystem.CLEAR_ON_RESET -> sumCOR += bytes;
+            default -> sumPersistent += bytes;
         }
-        add(arrayRef, event);
     }
 
-    // Zero one context's CLEAR_ON_DESELECT buffers. The caller decides when JCRE 3.2 5.1.2 allows it.
+    void checkAccess(Object array, Simulator card) {
+        var allocation = memory.get(array);
+        if (allocation == null || allocation.context() == null || allocation.context() == Context.JCRE) {
+            return;
+        }
+        if (!allocation.context().equals(card.activeContext()) ||
+                (allocation.event() == JCSystem.CLEAR_ON_DESELECT && !card.isSelectedContext(allocation.context()))) {
+            throw new SecurityException("Array access outside owning applet context");
+        }
+    }
+
+    void release(EngineRegistryEntry removed, java.util.Set<Object> retained) {
+        var token = tokens.remove(removed);
+        if (token == null) {
+            return;
+        }
+        memory.entrySet().removeIf(entry -> {
+            var allocation = entry.getValue();
+            if (allocation.token() != token || retained.contains(entry.getKey())) {
+                return false;
+            }
+            account(allocation.event(), -allocation.bytes());
+            zero(entry.getKey());
+            return true;
+        });
+    }
+
     void clearOnDeselect(Context owner) {
-        var arrays = clearOnDeselect.get(owner);
-        if (arrays != null) {
-            zero(arrays);
-        }
+        memory.forEach((array, allocation) -> {
+            if (allocation.event() == JCSystem.CLEAR_ON_DESELECT && java.util.Objects.equals(owner, allocation.context())) {
+                zero(array);
+            }
+        });
     }
 
-    // Zero every context's CLEAR_ON_DESELECT buffers (card reset implicitly deselects, JCRE 5.1.2).
     void clearOnDeselect() {
-        for (var arrays : clearOnDeselect.values()) {
-            zero(arrays);
-        }
+        memory.forEach((array, allocation) -> {
+            if (allocation.event() == JCSystem.CLEAR_ON_DESELECT) {
+                zero(array);
+            }
+        });
     }
 
-    /**
-     * Zero <code>CLEAR_ON_RESET</code> and <code>CLEAR_ON_DESELECT</code>
-     * buffers
-     */
     void clearOnReset() {
-        clearOnDeselect();
-        zero(clearOnReset);
+        memory.forEach((array, allocation) -> {
+            if (allocation.event() != JCSystem.MEMORY_TYPE_PERSISTENT) {
+                zero(array);
+            }
+        });
     }
 
-    private boolean isClearOnDeselect(Object theObj) {
-        for (var arrays : clearOnDeselect.values()) {
-            if (arrays.contains(theObj)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /**
-     * Zero all arrays in list
-     *
-     * @param list list of arrays
-     */
-    private void zero(List<Object> list) {
-        for (Object obj : list) {
-            if (obj instanceof byte[] bytes) {
-                Arrays.fill(bytes, (byte) 0);
-            } else if (obj instanceof short[] shorts) {
-                Arrays.fill(shorts, (short) 0);
-            } else if (obj instanceof Object[] objects) {
-                Arrays.fill(objects, null);
-            } else if (obj instanceof boolean[] booleans) {
-                Arrays.fill(booleans, false);
-            } else {
-                log.warn("Unsupported object: {}", obj.getClass());
-            }
+    private static void zero(Object obj) {
+        if (obj instanceof byte[] bytes) {
+            Arrays.fill(bytes, (byte) 0);
+        } else if (obj instanceof int[] ints) {
+            Arrays.fill(ints, 0);
+        } else if (obj instanceof short[] shorts) {
+            Arrays.fill(shorts, (short) 0);
+        } else if (obj instanceof Object[] objects) {
+            Arrays.fill(objects, null);
+        } else if (obj instanceof boolean[] booleans) {
+            Arrays.fill(booleans, false);
         }
     }
 
@@ -288,21 +301,21 @@ public final class TransientMemory {
      * @see javacard.framework.JCSystem#getAvailableMemory(byte)
      */
     public int getAvailableTransientResetMemory() {
-        return Integer.MAX_VALUE - sumCOR;
+        return resetLimit - sumCOR;
     }
 
     /**
      * @see javacard.framework.JCSystem#getAvailableMemory(byte)
      */
     public int getAvailableTransientDeselectMemory() {
-        return Integer.MAX_VALUE - sumCOD;
+        return deselectLimit - sumCOD;
     }
 
     /**
      * @see javacard.framework.JCSystem#getAvailableMemory(byte)
      */
     public int getAvailablePersistentMemory() {
-        return Integer.MAX_VALUE - sumPersistent;
+        return persistentLimit - sumPersistent;
     }
 
 }

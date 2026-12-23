@@ -1,4 +1,5 @@
 // SPDX-FileCopyrightText: 2026 Martin Paljak <martin@martinpaljak.net>
+// Modified by JCardRuntime contributors in 2026.
 // SPDX-License-Identifier: Apache-2.0
 package pro.javacard.engine.crypto;
 
@@ -104,7 +105,7 @@ public class CryptoParityTest {
     private enum KeyMode {GEN, INJECT}
 
     @Test
-    public void jcardengine() {
+    public void jcardruntime() {
         var sim = new JavaCardEngine.Builder().build();
         sim.installApplet(AIDUtil.create(AID), CryptoProbeApplet.class);
         try (BIBO bibo = sim.connect()) {

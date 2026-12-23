@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<project name="jcardengine-applets" default="caps" basedir=".">
+<!-- Modified by JCardRuntime contributors in 2026. -->
+
+<project name="jcardruntime-applets" default="caps" basedir=".">
   <!-- Filled by the maven-dependency-plugin. Absolute, because ant-javacard resolves the export path against the working directory. -->
   <property name="imports.dir" location="target/imports"/>
   <property name="exports.dir" location="target/exports"/>

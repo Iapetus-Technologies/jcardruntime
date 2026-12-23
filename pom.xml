@@ -1,22 +1,27 @@
+<!-- Modified by JCardRuntime contributors in 2026. -->
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>pro.javacard</groupId>
-    <version>26.11.29-SNAPSHOT</version>
+    <groupId>local.jcardruntime</groupId>
+    <version>0.1.0-SNAPSHOT</version>
     <packaging>pom</packaging>
-    <url>https://github.com/martinpaljak/JCardEngine</url>
-    <artifactId>jcardengine-package</artifactId>
-    <name>Java Card Runtime Simulator</name>
-    <description>JCardEngine - JavaCard engine for Java</description>
+    <artifactId>jcardruntime-parent</artifactId>
+    <name>JCardRuntime</name>
+    <description>JCardRuntime class-file simulator for Java Card development</description>
 
     <developers>
+        <developer>
+            <name>JCardRuntime contributors</name>
+            <roles>
+                <role>project maintainers</role>
+            </roles>
+        </developer>
         <developer>
             <email>martin@martinpaljak.net</email>
             <name>Martin Paljak</name>
             <roles>
-                <role>maintainer</role>
-                <role>developer</role>
+                <role>JCardEngine author</role>
             </roles>
         </developer>
         <developer>
@@ -32,7 +37,7 @@
     <licenses>
         <license>
             <name>Apache-2.0</name>
-            <url>http://www.apache.org/licenses/LICENSE-2.0.txt</url>
+            <url>https://www.apache.org/licenses/LICENSE-2.0.txt</url>
             <distribution>repo</distribution>
         </license>
     </licenses>
@@ -41,8 +46,9 @@
         <project.build.outputTimestamp>2026-11-29T16:29:14Z</project.build.outputTimestamp>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
-        <apdu4j.version>26.11.29-SNAPSHOT</apdu4j.version>
-        <gppro.version>26.11.29-SNAPSHOT</gppro.version>
+        <apdu4j.version>26.11.29-20261129.160635-1</apdu4j.version>
+        <!-- Later builds of the same snapshot changed GPSession.putKey. -->
+        <gppro.version>26.11.29-20261129.202725-1</gppro.version>
         <antjavacard.version>26.11.25</antjavacard.version>
         <javacard.version>3.0.5</javacard.version>
         <slf4j.version>2.0.20</slf4j.version>
@@ -51,14 +57,12 @@
         <javacard.sdk.version>26.0</javacard.sdk.version>
     </properties>
 
-    <distributionManagement>
-        <repository>
-            <id>javacard-pro</id>
-            <url>m2ssh://mvn@mvn.javacard.pro</url>
-        </repository>
-    </distributionManagement>
-
     <repositories>
+        <repository>
+            <id>central</id>
+            <url>https://repo.maven.apache.org/maven2/</url>
+            <snapshots><enabled>false</enabled></snapshots>
+        </repository>
         <repository>
             <id>javacard-pro</id>
             <url>https://mvn.javacard.pro/public/</url>
@@ -76,6 +80,11 @@
 
     <pluginRepositories>
         <pluginRepository>
+            <id>central</id>
+            <url>https://repo.maven.apache.org/maven2/</url>
+            <snapshots><enabled>false</enabled></snapshots>
+        </pluginRepository>
+        <pluginRepository>
             <id>javacard-pro</id>
             <url>https://mvn.javacard.pro/public/</url>
         </pluginRepository>
@@ -85,12 +94,6 @@
         </pluginRepository>
     </pluginRepositories>
 
-    <scm>
-        <connection>scm:git:git@github.com:martinpaljak/jcardengine.git</connection>
-        <developerConnection>scm:git:git@github.com:martinpaljak/jcardengine.git</developerConnection>
-        <url>git@github.com:martinpaljak/jcardengine.git</url>
-    </scm>
-
     <modules>
         <module>simulator</module>
         <module>tool</module>
@@ -99,6 +102,17 @@
 
     <dependencyManagement>
         <dependencies>
+            <!-- Match the timestamped inputs used by the clean reference build. -->
+            <dependency>
+                <groupId>pro.javacard</groupId>
+                <artifactId>tlv</artifactId>
+                <version>26.11.29-20261130.062341-4</version>
+            </dependency>
+            <dependency>
+                <groupId>pro.javacard</groupId>
+                <artifactId>apdu4j-jnasmartcardio</artifactId>
+                <version>26.11.29-20261129.155256-1</version>
+            </dependency>
             <dependency>
                 <groupId>org.slf4j</groupId>
                 <artifactId>slf4j-api</artifactId>
@@ -113,14 +127,23 @@
     </dependencyManagement>
 
     <build>
-        <extensions>
-            <extension>
-                <groupId>pro.javacard.maven</groupId>
-                <artifactId>m2ssh</artifactId>
-                <version>26.09.07</version>
-            </extension>
-        </extensions>
         <defaultGoal>clean verify</defaultGoal>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <resource>
+                <directory>${project.basedir}/..</directory>
+                <targetPath>META-INF</targetPath>
+                <includes>
+                    <include>LICENSE</include>
+                    <include>NOTICE</include>
+                    <include>THIRD-PARTY-NOTICES.md</include>
+                    <include>LICENSES/MIT.txt</include>
+                    <include>third-party/**/LICENSE</include>
+                </includes>
+            </resource>
+        </resources>
         <plugins>
             <!-- Code formatter; invoked on demand via `make format` -->
             <plugin>
@@ -242,6 +265,23 @@
                     <groupId>org.codehaus.mojo</groupId>
                     <artifactId>exec-maven-plugin</artifactId>
                     <version>3.6.4</version>
+                    <executions>
+                        <execution>
+                            <id>release-notes</id>
+                            <phase>package</phase>
+                            <goals><goal>exec</goal></goals>
+                            <configuration>
+                                <workingDirectory>${project.basedir}/..</workingDirectory>
+                                <executable>${java.home}/bin/java</executable>
+                                <arguments>
+                                    <argument>scripts/ReleaseNotes.java</argument>
+                                    <argument>${project.build.directory}</argument>
+                                    <argument>${project.artifactId}</argument>
+                                    <argument>${project.version}</argument>
+                                </arguments>
+                            </configuration>
+                        </execution>
+                    </executions>
                 </plugin>
                 <plugin>
                     <groupId>org.jacoco</groupId>

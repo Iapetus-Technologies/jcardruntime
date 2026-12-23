@@ -1,4 +1,5 @@
 // SPDX-FileCopyrightText: 2015 Licel Corporation.
+// Modified by JCardRuntime contributors in 2026.
 // SPDX-License-Identifier: Apache-2.0
 package pro.javacard.engine.proxy.javacard.security;
 
@@ -58,6 +59,7 @@ public class KeyBuilderProxy {
     }
 
     public static Key buildKey(byte keyType, short keyLength, boolean keyEncryption) throws CryptoException {
+        pro.javacard.engine.core.AppletApi.checkIdentifier("javacard/security/KeyBuilder", "TYPE_", keyType);
         var family = KeyFamily.byType(keyType);
         if (family == null) {
             CryptoException.throwIt(CryptoException.NO_SUCH_ALGORITHM);

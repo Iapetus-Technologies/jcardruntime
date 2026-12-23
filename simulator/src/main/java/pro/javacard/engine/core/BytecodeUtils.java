@@ -1,4 +1,5 @@
 // SPDX-FileCopyrightText: 2025 Martin Paljak <martin@martinpaljak.net>
+// Modified by JCardRuntime contributors in 2026.
 // SPDX-License-Identifier: Apache-2.0
 package pro.javacard.engine.core;
 
@@ -27,7 +28,7 @@ public final class BytecodeUtils {
         ClassReader classReader = new ClassReader(classBytes);
         ClassWriter classWriter = new CustomClassWriter(classReader, ClassWriter.COMPUTE_MAXS | ClassWriter.COMPUTE_FRAMES, loader);
 
-        ClassVisitor chain = new MemoryAllocationInterceptor(classWriter);
+        ClassVisitor chain = new MemoryAllocationInterceptor(new TransactionInterceptor(classWriter), loader.features.contains(Feature.MARKER));
         if (loader.features.contains(Feature.TRACE)) {
             chain = new CommentTraceInterceptor(chain);
         }
@@ -37,7 +38,7 @@ public final class BytecodeUtils {
         if (loader.features.contains(Feature.CALLS)) {
             chain = new CallInterceptor(chain, loader);
         }
-        classReader.accept(chain, new Attribute[]{CommentTraceAttribute.PROTOTYPE}, 0);
+        classReader.accept(chain, new Attribute[]{CommentTraceAttribute.PROTOTYPE}, ClassReader.EXPAND_FRAMES);
 
         return classWriter.toByteArray();
     }

@@ -1,4 +1,5 @@
 // SPDX-FileCopyrightText: 2025 Martin Paljak <martin@martinpaljak.net>
+// Modified by JCardRuntime contributors in 2026.
 // SPDX-License-Identifier: Apache-2.0
 package pro.javacard.engine.tool;
 
@@ -22,6 +23,10 @@ import org.jline.terminal.TerminalBuilder;
 import org.jline.utils.NonBlockingReader;
 import pro.javacard.capfile.CAPFile;
 import pro.javacard.engine.JavaCardEngine;
+import pro.javacard.engine.JavaCardVersion;
+import pro.javacard.engine.globalplatform.CardProfile;
+import pro.javacard.engine.globalplatform.GlobalPlatformProfile;
+import pro.javacard.engine.globalplatform.SCPConfig;
 
 import java.io.File;
 import java.io.FileNotFoundException;
@@ -41,6 +46,20 @@ public class JCardTool {
     static OptionSpec<Void> OPT_HELP = parser.acceptsAll(Arrays.asList("h", "help"), "Show this help").forHelp();
     static OptionSpec<Void> OPT_VERSION = parser.acceptsAll(Arrays.asList("V", "version"), "Show version");
     static OptionSpec<Void> OPT_CONTROL = parser.acceptsAll(Arrays.asList("c", "control"), "Start control interface");
+
+    static OptionSpec<String> OPT_TARGET = parser.accepts("jc-version", "Target API: 3.0.4, 3.0.5, 3.1, 3.2 (partial)")
+            .withRequiredArg().defaultsTo("3.0.5");
+    static OptionSpec<String> OPT_GP = parser.accepts("gp-profile", "GlobalPlatform API: current, api-1.6, api-1.8")
+            .withRequiredArg().defaultsTo("current");
+    static OptionSpec<String> OPT_CARD = parser.accepts("card-profile", "Card identity and management properties file")
+            .withRequiredArg();
+    static OptionSpec<String> OPT_SCP = parser.accepts("scp", "Development channel: scp03-s16, scp03-s8, scp02")
+            .withRequiredArg().defaultsTo("scp03-s16");
+    static OptionSpec<Void> OPT_EVENTS = parser.accepts("events", "Report card state and diagnostics after each APDU");
+    static OptionSpec<Void> OPT_CHECK = parser.accepts("check", "Install locally and exit without opening a reader");
+    static OptionSpec<Void> OPT_MARKER = parser.accepts("simulator-marker", "Enable the legacy jcardruntime applet field");
+    static OptionSpec<Integer> OPT_IDLE = parser.accepts("idle-ms", "vsmartcard idle timeout in ms, 0 disables")
+            .withRequiredArg().ofType(Integer.class).defaultsTo(0);
 
     // VSmartCard options
     static OptionSpec<Void> OPT_VSMARTCARD = parser.accepts("vsmartcard", "Run a VSmartCard client");
@@ -74,11 +93,11 @@ public class JCardTool {
     // An adapter announces the card by what its session says, so an ATR asked for on the command
     // line is published on the sessions handed to the adapter. Without one, the adapter picks a
     // default the protocol in use can be negotiated from.
-    static Function<String, BIBO> withATR(Function<String, BIBO> sim, OptionSet options, OptionSpec<String> spec) {
-        if (!options.has(spec)) {
+    static Function<String, BIBO> withATR(Function<String, BIBO> sim, OptionSet options, OptionSpec<String> spec, String fallback) {
+        if (!options.has(spec) && fallback.isEmpty()) {
             return sim;
         }
-        byte[] atr = Hex.decode(options.valueOf(spec));
+        byte[] atr = Hex.decode(options.has(spec) ? options.valueOf(spec) : fallback);
         return protocol -> new BIBOSA(sim.apply(protocol), CardInfo.params(atr, protocol));
     }
 
@@ -88,8 +107,24 @@ public class JCardTool {
         try {
             OptionSet options = parser.parse(args);
 
+            var card = options.has(OPT_CARD) ? CardProfile.load(Path.of(options.valueOf(OPT_CARD))) : CardProfile.DEFAULT;
+            String channel = options.valueOf(OPT_SCP);
+            SCPConfig scp = switch (channel) {
+                case "scp03-s16" -> new SCPConfig.SCP03(true);
+                case "scp03-s8" -> new SCPConfig.SCP03(false);
+                case "scp02" -> new SCPConfig.SCP02();
+                default -> throw new IllegalArgumentException("Unknown secure channel " + channel);
+            };
+            var profile = GlobalPlatformProfile.parse(options.valueOf(OPT_GP));
+            JavaCardVersion target = JavaCardVersion.parse(options.valueOf(OPT_TARGET));
+            Duration idle = Duration.ofMillis(options.valueOf(OPT_IDLE));
+            if (idle.isNegative()) {
+                throw new IllegalArgumentException("--idle-ms must be nonnegative");
+            }
             if (options.has(OPT_VERSION)) {
-                System.out.println("JCardEngine v" + version);
+                System.out.println("JCardRuntime v" + version + " Java Card target " + target + " GlobalPlatform " + profile + " card=" + card.id() + " scp=" + channel);
+                System.out.println("Supported targets: 3.0.4, 3.0.5 (default), 3.1, 3.2. Partial implementation, no preview.");
+                System.out.println("Partial rollback for instrumented applet writes. Sensitive results and integrity-sensitive arrays unavailable.");
                 return;
             }
 
@@ -98,18 +133,24 @@ public class JCardTool {
                 return;
             }
 
-            if (options.nonOptionArguments().isEmpty() && !options.has(OPT_PASSTHROUGH_HOST)) {
+            boolean checkCard = options.has(OPT_CARD) && options.has(OPT_CHECK) && options.nonOptionArguments().isEmpty()
+                    && !options.has(OPT_APPLET) && !options.has(OPT_AID) && !options.has(OPT_PARAMS);
+            if (!checkCard && options.nonOptionArguments().isEmpty() && !options.has(OPT_PASSTHROUGH_HOST)) {
                 System.err.println("Missing applets. Check --help");
                 System.exit(2);
             }
 
 
+            if (options.has(OPT_PASSTHROUGH_HOST) && (options.has(OPT_CHECK) || options.has(OPT_TARGET) || options.has(OPT_GP)
+                    || options.has(OPT_CARD) || options.has(OPT_SCP))) {
+                throw new IllegalArgumentException("Card targets and --check require a local simulator");
+            }
             ExecutorService exec = Executors.newFixedThreadPool(3);
             List<AbstractTCPAdapter> adapters = new ArrayList<>();
 
             if (options.has(OPT_PASSTHROUGH_HOST)) {
                 JCSDKClient upstream = new JCSDKClient(options.valueOf(OPT_PASSTHROUGH_HOST), options.valueOf(OPT_PASSTHROUGH_PORT));
-                AbstractTCPAdapter adapter = new VSmartCardClient(withATR(upstream, options, OPT_VSMARTCARD_ATR));
+                AbstractTCPAdapter adapter = new VSmartCardClient(withATR(upstream, options, OPT_VSMARTCARD_ATR, ""));
                 adapter = adapter.withHost(options.valueOf(OPT_VSMARTCARD_HOST));
                 adapter = adapter.withPort(options.valueOf(OPT_VSMARTCARD_PORT));
                 adapters.add(adapter);
@@ -117,12 +158,31 @@ public class JCardTool {
                 Set<String> availableApplets = new TreeSet<>();
                 Map<String, byte[]> defaultAID = new HashMap<>();
 
-                // Set up simulator. Right now a sample thingy
-                JavaCardEngine sim = new JavaCardEngine.Builder().withClassLoader(loader).build();
+                System.err.printf("JCardRuntime v%s target=%s gp=%s card=%s scp=%s marker=%s%n",
+                        version, target, profile, card.id(), channel, options.has(OPT_MARKER));
+                var builder = new JavaCardEngine.Builder().withClassLoader(loader)
+                        .withCardProfile(card).withSCP(scp)
+                        .withGlobalPlatformProfile(profile).withJavaCardVersion(target).withSimulatorMarker(options.has(OPT_MARKER));
+                if (options.has(OPT_EVENTS)) {
+                    builder.observeCommands(event -> System.err.printf(
+                            "jcard.event.v1 command=%d protocol=%s aid=%s sw=%04X depth=%d persistent=%d reset=%d deselect=%d exception=%s reason=%s source=%s%n",
+                            event.command(), event.protocol(), event.selectedAid(), event.statusWord(), event.transactionDepth(),
+                            event.persistentBytes(), event.resetBytes(), event.deselectBytes(), event.exceptionType(),
+                            event.reason(), event.source()));
+                }
+                JavaCardEngine sim = builder.build();
+
+                if (checkCard) {
+                    System.out.printf("Card %s ready, issuer=%s maxCommandData=%d discovery=%s%n",
+                            card.id(), card.issuerAid(), card.maxCommandData(), card.advertiseGp231() ? "2.3.1" : "off");
+                    exec.shutdown();
+                    return;
+                }
 
                 // Load non-options as applets & classes
                 for (File f : options.valuesOf(toLoad)) {
                     Path p = f.toPath();
+                    System.err.println("Applet source: " + p.toRealPath());
                     Path filename = p.getFileName();
                     if (filename == null) {
                         throw new FileNotFoundException("Not a file: " + p);
@@ -147,8 +207,10 @@ public class JCardTool {
                     final byte[] aid;
                     if (!options.has(OPT_AID) && defaultAID.containsKey(options.valueOf(OPT_APPLET))) {
                         aid = defaultAID.get(options.valueOf(OPT_APPLET));
-                    } else {
+                    } else if (options.has(OPT_AID)) {
                         aid = Hex.decode(options.valueOf(OPT_AID));
+                    } else {
+                        throw new IllegalArgumentException("Missing --aid for " + applet.getName());
                     }
                     byte[] params = options.has(OPT_PARAMS) ? Hex.decode(options.valueOf(OPT_PARAMS)) : null;
                     spec.add(InstallSpec.of(aid, applet, params));
@@ -158,8 +220,10 @@ public class JCardTool {
                     final byte[] aid;
                     if (!options.has(OPT_AID) && defaultAID.containsKey(klass)) {
                         aid = defaultAID.get(klass);
-                    } else {
+                    } else if (options.has(OPT_AID)) {
                         aid = Hex.decode(options.valueOf(OPT_AID));
+                    } else {
+                        throw new IllegalArgumentException("Missing --aid for " + klass);
                     }
                     byte[] params = options.has(OPT_PARAMS) ? Hex.decode(options.valueOf(OPT_PARAMS)) : null;
                     spec.add(InstallSpec.of(aid, applet, params));
@@ -173,10 +237,19 @@ public class JCardTool {
 
                 for (InstallSpec s : spec) {
                     sim.installApplet(s.getAID(), s.getAppletClass(), s.getParamters());
+                    System.err.printf("Installed class=%s aid=%s target=%s%n", s.getAppletClass().getName(), s.getAID(), target);
+                }
+                if (options.has(OPT_CHECK)) {
+                    exec.shutdown();
+                    return;
                 }
 
                 if (options.has(OPT_VSMARTCARD) || options.has(OPT_VSMARTCARD_PORT) || options.has(OPT_VSMARTCARD_HOST) || options.has(OPT_VSMARTCARD_PROTOCOL) || options.has(OPT_VSMARTCARD_ATR)) {
-                    AbstractTCPAdapter adapter = new VSmartCardClient(withATR(p -> sim.connectFor(Duration.ofSeconds(1), p, true), options, OPT_VSMARTCARD_ATR)); // TODO: parameter for timeout
+                    AbstractTCPAdapter adapter = new VSmartCardClient(withATR(protocol -> {
+                        var session = sim.connectFor(idle, protocol, true);
+                        System.err.println("vsmartcard session opened, protocol=" + protocol);
+                        return session;
+                    }, options, OPT_VSMARTCARD_ATR, card.atr()));
                     adapter = adapter.withProtocol(options.valueOf(OPT_VSMARTCARD_PROTOCOL));
                     adapter = adapter.withHost(options.valueOf(OPT_VSMARTCARD_HOST));
                     adapter = adapter.withPort(options.valueOf(OPT_VSMARTCARD_PORT));
@@ -184,7 +257,7 @@ public class JCardTool {
                 }
 
                 if (options.has(OPT_JCSDK) || options.has(OPT_JCSDK_PORT) || options.has(OPT_JCSDK_HOST) || options.has(OPT_JCSDK_PROTOCOL) || options.has(OPT_JCSDK_ATR)) {
-                    AbstractTCPAdapter adapter = new JCSDKServer(withATR(sim::connect, options, OPT_JCSDK_ATR));
+                    AbstractTCPAdapter adapter = new JCSDKServer(withATR(sim::connect, options, OPT_JCSDK_ATR, card.atr()));
                     adapter = adapter.withProtocol(options.valueOf(OPT_JCSDK_PROTOCOL));
                     adapter = adapter.withHost(options.valueOf(OPT_JCSDK_HOST));
                     adapter = adapter.withPort(options.valueOf(OPT_JCSDK_PORT));
@@ -194,7 +267,7 @@ public class JCardTool {
 
             // Trap ctrl-c and similar signals
             Thread shutdownThread = new Thread(() -> {
-                System.err.println("Ctrl-C, quitting JCardEngine");
+                System.err.println("Ctrl-C, quitting JCardRuntime");
                 exec.shutdownNow();
             });
 
@@ -247,7 +320,10 @@ public class JCardTool {
                     break;
                 }
             }
-            System.err.println("Thank you for using JCardEngine v" + version + "!");
+            System.err.println("Thank you for using JCardRuntime v" + version + "!");
+        } catch (LinkageError e) {
+            System.err.println("Applet linkage failed for the installed simulator API: " + e.getMessage());
+            System.exit(2);
         } catch (OptionException e) {
             System.err.println("Error: " + e.getMessage());
             System.exit(1);

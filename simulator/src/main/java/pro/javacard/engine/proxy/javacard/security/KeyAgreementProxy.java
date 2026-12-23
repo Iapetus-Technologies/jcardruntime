@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Martin Paljak <martin@martinpaljak.net>
 // SPDX-FileCopyrightText: 2015 Licel Corporation.
+// Modified by JCardRuntime contributors in 2026.
 // SPDX-License-Identifier: Apache-2.0
 package pro.javacard.engine.proxy.javacard.security;
 
@@ -15,6 +16,7 @@ import javacard.security.KeyAgreement;
 public class KeyAgreementProxy {
 
     public static final KeyAgreement getInstance(byte algorithm, boolean externalAccess) throws CryptoException {
+        pro.javacard.engine.core.AppletApi.checkIdentifier("javacard/security/KeyAgreement", "ALG_", algorithm);
         KeyAgreement instance = KeyAgreementImpl.getInstance(algorithm);
         if (instance == null) {
             CryptoException.throwIt(CryptoException.NO_SUCH_ALGORITHM);

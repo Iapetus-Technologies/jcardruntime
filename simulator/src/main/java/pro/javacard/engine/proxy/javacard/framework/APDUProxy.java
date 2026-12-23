@@ -1,4 +1,5 @@
 // SPDX-FileCopyrightText: 2025 Martin Paljak <martin@martinpaljak.net>
+// Modified by JCardRuntime contributors in 2026.
 // SPDX-License-Identifier: Apache-2.0
 package pro.javacard.engine.proxy.javacard.framework;
 
@@ -8,6 +9,7 @@ import javacard.framework.APDUException;
 import javacard.framework.ISOException;
 
 public final class APDUProxy {
+    private APDUProxy() { }
 
     public static short getInBlockSize() {
         return Simulator.current().getCurrentAPDU().getInBlockSize();
@@ -23,6 +25,10 @@ public final class APDUProxy {
 
     public static byte[] getCurrentAPDUBuffer() {
         return getCurrentAPDU().getBuffer();
+    }
+
+    public byte getLogicalChannelEncoding() {
+        return 0; // LC_ENCODING_NO, basic channel only
     }
 
     public static byte getCLAChannel() {

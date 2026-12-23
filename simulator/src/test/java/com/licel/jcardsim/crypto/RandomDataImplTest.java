@@ -1,4 +1,5 @@
 // SPDX-FileCopyrightText: 2011 Licel LLC.
+// Modified by JCardRuntime contributors in 2026.
 // SPDX-License-Identifier: Apache-2.0
 package com.licel.jcardsim.crypto;
 
@@ -122,7 +123,7 @@ public class RandomDataImplTest extends SimulatorCoreTest {
         assertEquals(e.getReason(), CryptoException.ILLEGAL_USE);
     }
 
-    // GH #20: building a card with the jcardengine.rng.seed preference seeds the per-card RNG, so
+    // GH #20: building a card with the jcardruntime.rng.seed preference seeds the per-card RNG, so
     // RandomData output is fully reproducible. Same seed -> identical stream; different/no seed -> differs.
     @Test
     public void testSeededRngIsDeterministic() {

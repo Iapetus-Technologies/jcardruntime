@@ -1,4 +1,5 @@
 // SPDX-FileCopyrightText: 2025 Martin Paljak <martin@martinpaljak.net>
+// Modified by JCardRuntime contributors in 2026.
 // SPDX-License-Identifier: Apache-2.0
 package pro.javacard.engine;
 
@@ -13,24 +14,33 @@ import javacard.framework.AID;
 import javacard.framework.Applet;
 import pro.javacard.engine.core.CallLog;
 import pro.javacard.engine.faulty.FaultyConfig;
+import pro.javacard.engine.globalplatform.CardProfile;
 import pro.javacard.engine.globalplatform.GlobalPlatformEngine;
+import pro.javacard.engine.globalplatform.GlobalPlatformProfile;
 import pro.javacard.engine.globalplatform.SCPConfig;
 
 import javax.smartcardio.TerminalFactory;
 import java.time.Duration;
 import java.util.Locale;
+import java.util.function.Consumer;
 
 // External programmer-facing interface: install/delete applets and open APDU (BIBO) sessions.
 public interface JavaCardEngine {
     // Optional deterministic RNG seed. Absent (Parameter, not Default) means a real random card;
     // a value seeds every card RNG for reproducible key generation and signatures. GH #20.
-    Preference.Parameter<Long> RNG_SEED = Preference.parameter("jcardengine.rng.seed", Long.class, false);
+    Preference.Parameter<Long> RNG_SEED = Preference.parameter("jcardruntime.rng.seed", Long.class, false);
 
     // Regex searched in each traced comment line; only matching lines are logged, unset is silent.
-    Preference.Parameter<String> TRACE_FILTER = Preference.parameter("jcardengine.trace.filter", String.class, false);
+    Preference.Parameter<String> TRACE_FILTER = Preference.parameter("jcardruntime.trace.filter", String.class, false);
 
-    Preference.Parameter<CallLog.Mode> CALLS = Preference.parameter("jcardengine.calls", CallLog.Mode.class, false)
+    Preference.Parameter<CallLog.Mode> CALLS = Preference.parameter("jcardruntime.calls", CallLog.Mode.class, false)
             .withConverter(mode -> CallLog.Mode.valueOf(mode.strip().toUpperCase(Locale.ROOT)));
+
+    JavaCardVersion javaCardVersion();
+
+    GlobalPlatformProfile globalPlatformProfile();
+
+    CardProfile cardProfile();
 
     AID installApplet(AID aid, Class<? extends Applet> appletClass, byte[] parameters);
 
@@ -69,7 +79,7 @@ public interface JavaCardEngine {
 
     // pcsc-sim integration: factory mode backed by this engine
     default SynthesizedCardTerminal toTerminal() {
-        return toTerminal("jcardengine.Terminal");
+        return toTerminal("JCardRuntime.Terminal");
     }
 
     default SynthesizedCardTerminal toTerminal(String name) {
@@ -96,8 +106,42 @@ public interface JavaCardEngine {
     }
 
     final class Builder {
+        private JavaCardVersion version = JavaCardVersion.JC_3_0_5;
+        private boolean simulatorMarker;
+        private Consumer<CardEvent> observer;
+
+        /** Called synchronously after each APDU. Observers must not call back into the card. */
+        public Builder observeCommands(Consumer<CardEvent> observer) {
+            this.observer = java.util.Objects.requireNonNull(observer);
+            return this;
+        }
+
+        public Builder withJavaCardVersion(JavaCardVersion target) {
+            version = java.util.Objects.requireNonNull(target);
+            return this;
+        }
+
+        public Builder withSimulatorMarker(boolean enabled) {
+            simulatorMarker = enabled;
+            return this;
+        }
+
         private ClassLoader classLoader = getClass().getClassLoader();
         private FaultyConfig faultConfig;
+        private GlobalPlatformProfile profile = GlobalPlatformProfile.CURRENT;
+
+        public Builder withGlobalPlatformProfile(GlobalPlatformProfile target) {
+            profile = java.util.Objects.requireNonNull(target);
+            return this;
+        }
+
+        private CardProfile cardProfile = CardProfile.DEFAULT;
+
+        public Builder withCardProfile(CardProfile settings) {
+            cardProfile = java.util.Objects.requireNonNull(settings);
+            return this;
+        }
+
         private SCPConfig scpConfig = SCPConfig.defaultConfig();
         private Preferences preferences = Preferences.from(PreferenceProvider.systemProperties());
 
@@ -122,13 +166,14 @@ public interface JavaCardEngine {
         }
 
         public JavaCardEngine build() {
-            var gp = new GlobalPlatformEngine(scpConfig);
-            var sim = new Simulator(classLoader, gp, faultConfig, preferences);
+            var gp = new GlobalPlatformEngine(scpConfig, profile, cardProfile);
+            var sim = new Simulator(classLoader, gp, faultConfig, preferences, version, simulatorMarker, observer);
             var scope = sim.asCurrent();
             try (scope) {
                 // Constructors use JCSystem so we need the "current" reference
                 gp.bootstrap();
             }
+            sim.getTransientMemory().configure(cardProfile);
             // Power on the freshly bootstrapped card: a reset-on-close session arms the power-up
             // that selects the default applet on the first command.
             sim.connect("*", true).close();

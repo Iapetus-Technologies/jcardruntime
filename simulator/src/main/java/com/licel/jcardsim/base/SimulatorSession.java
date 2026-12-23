@@ -1,4 +1,5 @@
 // SPDX-FileCopyrightText: 2025 Martin Paljak <martin@martinpaljak.net>
+// Modified by JCardRuntime contributors in 2026.
 // SPDX-License-Identifier: Apache-2.0
 package com.licel.jcardsim.base;
 
@@ -24,9 +25,10 @@ public final class SimulatorSession implements BIBO {
         return t;
     };
     private static final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor(namedThreadFactory);
-    private final Duration idleTimeout;
-    private volatile boolean closed = false;
-    private volatile ScheduledFuture<Void> timeoutTask; // associated with this
+    private final long idleMillis;
+    private boolean closed = false;
+    private ScheduledFuture<?> timeoutTask;
+    private long generation;
 
     // The useful fields
     private final Simulator simulator;
@@ -43,54 +45,68 @@ public final class SimulatorSession implements BIBO {
         // Before the lock, so an unusable protocol leaves nothing to release
         protocol_byte = getProtocolByte(protocol);
         log.trace("Acquiring lock ...");
+        if (timeout.isNegative()) {
+            throw new IllegalArgumentException("Negative idle timeout");
+        }
+        idleMillis = timeout.toMillis();
         simulator.lock.acquireUninterruptibly();
-        idleTimeout = timeout;
-        if (!idleTimeout.isZero()) {
+        if (idleMillis > 0) {
             scheduleTimeout();
         }
         log.trace("Locked");
     }
 
-    private void scheduleTimeout() {
-        timeoutTask = scheduler.schedule(this::timeoutExpired, idleTimeout.toMillis(), TimeUnit.MILLISECONDS);
+    private synchronized void scheduleTimeout() {
+        long token = ++generation;
+        timeoutTask = scheduler.schedule(() -> expire(token), idleMillis, TimeUnit.MILLISECONDS);
     }
 
-    private void refreshTimeout() {
-        if (timeoutTask != null) {
-            timeoutTask.cancel(false);
-            scheduleTimeout();
+    private synchronized void expire(long token) {
+        if (token == generation && !closed) {
+            log.info("Idle timeout, closing session for {}", owner.getName());
+            close();
         }
     }
 
-    // Called by scheduler if there has been no APDU traffic for the timeout duration
-    private Void timeoutExpired() {
-        log.info("Idle timeout, closing session for " + owner.getName());
-        close();
-        return null;
+    private void cancelTimeout() {
+        generation++;
+        if (timeoutTask != null) {
+            timeoutTask.cancel(false);
+            timeoutTask = null;
+        }
     }
 
     @Override
-    public void close() {
-        // Do nothing if already closed
+    public synchronized void close() {
         if (closed) {
             return;
         }
         closed = true;
-        if (resetOnClose) {
-            simulator.reset();
+        cancelTimeout();
+        try {
+            if (resetOnClose) {
+                simulator.reset();
+            }
+        } finally {
+            simulator.lock.release();
         }
-        simulator.lock.release();
-        log.trace("Unlocked");
     }
 
     @Override
-    public byte[] transceive(byte[] commandAPDU) {
+    public synchronized byte[] transceive(byte[] commandAPDU) {
         Objects.requireNonNull(commandAPDU, "commandAPDU");
         if (closed) {
             throw new IllegalStateException("Session already closed");
         }
-        refreshTimeout(); // Extend for another period before auto-close
-        return simulator._transceive(protocol_byte, commandAPDU);
+        // Execution time (including stops in the debugger) is not idle time.
+        cancelTimeout();
+        try {
+            return simulator.transceive(protocol, protocol_byte, commandAPDU);
+        } finally {
+            if (!closed && idleMillis > 0) {
+                scheduleTimeout();
+            }
+        }
     }
 
     // Converts the protocol string to the internal protocol byte JavaCard expects

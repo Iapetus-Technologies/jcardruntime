@@ -1,4 +1,5 @@
 // SPDX-FileCopyrightText: 2013 Licel LLC.
+// Modified by JCardRuntime contributors in 2026.
 // SPDX-License-Identifier: Apache-2.0
 package com.licel.jcardsim.base;
 
@@ -134,14 +135,14 @@ public class SimulatorTest {
 
     @Test
     public void testMagicField() {
-        JavaCardEngine sim = JavaCardEngine.create();
-        HelloWorldApplet.jcardengine = false; // other tests also load the same applet in exposed mode.
-        assertFalse(HelloWorldApplet.jcardengine);
+        JavaCardEngine sim = new JavaCardEngine.Builder().withSimulatorMarker(true).build();
+        HelloWorldApplet.jcardruntime = false; // other tests also load the same applet in exposed mode.
+        assertFalse(HelloWorldApplet.jcardruntime);
         sim.installApplet(TEST_APPLET_AID, TEST_APPLET_CLASS, new byte[0]);
-        assertFalse(HelloWorldApplet.jcardengine);
+        assertFalse(HelloWorldApplet.jcardruntime);
         sim.deleteApplet(TEST_APPLET_AID);
         sim.installExposedApplet(TEST_APPLET_AID, TEST_APPLET_CLASS, new byte[0]);
-        assertTrue(HelloWorldApplet.jcardengine);
+        assertTrue(HelloWorldApplet.jcardruntime);
     }
 
     @Test

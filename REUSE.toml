@@ -1,3 +1,4 @@
+# Modified by JCardRuntime contributors in 2026.
 version = 1
 
 # Project-owned configuration, build, and documentation files.
@@ -7,7 +8,7 @@ version = 1
 path = [
     "Makefile",
     "README.md",
-    "notes/**",
+    "notes/COMMENT-TRACE.md",
     "AGENTS.md",
     ".gitattributes",
     ".gitignore",
@@ -19,7 +20,8 @@ path = [
     "spotbugs.xml",
     "eclipse-formatter.xml",
     "simulator/build.xml",
-    "**/*.properties",
+    "**/simplelogger.properties",
+    ".mvn/wrapper/*.properties",
     "**/*.yaml",
     "**/*.yml",
 ]
@@ -36,4 +38,10 @@ path = [
 ]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "The Apache Software Foundation"
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["NOTICE", "CONTRIBUTING.md", "THIRD-PARTY-NOTICES.md", "REUSE.toml", "ROADMAP.md", "CHANGELOG.md", "README.md", "notes/**", "profiles/**"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 JCardRuntime contributors"
 SPDX-License-Identifier = "Apache-2.0"

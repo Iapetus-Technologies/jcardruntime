@@ -1,4 +1,5 @@
 // SPDX-FileCopyrightText: 2025 Martin Paljak <martin@martinpaljak.net>
+// Modified by JCardRuntime contributors in 2026.
 // SPDX-License-Identifier: Apache-2.0
 package pro.javacard.engine.globalplatform;
 
@@ -141,9 +142,11 @@ public class SecurityDomainApplet extends Applet {
     // Keys owned by this Security Domain.
     private final LinkedHashMap<Byte, KeySet> keys = new LinkedHashMap<>();
 
-    // Minimal SD SELECT response (GPC v2.3.1 11.9.3.1): 6F { 84 <aid> | A5 { 9F65 01 FF } }
+    // GPC v2.3.1 11.9.3.1. Advertise the same per-command limit enforced before dispatch.
     static byte[] fci(AID aid) {
-        return TLV.build(TAG_FCI_6F).add(TAG_DF_NAME_84, AIDUtil.bytes(aid)).add(TLV.build(TAG_FCI_PROPRIETARY_A5).add(GPData.MAX_COMMAND_DATA_LENGTH.tag(), new byte[]{(byte) 0xFF})).encode();
+        byte limit = (byte) Simulator.current().gp().cardProfile().maxCommandData();
+        return TLV.build(TAG_FCI_6F).add(TAG_DF_NAME_84, AIDUtil.bytes(aid))
+                .add(TLV.build(TAG_FCI_PROPRIETARY_A5).add(GPData.MAX_COMMAND_DATA_LENGTH.tag(), new byte[]{limit})).encode();
     }
 
     @Override
@@ -460,7 +463,7 @@ public class SecurityDomainApplet extends Applet {
             newEntry.internalForceState(GPSystem.APPLICATION_INSTALLED);
         }
 
-        // The update counter is bumped by gp().publish() at the commit point (GPC v2.3.1 Amd C 3.11.2.3).
+        // The update counter is bumped by gp().completeInstallation() at the commit point (GPC v2.3.1 Amd C 3.11.2.3).
         buffer[0] = 0x00;
         apdu.setOutgoingAndSend((short) 0, (short) 1);
     }
@@ -704,6 +707,10 @@ public class SecurityDomainApplet extends Applet {
         for (TLV tlv : TLV.parse(all)) {
             byte[] value = tlv.value();
             var element = GPData.byTag(tagToInt(tlv.tag())).orElse(null);
+            if ((element == GPData.CARD_DATA || element == GPData.CARD_RECOGNITION_DATA)
+                    && self == isd() && Simulator.current().gp().cardProfile().advertiseGp231()) {
+                ISOException.throwIt(ISO7816.SW_WRONG_DATA);
+            }
             if (element == GPData.CPLC_PERSO_SLICE) {
                 writeCPLCSlice(self, 34, value);
             } else if (element == GPData.CPLC_PREPERSO_SLICE) {
@@ -1127,6 +1134,9 @@ public class SecurityDomainApplet extends Applet {
         int tag = Util.makeShort(buffer[ISO7816.OFFSET_P1], buffer[ISO7816.OFFSET_P2]) & 0xFFFF;
         var element = GPData.byTag(tag).orElse(null);
         byte[] response;
+        if (element == GPData.CPLC && !Simulator.current().gp().cardProfile().exposeCplc()) {
+            ISOException.throwIt(SW_REFERENCED_DATA_NOT_FOUND);
+        }
         if (element == GPData.KEY_INFORMATION_TEMPLATE) {
             response = keyInformationTemplate();
         } else {

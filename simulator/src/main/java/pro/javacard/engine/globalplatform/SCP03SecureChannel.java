@@ -1,4 +1,5 @@
 // SPDX-FileCopyrightText: 2025 Martin Paljak <martin@martinpaljak.net>
+// Modified by JCardRuntime contributors in 2026.
 // SPDX-License-Identifier: Apache-2.0
 package pro.javacard.engine.globalplatform;
 
@@ -37,6 +38,10 @@ public final class SCP03SecureChannel extends EngineSecureChannel {
     public SCP03SecureChannel(boolean s16) {
         this.s16 = s16;
         this.SCP = new byte[]{0x03, (byte) (0x70 | (s16 ? 0x01 : 0x00))};
+    }
+
+    byte option() {
+        return SCP[1];
     }
 
     public SCP03SecureChannel() {

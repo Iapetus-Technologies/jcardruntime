@@ -1,16 +1,77 @@
+# Modified by JCardRuntime contributors in 2026.
 target/
 /coverage/
 .DS_Store
 # IDEA
 .idea/
-/*.iml
 # Eclipse
 .metadata
 .settings/
-# Maven wrapper
-/.mvn/wrapper/maven-wrapper.jar
-/dependency-reduced-pom.xml
+dependency-reduced-pom.xml
 # Generic
 *~
 /GlobalPlatformPro
 pom.xml.versionsBackup
+
+# Local IDE session configuration
+/.*-local/
+
+# Per-artifact release note baselines survive Maven clean
+/.build-history/
+
+# Local IDE state, generated hooks and diagnostics
+.vscode/
+*.code-workspace
+*.iml
+.classpath
+.project
+/.github/modernize/
+__pycache__/
+*.pyc
+*.log
+*.hprof
+*.jfr
+hs_err_pid*
+*.pcap
+*.pcapng
+*.apdu
+*.trace
+
+# Build outputs, SDK inputs and converted applets
+*.class
+*.jar
+*.cap
+*.exp
+*.zip
+*.tar.gz
+/.m2/
+/sdk/
+/dist/
+
+# Personal settings, credentials and private card data
+.env
+.env.*
+!.env.example
+*.local.properties
+/profiles/local/
+/profiles/*.properties
+!/profiles/development.properties
+settings.xml
+settings-security.xml
+.netrc
+.npmrc
+credentials.json
+secrets.*
+secrets/
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.pkcs12
+*.kdbx
+*.ppk
+id_rsa
+id_ed25519
+id_ecdsa

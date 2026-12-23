@@ -1,0 +1,135 @@
+# JCardRuntime change notes
+
+This log starts at the JCardEngine revision from which this simulator was derived. Entries describe changes made here. Future work and release criteria live in the [simulator roadmap](ROADMAP.md). No release has been published.
+
+## JCardEngine baseline · 29 November 2026
+
+Upstream project [martinpaljak/JCardEngine](https://github.com/martinpaljak/JCardEngine), branch `next`, revision [7995b4f26b80f448fc81ddf6249e1a6a5f2cd8f2](https://github.com/martinpaljak/JCardEngine/commit/7995b4f26b80f448fc81ddf6249e1a6a5f2cd8f2).
+
+Inherited the JVM class-file simulator, Java Card Classic 3.0.5 build using SDK 26.0, ASM API transformation, CLI, Maven plugin and GlobalPlatform management implementation. SCP02 and SCP03 support, sample CAP conversion and virtual-reader transports already existed. JCardEngine records its own starting point as [Licel jCardSim aa60a02f](https://github.com/licel/jcardsim/commit/aa60a02f042c18211e4d0f0aef75f27b0e5cf873).
+
+## Local scaffold · 21 December 2026
+
+- Preserved upstream history, created local `main` and configured the JCardEngine remote for fetching only.
+- Started local builds at `0.1.0-SNAPSHOT`. Removed inherited publishing destinations and configured verification on Linux JDK 17, 21 and 25 and Windows JDK 17.
+- Pinned GlobalPlatformPro to `26.11.29-20261129.202725-1` to retain the key-management API used by the tests.
+- Added an optional [SDK cache helper](scripts/cache-jcdk.sh) for 26.1 and the initial Java Card 3.2 plan. The simulator build still uses SDK 26.0.
+
+## Simulator targets and developer sessions · 21 December 2026
+
+### Java Card API and runtime
+
+- Added per-engine targets 3.0.4, 3.0.5, 3.1 and 3.2 through `--jc-version` and the Java builder. Exposed the exact target separately from the major/minor word returned by `JCSystem.getVersion()`.
+- Generated API indexes from the SDK and assembled simulator. Checked applet references and directly referenced bundled helpers. Added runtime checks for selected algorithm and key-type constants that Java compilers inline.
+- Restored the no-argument `UserException` constructor, removed unintended public constructors and preserved declaration flags and exception metadata during proxy generation. Restricted later methods to their appropriate targets.
+- Added limited 3.2 behavior for the byte-array available-memory query, basic logical channel encoding and intermediate digest support query. Array views, complete transaction rollback and the PQC preview remain unavailable. See the [API comparison](notes/Compatibility.md).
+- Corrected APDU send bounds, handled extended expected lengths within Java Card short limits and rejected oversized incoming commands before narrowing their lengths.
+
+### Development sessions and diagnostics
+
+- Added local installation checks through `--check`, launch and applet identification, optional `--events` output and the Java `observeCommands` callback. Events include status, selected application, transaction depth, allocation counts and available exception details. They omit APDU bodies.
+- Made the simulator marker opt-in and disabled idle timeout by default. Integrity-sensitive arrays report unsupported and SensitiveResult assertions raise a diagnostic.
+- Serialized session activity and adjusted idle monitoring to avoid resetting the card during an executing or paused command.
+
+### GlobalPlatform and card settings
+
+- Added `--gp-profile` and `withGlobalPlatformProfile`. The `api-1.6` profile checks core 1.6 and contactless 1.2 without broker. The `api-1.8` profile checks core 1.8, contactless 1.4 and broker 1.1 declarations. Strict checks distinguish missing symbols from seven known unimplemented methods.
+- Added immutable per-engine settings through `--card-profile` and `withCardProfile`, with a [synthetic example](profiles/development.properties). Configure the initial issuer AID, CPLC, CPLC visibility, ATR and Security Domain command limit. SELECT advertises the enforced limit. Ordinary applets retain their own limits.
+- Added CLI selection of SCP02, SCP03 S8 and SCP03 S16. Optional simulated 2.3.1 Card Data reflects the selected SCP03 mode. The engine rejects generated discovery with SCP02. The advertised version describes the discovery response only. See [GlobalPlatform coverage](notes/Compatibility.md).
+
+### Build and verification
+
+- Resolved the two JDK 25 verification findings by copying exception metadata and explicitly masking memory-count bytes.
+- Added generated API, Java Card target, GlobalPlatform profile and card identity regression tests. Updated legacy fixtures and simulator tests.
+- Isolated Linux JDK 17 and 25 clean verification each ran 304 tests with 303 passes, zero failures and one hardware skip because `PROBE_READER` was unset. All 22 manual packaged CLI checks passed, including the four Java Card targets crossed with three GP API profiles.
+
+## Standalone build · 21 December 2026
+
+Established independent build coordinates, executable, reader identity and plugin prefix, preserving Java imports and Git history.
+
+- Made plain `make` run wrapper verification and added packaged startup and applet checks to CI. Excluded local IDE session state from Git.
+- Added the [roadmap](ROADMAP.md) and [independent verification plan](notes/Independent-Verification.md) with the jCardSim revision reviewed for guidance.
+- Verified Linux JDK 17, 21 and 25 builds and a separate Maven plugin consumer.
+
+## Packaged verification · 22 December 2026
+
+- Pinned apdu4j, its JNA component and TLV. The simulator, CLI and Maven plugin matched byte for byte across three Linux JDK 17 builds, including a fresh dependency cache.
+- Added [isolated verification](README.md#verify-the-packaged-simulator) with separate build outputs, dependency reports and checksums.
+- Automated the CLI target matrix, negative compatibility checks, external Maven plugin consumer and loopback reader. Verified issuer selection, pause, 5 KiB transfers and transient reset.
+- Updated CI to run packaged integration on Linux JDK 17 and summarize test counts without embedding raw command logs in the summary. Pinned checkout and Java setup actions and added a job timeout.
+
+## Debugger and transaction boundaries · 22 December 2026
+
+- Added a real JDI breakpoint to the packaged loopback test. The applet command thread paused for 1.5 seconds with a 750 ms idle timeout. The command resumed and subsequent APDUs succeeded. A new TCP connection with explicit power-up reset the transient counter. Immediate session release on disconnect remains unverified.
+- Fixed unfinished transactions leaking out of `process()` and refused or exceptional `select()` calls. Normal process return with a pending transaction now yields `6F00` and discards pending response data. Explicit ISOException status words are preserved. Persistent writes still lack rollback.
+- Added tests for status, observer depth, subsequent commands, explicit commit and abort, reset and deselection. Linux JDK 17 and 25 each passed 305 tests with one hardware skip. The JDK 17 packaged checks passed, including the plugin consumer, debugger, reconnect and CLI matrix.
+
+## JCardRuntime naming and documentation · 22 December 2026 · Unreleased
+
+- Standardized the build, CLI, reader, configuration, CI scripts, fixtures and guides on JCardRuntime. The Java packages and `JavaCardEngine.Builder` remain stable.
+- Consolidated the hardening, API, GlobalPlatform and build reviews and retired the original roadmap redirect. The [compatibility guide](notes/Compatibility.md) records current API differences and profile settings. The [README](README.md) covers build isolation and launch examples.
+- Organized the [roadmap](ROADMAP.md) around lifecycle, rollback, context isolation, APDU handling, IDE sessions, reproducible builds, GlobalPlatform behavior, stable Java Card 3.1 and 3.2, and the separate 26.1 PQC preview. Each milestone identifies the tests or reference evidence needed.
+- The isolated Linux JDK 17 build passed 305 tests with one physical-reader skip. The packaged CLI matrix, plugin consumer, virtual reader, debugger and three JAR checksum checks passed.
+
+### Migration checklist
+
+1. Run `./mvnw -B clean install`. Update consumers to group `local.jcardruntime` and the [current artifact IDs](README.md#build-locally) at `0.1.0-SNAPSHOT`. Use plugin prefix `jcardruntime` and rebuild traced applets with the matching plugin.
+2. Update launch scripts to `tool/target/jcardruntime.jar`, reader filters to `JCardRuntime.Terminal` and isolated build cache settings to `JCARDRUNTIME_REPO`.
+3. Move preferences and plugin properties to `jcardruntime.*`. Update any opt-in applet marker to `public static boolean jcardruntime` and enable it with `--simulator-marker` or `withSimulatorMarker(true)`.
+4. Point custom API index readers at `META-INF/jcardruntime/`. Refresh IDE dependencies and rebuild downstream projects.
+
+## Applet lifecycle · 22 December 2026 · Unreleased
+
+- Made registration provisional until installation completes. A failed installation removes its own instance, preserves existing registrations and leaves single-holder privileges and the GlobalPlatform update counter unchanged.
+- Abort pending transactions on installation and removal callbacks. The host reports unfinished callbacks and allows a fresh installation after removal.
+- Clear deselect-scoped transient data after refused selection. Added [two-applet tests](simulator/src/test/java/com/licel/jcardsim/base/InstallationLifecycleTest.java) for retry, duplicate registration, same-package and separate-context removal, PIN validation, transient AES keys and reset.
+- Linux JDK 17 and 25 each passed 308 tests with one physical-reader skip. The JDK 17 packaged CLI, plugin, virtual reader, reconnect, debugger and checksum checks passed.
+
+## Simulator comparison · 22 December 2026
+
+- Added a [three-way comparison](notes/Simulator-Comparison.md) of development features, Java Card behavior and GlobalPlatform coverage. The tables distinguish included features, optional builds, commercial modules and planned work.
+
+## Persistent transactions and tool integration · 22 December 2026 · Unreleased
+
+- Added per-card rollback for instrumented applet fields, array stores and atomic Util operations. Abort, reset and unfinished callbacks restore recorded values. Transient and non-atomic writes bypass the log.
+- Added commit capacity accounting and atomic failure tests. Preserved APDU status words independently of applet rollback. Updated CLI version output and documented [coverage limits](notes/Compatibility.md#persistent-transactions).
+- Linux JDK 17 and 25 each passed 310 tests with one physical-reader skip. The expanded transaction and lifecycle checks passed in a targeted JDK 17 run. Packaged CLI, plugin, virtual reader, debugger, reconnect and checksum checks passed.
+
+## Applet context and memory ownership · 22 December 2026 · Unreleased
+
+- Added optional `persistentBytes`, `resetBytes` and `deselectBytes` profile budgets for tracked arrays. Failed installation and deletion release instance allocations while retaining identified package and surviving applet data.
+- Added context checks on instrumented array access and selected Util methods. Cached shareable calls reject a removed server. Added tests for private and global arrays, memory exhaustion, recovery, retained statics and unsupported sensitive operations.
+- Extended the opt-in simulator marker to recognize the mutable field in the upstream JCardEngine HelloWorld applet. Added a [repeatable upstream probe](scripts/verify-upstream-applets.sh) and [migration results](notes/Simulator-Comparison.md#can-i-move-an-existing-305-applet).
+- Linux JDK 17 and 25 each passed 314 tests with one reader skip. Verified the JDK 17 packaged CLI, debugger, plugin, virtual reader, checksums and four unchanged upstream sample sources compiled against the 3.0.5 API.
+
+## Build release notes · 22 December 2026 · Unreleased
+
+- Each Maven package now includes RELEASE-NOTES.txt beside its JARs. The file identifies the build and summarizes project changes since that artifact was last packaged locally.
+- Isolated verification adds bundle notes after the CLI, plugin, virtual reader, debugger and checksum checks succeed. Ordinary builds and verified bundles keep separate histories across clean builds.
+
+## Licensing and distribution checks · 23 December 2026 · Unreleased
+
+- Preserved Apache 2.0 and upstream attribution, added modification notices to nine inherited files and documented contributor responsibilities.
+- Included [NOTICE](NOTICE), [third-party terms](THIRD-PARTY-NOTICES.md) and license texts in binary and source JARs and in the checksummed verification bundle.
+- Added CI checks for REUSE metadata, fork notices, dependency changes and packaged license materials. Vendor API redistribution and GlobalPlatformPro source and relinking reviews remain open.
+
+## Repository publication checks · 23 December 2026 · Unreleased
+
+- Clarified JVM execution, CAP archive support and the recommended deployment tests.
+- Excluded private card profiles, credentials, traces, IDE state and binary artifacts from new Git additions.
+- Added staged file and history scans with Gitleaks, including a card key detection rule. CI verifies the scanner download and disables checkout credential persistence.
+
+## Roadmap review · 23 December 2026 · Unreleased
+
+- Reconciled the [roadmap](ROADMAP.md) with current tests, packaged checks and remaining runtime and GlobalPlatform gaps. APDU interruption and recovery remain the next implementation step.
+- Compared the 26.0 and 26.1 SDK API inventories and separated stable, final preview and full preview validation. Updated the [reference milestones](notes/Independent-Verification.md#reference-milestones).
+- Separated source publication checks from binary release criteria.
+
+## Development tool integration · 23 December 2026 · Unreleased
+
+- Added a [tool integration guide](notes/Tool-Integration.md) for launching applets, attaching a debugger and interpreting simulator events in IDEs and test runners.
+
+## Source distribution · 23 December 2026 · Unreleased
+
+- Based public history on the upstream source tree and preserved its attribution. Fork modification checks use the same source tree without requiring historical binary archives.
+- Documented embedded Oracle and GlobalPlatform classes and outstanding binary distribution permissions. Disabled shared Maven caching in CI.

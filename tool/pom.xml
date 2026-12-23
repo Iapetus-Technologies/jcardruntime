@@ -1,19 +1,20 @@
+<!-- Modified by JCardRuntime contributors in 2026. -->
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
     <parent>
-        <groupId>pro.javacard</groupId>
-        <version>26.11.29-SNAPSHOT</version>
-        <artifactId>jcardengine-package</artifactId>
+        <groupId>local.jcardruntime</groupId>
+        <version>0.1.0-SNAPSHOT</version>
+        <artifactId>jcardruntime-parent</artifactId>
     </parent>
-    <artifactId>jcard-tool</artifactId>
-    <name>jcard command line utility</name>
+    <artifactId>jcardruntime-cli</artifactId>
+    <name>JCardRuntime CLI</name>
 
     <dependencies>
         <!-- The engine -->
         <dependency>
-            <groupId>pro.javacard</groupId>
-            <artifactId>jcardengine</artifactId>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>jcardruntime</artifactId>
             <version>${project.version}</version>
         </dependency>
         <!-- Transport adapters (JCSDK, VSmartCard, JSON) -->
@@ -64,7 +65,7 @@
                 <version>3.6.2</version>
                 <configuration>
                     <createDependencyReducedPom>false</createDependencyReducedPom>
-                    <finalName>jcard</finalName>
+                    <finalName>jcardruntime</finalName>
                     <transformers>
                         <transformer
                                 implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
@@ -76,10 +77,6 @@
                         </transformer>
                         <transformer
                                 implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
-                        <transformer
-                                implementation="org.apache.maven.plugins.shade.resource.ApacheLicenseResourceTransformer"/>
-                        <transformer
-                                implementation="org.apache.maven.plugins.shade.resource.ApacheNoticeResourceTransformer"/>
                     </transformers>
                 </configuration>
                 <executions>
@@ -91,6 +88,39 @@
                         </goals>
                         <configuration>
                             <filters>
+                                <!-- The CLI resources already contain the library's project notices. -->
+                                <filter>
+                                    <artifact>local.jcardruntime:jcardruntime</artifact>
+                                    <excludes>
+                                        <exclude>META-INF/LICENSE</exclude>
+                                        <exclude>META-INF/LICENSES/MIT.txt</exclude>
+                                        <exclude>META-INF/NOTICE</exclude>
+                                        <exclude>META-INF/THIRD-PARTY-NOTICES.md</exclude>
+                                        <exclude>META-INF/third-party/**</exclude>
+                                    </excludes>
+                                </filter>
+                                <!-- Their Apache terms and attributions are consolidated in LICENSE and NOTICE. -->
+                                <filter>
+                                    <artifact>net.bytebuddy:byte-buddy</artifact>
+                                    <excludes>
+                                        <exclude>META-INF/LICENSE</exclude>
+                                        <exclude>META-INF/NOTICE</exclude>
+                                    </excludes>
+                                </filter>
+                                <filter>
+                                    <artifact>tools.jackson.core:*</artifact>
+                                    <excludes>
+                                        <exclude>META-INF/LICENSE</exclude>
+                                        <exclude>META-INF/NOTICE</exclude>
+                                    </excludes>
+                                </filter>
+                                <filter>
+                                    <artifact>com.fasterxml.jackson.core:*</artifact>
+                                    <excludes>
+                                        <exclude>META-INF/LICENSE</exclude>
+                                        <exclude>META-INF/NOTICE</exclude>
+                                    </excludes>
+                                </filter>
                                 <filter>
                                     <artifact>*:*</artifact>
                                     <excludes>
@@ -106,6 +136,10 @@
                         </configuration>
                     </execution>
                 </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
             </plugin>
         </plugins>
     </build>

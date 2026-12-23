@@ -1,20 +1,21 @@
+<!-- Modified by JCardRuntime contributors in 2026. -->
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
     <parent>
-        <groupId>pro.javacard</groupId>
-        <version>26.11.29-SNAPSHOT</version>
-        <artifactId>jcardengine-package</artifactId>
+        <groupId>local.jcardruntime</groupId>
+        <version>0.1.0-SNAPSHOT</version>
+        <artifactId>jcardruntime-parent</artifactId>
     </parent>
-    <artifactId>jcardengine-maven-plugin</artifactId>
+    <artifactId>jcardruntime-maven-plugin</artifactId>
     <packaging>maven-plugin</packaging>
-    <name>JCardEngine Maven Plugin</name>
+    <name>JCardRuntime Maven Plugin</name>
     <description>Records applet source comments into class files for the engine to log as the applet runs</description>
 
     <dependencies>
         <dependency>
-            <groupId>pro.javacard</groupId>
-            <artifactId>jcardengine</artifactId>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>jcardruntime</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
@@ -38,8 +39,12 @@
                 <artifactId>maven-plugin-plugin</artifactId>
                 <version>3.16.0</version>
                 <configuration>
-                    <goalPrefix>jcardengine</goalPrefix>
+                    <goalPrefix>jcardruntime</goalPrefix>
                 </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
             </plugin>
         </plugins>
     </build>

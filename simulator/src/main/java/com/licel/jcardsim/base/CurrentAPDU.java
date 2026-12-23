@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2025 Martin Paljak <martin@martinpaljak.net>
 // SPDX-FileCopyrightText: 2015 Licel Corporation.
+// Modified by JCardRuntime contributors in 2026.
 // SPDX-License-Identifier: Apache-2.0
 package com.licel.jcardsim.base;
 
@@ -348,7 +349,7 @@ public class CurrentAPDU {
 
     public void sendBytes(short bOff, short len) throws APDUException {
         final short max = extended ? Short.MAX_VALUE : T0_OBS;
-        if (bOff < 0 || len < 0 || (short) (bOff + len) > apdu_buffer.length) {
+        if (bOff < 0 || len < 0 || bOff + len > apdu_buffer.length) {
             APDUException.throwIt(APDUException.BUFFER_BOUNDS);
         }
         if (state < APDU.STATE_OUTGOING_LENGTH_KNOWN || state == APDU.STATE_FULL_OUTGOING) {
@@ -680,7 +681,7 @@ public class CurrentAPDU {
         current_pos = (short) (extended ? 7 : 5);
 
         ramVars[LC] = remaining_bytes = (short) command.getNc();
-        ramVars[LE] = (short) command.getNe();
+        ramVars[LE] = (short) Math.min(command.getNe(), Short.MAX_VALUE);
     }
 
     public APDU getAPDU() {

@@ -1,4 +1,5 @@
 // SPDX-FileCopyrightText: 2025 Martin Paljak <martin@martinpaljak.net>
+// Modified by JCardRuntime contributors in 2026.
 // SPDX-License-Identifier: Apache-2.0
 package pro.javacard.engine.core;
 
@@ -70,9 +71,16 @@ public class MemoryTrackingTest {
             // Test clearing (SensitiveArrays usage)
             bibo.transmit(new CommandAPDU(0x00, 0x04, 0x00, 0x00));
 
-            // makeIntegritySensitiveArray results must pass assertIntegrity (SensitiveArrays, JC 3.2)
-            assertEquals(bibo.transmit(new CommandAPDU(0x00, 0x05, 0x00, 0x00)).getSW(), 0x9000);
-            assertEquals(bibo.transmit(new CommandAPDU(0x00, 0x06, 0x00, 0x00)).getSW(), 0x9000);
+            byte[] ordinary = {42};
+            var invalid = expectThrows(javacard.framework.SystemException.class,
+                    () -> javacard.framework.SensitiveArrays.clearArray(ordinary));
+            assertEquals(invalid.getReason(), javacard.framework.SystemException.ILLEGAL_VALUE);
+            assertEquals(ordinary[0], 42);
+            assertFalse(javacard.framework.SensitiveArrays.isIntegritySensitiveArraysSupported());
+            var error = expectThrows(javacard.framework.SystemException.class, () ->
+                    javacard.framework.SensitiveArrays.makeIntegritySensitiveArray((byte) 1, (byte) 0, (short) 10));
+            assertEquals(error.getReason(), javacard.framework.SystemException.ILLEGAL_USE);
+            expectThrows(UnsupportedOperationException.class, javacardx.security.SensitiveResult::assertTrue);
         }
     }
 }

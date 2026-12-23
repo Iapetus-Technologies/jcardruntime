@@ -1,84 +1,88 @@
-name: Build robot
+# Modified by JCardRuntime contributors in 2026.
+name: Verify JCardRuntime
 
 on:
   workflow_dispatch:
   push:
-    branches:
-      - next
-      - wip
-    tags:
-      - 'v*'
-
-concurrency:
-  group: robot
-  cancel-in-progress: false
+    branches: [main]
+  pull_request:
 
 permissions:
   contents: read
 
 jobs:
-  build:
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write # the release step attaches the jar
+  verify:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     strategy:
+      fail-fast: false
       matrix:
-        java: [ 17, 21, 25 ]
-    name: Java ${{ matrix.java }} build
-    env:
-      PUBLISH: ${{ matrix.java == '17' && ( github.ref == 'refs/heads/next' || startsWith(github.ref, 'refs/tags/v') ) }}
-      RELEASE: ${{ matrix.java == '17' && startsWith(github.ref, 'refs/tags/v') }}
+        os: [ubuntu-24.04]
+        java: [17, 21, 25]
+        include:
+          - os: windows-2025
+            java: 17
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-      - name: Setup Java
-        uses: actions/setup-java@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan tracked files and Git history for secrets
+        if: runner.os == 'Linux' && matrix.java == 17
+        run: |
+          archive="$RUNNER_TEMP/gitleaks.tar.gz"
+          curl -fsSL --retry 3 https://github.com/gitleaks/gitleaks/releases/download/v8.28.0/gitleaks_8.28.0_linux_x64.tar.gz -o "$archive"
+          echo "a65b5253807a68ac0cafa4414031fd740aeb55f54fb7e55f386acb52e6a840eb  $archive" | sha256sum -c -
+          tar -xzf "$archive" -C "$RUNNER_TEMP" gitleaks
+          PATH="$RUNNER_TEMP:$PATH" bash scripts/check-secrets.sh
+      - name: Check source licensing and fork attribution
+        if: runner.os == 'Linux' && matrix.java == 17
+        run: |
+          pipx run --spec reuse==6.3.0 reuse --no-multiprocessing lint
+          python3 scripts/check-licenses.py --source
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           java-version: ${{ matrix.java }}
           distribution: zulu
-      - name: Maven cache
-        uses: actions/cache@v6
-        with:
-          path: |
-            ~/.m2/repository
-            ~/.m2/wrapper
-          key: maven-java${{ matrix.java }}-${{ hashFiles('**/pom.xml', '.mvn/**') }}
-          restore-keys: maven-java${{ matrix.java }}-
-      - name: Set up publishing
-        if: env.PUBLISH == 'true'
-        uses: martinpaljak/maven-ssh-deploy@v2
-        with:
-          host: mvn.javacard.pro
-          key: ${{ secrets.SSH_KEY }}
-          fingerprint: SHA256:auiF3nHWvDmvq2stDl+QEECCqMcDp+FY1/bDRnvxpRw
-      - name: Build and deploy
-        run: ./mvnw -B -U deploy -Dmaven.deploy.skip=${{ env.PUBLISH != 'true' }}
-      - name: Upload
-        if: matrix.java == '17'
-        uses: actions/upload-artifact@v7
-        with:
-          path: ./tool/target/jcard.jar
-          archive: false
-      - name: Release
-        if: env.RELEASE == 'true'
-        uses: softprops/action-gh-release@v3.0.3
-        with:
-          prerelease: true # manually promoted
-          files: ./tool/target/jcard.jar
-          fail_on_unmatched_files: true
-          body: Release ${{ github.ref_name }}
+          # Keep vendor artifacts out of shared Actions caches.
+      - name: Install baseline for standalone consumer
+        if: runner.os == 'Linux' && matrix.java == 17
+        run: ./mvnw -B clean install
+      - name: Check packaged license files and dependency inventory
+        if: runner.os == 'Linux' && matrix.java == 17
+        run: |
+          ./mvnw -B dependency:tree -DoutputFile=target/dependencies.txt
+          python3 scripts/check-licenses.py --packages
+      - name: Check packaged simulator, Maven plugin and virtual reader
+        if: runner.os == 'Linux' && matrix.java == 17
+        run: python3 scripts/verify-package.py
+      - run: ./mvnw -B clean verify
+        if: runner.os != 'Windows' && matrix.java != 17
+      - run: .\mvnw.cmd -B clean verify
+        if: runner.os == 'Windows'
+      - name: Check packaged card startup
+        run: java -jar tool/target/jcardruntime.jar --card-profile profiles/development.properties --check
+      - name: Check packaged applet installation
+        run: java -jar tool/target/jcardruntime.jar --jc-version 3.0.5 --gp-profile api-1.8 --check --applet com.licel.jcardsim.samples.HelloWorldApplet --aid 010203040506 simulator/target/test-classes
 
-  windows:
-    runs-on: windows-2025
-    name: Windows
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-      - name: Setup Java
-        uses: actions/setup-java@v6
-        with:
-          java-version: 17
-          distribution: zulu
-          cache: maven
-      - name: Build and test
-        run: .\mvnw.cmd -B -U
+      - name: Record test counts without raw simulator output
+        if: always()
+        shell: bash
+        run: |
+          if command -v python3 >/dev/null; then py=python3; else py=python; fi
+          "$py" - <<'PYTHON'
+          import os
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as report:
+              print("| Suite | Tests | Failures | Errors | Skipped |", file=report)
+              print("|---|---:|---:|---:|---:|", file=report)
+              files = sorted(Path("simulator/target/surefire-reports").glob("TEST-*.xml"))
+              for path in files:
+                  suite = ET.parse(path).getroot()
+                  counts = [suite.get(key, "0") for key in ("tests", "failures", "errors", "skipped")]
+                  print("| " + " | ".join([path.stem[5:], *counts]) + " |", file=report)
+              if not files:
+                  print("\nNo Surefire reports available.", file=report)
+          PYTHON
