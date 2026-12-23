@@ -20,6 +20,21 @@ and its source and terms before submitting it.
   instructions](README.md#verify-the-packaged-simulator). Keep SDK archives,
   generated binaries and local card data out of commits.
 
+## Working in a public repository
+
+Treat every pushed branch, tag, commit message and pull request as public.
+Start work from `main` and keep private planning, proprietary integration
+details and repository backups outside this checkout. When bringing in
+upstream changes, review the patch and preserve attribution. Merging unrelated
+history can publish older files even when the current tree is clean.
+
+Before committing, check `git var GIT_AUTHOR_IDENT` and `git var GIT_COMMITTER_IDENT`
+locally. Choose a public identity and an email address suitable for publication.
+To avoid publishing a local time-zone offset on a new commit, run
+`TZ=UTC git commit` in a POSIX shell. Review `git log --format=fuller` before
+pushing. Check the repository history itself when creating the first remote.
+Git hooks and local identity settings need separate setup in each checkout.
+
 ## Keeping credentials out of Git
 
 Use synthetic card data and public test vectors. Store personal profiles under
@@ -37,8 +52,8 @@ bash scripts/check-secrets.sh
 ```
 
 The first command checks the staged snapshot and rejects tracked paths covered
-by the repository ignore rules. The second also scans local Git history and
-commit messages. You can run them from pre-commit and pre-push hooks respectively.
+by the repository ignore rules. The second also checks that the current branch descends solely from the
+public source snapshot and scans local Git history and commit messages. You can run them from pre-commit and pre-push hooks respectively.
 The two exceptions in the scanner configuration cover exact inherited cipher
 test vectors at their known test paths. Review any new finding individually.
 

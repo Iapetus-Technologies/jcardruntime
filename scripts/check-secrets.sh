@@ -27,6 +27,12 @@ if [[ ${1:-} != --index ]]; then
         echo "Fetch full history before running the publication check." >&2
         exit 1
     fi
+    # A merge can bring in files deleted long before the source snapshot.
+    roots=$(git rev-list --max-parents=0 HEAD)
+    if [[ $roots != cae3e429c13991a80a19c1e5ae5705ea21af8abb ]]; then
+        echo "Unexpected history. Check for merges outside the public source snapshot." >&2
+        exit 1
+    fi
     gitleaks git "${flags[@]}" --log-opts='--all --full-history -m'
     git log --all --format=%B | gitleaks stdin "${flags[@]}"
 fi

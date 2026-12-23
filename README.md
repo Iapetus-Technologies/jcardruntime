@@ -253,7 +253,7 @@ and management support remain independently limited.
 JCardRuntime maintains its own roadmap and release decisions. It descends from
 [Martin Paljak’s JCardEngine at 7995b4f2](https://github.com/martinpaljak/JCardEngine/commit/7995b4f26b80f448fc81ddf6249e1a6a5f2cd8f2),
 which was based on [Licel jCardSim at aa60a02f](https://github.com/licel/jcardsim/commit/aa60a02f042c18211e4d0f0aef75f27b0e5cf873).
-The public branch starts with a source snapshot of that JCardEngine revision.
+The repository starts with a source snapshot of that JCardEngine revision.
 Its Git tree matches upstream. Earlier commits and their binaries stay in the
 upstream history. We evaluate upstream changes individually.
 See the [independent verification plan](notes/Independent-Verification.md)

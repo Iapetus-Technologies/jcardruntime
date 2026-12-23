@@ -44,6 +44,7 @@ hs_err_pid*
 *.exp
 *.zip
 *.tar.gz
+*.bundle
 /.m2/
 /sdk/
 /dist/

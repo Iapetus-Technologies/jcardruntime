@@ -10,7 +10,7 @@ Inherited the JVM class-file simulator, Java Card Classic 3.0.5 build using SDK 
 
 ## Local scaffold · 21 December 2026
 
-- Preserved upstream history, created local `main` and configured the JCardEngine remote for fetching only.
+- Recorded the upstream baseline and established the independent project on `main`.
 - Started local builds at `0.1.0-SNAPSHOT`. Removed inherited publishing destinations and configured verification on Linux JDK 17, 21 and 25 and Windows JDK 17.
 - Pinned GlobalPlatformPro to `26.11.29-20261129.202725-1` to retain the key-management API used by the tests.
 - Added an optional [SDK cache helper](scripts/cache-jcdk.sh) for 26.1 and the initial Java Card 3.2 plan. The simulator build still uses SDK 26.0.
@@ -133,3 +133,8 @@ Established independent build coordinates, executable, reader identity and plugi
 
 - Based public history on the upstream source tree and preserved its attribution. Fork modification checks use the same source tree without requiring historical binary archives.
 - Documented embedded Oracle and GlobalPlatform classes and outstanding binary distribution permissions. Disabled shared Maven caching in CI.
+
+## Public repository workflow · 23 December 2026 · Unreleased
+
+- Documented the public contribution workflow from `main` and excluded Git bundles from new additions.
+- Added a source history check to the local and CI publication scan. It detects merges that introduce another root commit.
