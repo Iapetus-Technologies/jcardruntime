@@ -1,0 +1,123 @@
+// SPDX-FileCopyrightText: 2022 Licel Corporation.
+// SPDX-License-Identifier: Apache-2.0
+
+package com.licel.jcardsim.samples;
+
+import javacard.framework.*;
+import javacardx.apdu.ExtendedLength;
+
+/**
+ * Applet for testing the extended APDU cases.
+ * <p>
+ * Especial for zero-value of byte at Le/Lc position (offset = 4 ).
+ *
+ * <p>Supported only single APDU format:</p>
+ * <code>CLA=0x80 INS=0xb4 P1=0 P2=0</code>
+ * <ul>
+ *     <li>Case 2, send back 0x5A which number of bytes according to Le</li>
+ *     <li>Case 2E, send back 0x5A which number of bytes according to 3-byte Le</li>
+ *     <li>Case 3E, receive and check data must be 0x5A which number of bytes according to 3-byte Lc /li>
+ *     <li>Case 4, receive a zero-value byte and send back 0x5A which number of bytes according to Le/li>
+ *     <li>Case 4E, receive and check data must be all 0x5A which number of bytes according to 3-byte Lc then send back 0x5A which number of bytes according to 2-byte Le/li>
+ * </ul>
+ */
+public class ApduExtendedCasesApplet extends Applet implements ExtendedLength {
+    private static final byte CLA = (byte) 0x80;
+    private static final byte INS = (byte) 0xb4;
+
+    private static final byte P1 = (byte) 0;
+    private static final byte P2 = (byte) 0;
+
+    public static void install(byte[] bArray, short bOffset, byte bLength)
+            throws ISOException {
+        new ApduExtendedCasesApplet().register();
+    }
+
+    @Override
+    public void process(APDU apdu) throws ISOException {
+        if (selectingApplet()) {
+            return;
+        }
+
+        byte[] buffer = apdu.getBuffer();
+
+        if (buffer[ISO7816.OFFSET_CLA] != CLA) {
+            ISOException.throwIt(ISO7816.SW_CLA_NOT_SUPPORTED);
+        }
+        if ((buffer[ISO7816.OFFSET_P1] != P1) || (buffer[ISO7816.OFFSET_P2] != P2)) {
+            ISOException.throwIt(ISO7816.SW_WRONG_P1P2);
+        }
+
+        switch (buffer[ISO7816.OFFSET_INS]) {
+            case INS:
+                processCommand(apdu);
+                break;
+            default:
+                ISOException.throwIt(ISO7816.SW_INS_NOT_SUPPORTED);
+        }
+    }
+
+    private void processCommand(APDU apdu) {
+
+        byte[] buffer = apdu.getBuffer();
+        short readCount = apdu.setIncomingAndReceive();
+        short Lc = apdu.getIncomingLength();
+        byte[] CDataBytes = JCSystem.makeTransientByteArray(Lc, JCSystem.CLEAR_ON_DESELECT);
+        short offsetCData = apdu.getOffsetCdata();
+        short pos = Util.arrayCopyNonAtomic(buffer, offsetCData, CDataBytes, (short) 0, readCount);
+
+        short bytesLeft = (short) (Lc - readCount);
+        while (bytesLeft > 0) {
+            bytesLeft -= readCount;
+            readCount = apdu.receiveBytes(offsetCData);
+            pos = Util.arrayCopyNonAtomic(buffer, offsetCData, CDataBytes, pos, readCount);
+        }
+
+        short Ne = apdu.setOutgoing();
+
+        if (Lc == 0) {
+            if (Ne > 0) {
+                send0x5aData(apdu, Ne);
+                return;
+            }
+            ISOException.throwIt(ISO7816.SW_COMMAND_NOT_ALLOWED);
+        } else {
+            if (CDataBytes.length == 1) {
+                if (CDataBytes[0] == 0) {
+                    send0x5aData(apdu, Ne);
+                } else {
+                    ISOException.throwIt(ISO7816.SW_COMMAND_NOT_ALLOWED);
+                }
+            } else {
+                if (Ne > 0) {
+                    // Check content
+                    for (short i = 0; i < Lc; i++) {
+                        if (CDataBytes[i] != 0x5a) {
+                            ISOException.throwIt(ISO7816.SW_DATA_INVALID);
+                        }
+                    }
+                    // Echo data back
+                    apdu.setOutgoingLength(Ne);
+                    apdu.sendBytesLong(CDataBytes, (short) 0, Ne);
+                } else {
+                    // Check content
+                    for (short i = 0; i < Lc; i++) {
+                        if (CDataBytes[i] != 0x5a) {
+                            ISOException.throwIt(ISO7816.SW_DATA_INVALID);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private static void send0x5aData(APDU apdu, short Ne) {
+        byte[] tmp = JCSystem.makeTransientByteArray(Ne, JCSystem.CLEAR_ON_DESELECT);
+        for (short i = 0; i < Ne; i++) {
+            tmp[i] = 0x5a;
+        }
+
+        apdu.setOutgoingLength(Ne);
+        apdu.sendBytesLong(tmp, (short) 0, Ne);
+    }
+}

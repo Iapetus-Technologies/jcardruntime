@@ -1,0 +1,97 @@
+// SPDX-FileCopyrightText: 2020 Licel Corporation.
+// SPDX-License-Identifier: Apache-2.0
+package com.licel.jcardsim.samples;
+
+import javacard.framework.APDU;
+import javacard.framework.Applet;
+import javacard.framework.ISO7816;
+import javacard.framework.ISOException;
+import javacard.security.AESKey;
+import javacard.security.Key;
+import javacard.security.KeyBuilder;
+import javacard.security.RandomData;
+
+/**
+ * @author LICEL LLC
+ */
+@SuppressWarnings("deprecation") // random
+public class PersistentApplet extends Applet {
+
+    private static final byte GET_DATA_INS = 0x01;
+    private static final byte GET_COUNTER = 0x02;
+    private static final byte INC_COUNTER = 0x03;
+    private static final byte GET_DESELECT_COUNTER = 0x04;
+
+    private static final short ARR_SIZE = 8;
+    private static final short AES_KEY_SIZE = 128;
+
+    private final byte[] byteArr;
+    private final Key[] keyArr;
+
+    private byte counter = 0;
+    private byte deSelectCounter = 0;
+
+    RandomData gen;
+
+    protected PersistentApplet(byte[] bArray, short bOffset, byte bLength) {
+        gen = RandomData.getInstance(RandomData.ALG_SECURE_RANDOM);
+
+        byteArr = new byte[ARR_SIZE];
+        gen.generateData(byteArr, (short) 0, (short) byteArr.length);
+
+        keyArr = new Key[ARR_SIZE];
+        byte[] keyDataBuf = new byte[AES_KEY_SIZE / 8];
+        for (int i = 0; i < keyArr.length; i++) {
+            keyArr[i] = KeyBuilder.buildKey(KeyBuilder.TYPE_AES, AES_KEY_SIZE, false);
+            gen.generateData(keyDataBuf, (short) 0, (short) keyDataBuf.length);
+
+            ((AESKey) keyArr[i]).setKey(keyDataBuf, (short) 0);
+        }
+    }
+
+    public static void install(byte[] bArray, short bOffset, byte bLength)
+            throws ISOException {
+        new PersistentApplet(bArray, bOffset, bLength).register(bArray, (short) (bOffset + 1), bArray[bOffset]);
+    }
+
+    @Override
+    public void deselect() {
+        deSelectCounter++;
+    }
+
+    @Override
+    public void process(APDU apdu) {
+
+        if (selectingApplet()) {
+            return;
+        }
+        byte[] buffer = apdu.getBuffer();
+
+        switch (buffer[ISO7816.OFFSET_INS]) {
+            case GET_DATA_INS:
+                apdu.setOutgoing();
+                short totalLen = (short) (byteArr.length + (keyArr.length * AES_KEY_SIZE / 8));
+                apdu.setOutgoingLength(totalLen);
+                byte[] buf = new byte[totalLen];
+                System.arraycopy(byteArr, (short) 0, buf, (short) 0, byteArr.length);
+                for (int i = 0; i < keyArr.length; i++) {
+                    ((AESKey) keyArr[i]).getKey(buf, (short) (byteArr.length + (i * AES_KEY_SIZE / 8)));
+                }
+                apdu.sendBytesLong(buf, (short) 0, (short) buf.length);
+                break;
+            case GET_COUNTER:
+                buffer[0] = counter;
+                apdu.setOutgoingAndSend((short) 0, (short) 1);
+                break;
+            case INC_COUNTER:
+                counter++;
+                break;
+            case GET_DESELECT_COUNTER:
+                buffer[0] = deSelectCounter;
+                apdu.setOutgoingAndSend((short) 0, (short) 1);
+                break;
+            default:
+                ISOException.throwIt(ISO7816.SW_INS_NOT_SUPPORTED);
+        }
+    }
+}
