@@ -191,7 +191,9 @@ public class JCardTool {
                 // Load non-options as applets & classes
                 for (File f : options.valuesOf(toLoad)) {
                     Path p = f.toPath();
-                    if (!options.has(OPT_EVENTS)) System.err.println("Applet source: " + p.toRealPath());
+                    if (!options.has(OPT_EVENTS)) {
+                        System.err.println("Applet source: " + p.toRealPath());
+                    }
                     Path filename = p.getFileName();
                     if (filename == null) {
                         throw new FileNotFoundException("Not a file: " + p);

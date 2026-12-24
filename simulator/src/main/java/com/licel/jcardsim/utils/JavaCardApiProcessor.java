@@ -28,6 +28,7 @@ public class JavaCardApiProcessor {
             throw new RuntimeException("Invalid directory: " + buildDir);
         }
         System.out.println("Processing " + buildDir);
+        var before = apiHashes(buildDir);
         // Strings (not Class refs) on purpose: the transform deletes proxy classes from the dir.
         proxyClass(buildDir, "pro.javacard.engine.proxy.javacard.framework.AIDProxy", "javacard.framework.AID", false);
         proxyClass(buildDir, "pro.javacard.engine.proxy.javacard.framework.APDUProxy", "javacard.framework.APDU", false);
@@ -72,6 +73,31 @@ public class JavaCardApiProcessor {
         proxyClass(buildDir, "pro.javacard.engine.proxy.org.globalplatform.GPSystemProxy", "org.globalplatform.GPSystem", false);
         proxyClass(buildDir, "pro.javacard.engine.proxy.org.globalplatform.contactless.GPCLSystemProxy", "org.globalplatform.contactless.GPCLSystem", false);
         ApiIndex.generate(buildDir.toPath());
+        var after = apiHashes(buildDir);
+        var rewrites = new java.util.ArrayList<String>();
+        after.forEach((name, digest) -> {
+            if (!digest.equals(before.get(name))) {
+                rewrites.add(digest + "  " + name);
+            }
+        });
+        if (rewrites.isEmpty()) {
+            throw new IllegalStateException("No rewritten API classes");
+        }
+        Files.write(buildDir.toPath().resolveSibling("rewritten.sha256"), rewrites);
+    }
+
+    private static Map<String, String> apiHashes(File dir) throws Exception {
+        var hashes = new java.util.TreeMap<String, String>();
+        var sha = java.security.MessageDigest.getInstance("SHA-256");
+        for (String prefix : new String[]{"javacard", "javacardx", "org/globalplatform"}) {
+            try (var paths = Files.walk(dir.toPath().resolve(prefix))) {
+                for (var path : paths.filter(p -> p.toString().endsWith(".class")).toList()) {
+                    String name = dir.toPath().relativize(path).toString().replace(File.separatorChar, '/');
+                    hashes.put(name, java.util.HexFormat.of().formatHex(sha.digest(Files.readAllBytes(path))));
+                }
+            }
+        }
+        return hashes;
     }
 
     public static void proxyClass(File buildDir, Class<?> proxyClass, Class<?> targetClass, boolean skipConstructor) throws IOException {

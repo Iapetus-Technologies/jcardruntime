@@ -13,8 +13,10 @@ public class TransactionVector extends Applet {
         new TransactionVector().register();
     }
 
-    public void process(APDU a) {
-        if (selectingApplet()) return;
+    @Override public void process(APDU a) {
+        if (selectingApplet()) {
+            return;
+        }
         byte[] b = a.getBuffer();
         JCSystem.beginTransaction();
         short before = JCSystem.getUnusedCommitCapacity();

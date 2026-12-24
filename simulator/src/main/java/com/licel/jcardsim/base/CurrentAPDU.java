@@ -249,7 +249,9 @@ public class CurrentAPDU {
         }
         noChaining = true;
         state = APDU.STATE_OUTGOING;
-        if (getInBlockSize() == T0_IBS && (extended || ramVars[LC] != 0)) return 256;
+        if (getInBlockSize() == T0_IBS && (extended || ramVars[LC] != 0)) {
+            return 256;
+        }
         return ramVars[LE];
     }
 
@@ -378,7 +380,9 @@ public class CurrentAPDU {
     }
 
     public void sendBytes(short bOff, short len) throws APDUException {
-        if (state < 0) APDUException.throwIt(APDUException.ILLEGAL_USE);
+        if (state < 0) {
+            APDUException.throwIt(APDUException.ILLEGAL_USE);
+        }
         if (bOff < 0 || len < 0 || bOff + len > apdu_buffer.length) {
             APDUException.throwIt(APDUException.BUFFER_BOUNDS);
         }

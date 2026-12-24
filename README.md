@@ -132,9 +132,18 @@ build metadata under a new `target/verified.*` directory. It leaves the normal
 module output directories alone. Set `JCARDRUNTIME_REPO` to an absolute directory to
 use a separate Maven dependency cache and local install destination.
 
-Use isolated verification when an IDE builds into Maven output directories.
-An IDE rebuild can replace generated API classes with SDK stubs. The packaged
-checks exercise the resulting classes through an external client.
+The simulator Maven build writes to `simulator/target/runtime-classes` and
+`simulator/target/runtime-test-classes`. Keep IDE output in a separate directory.
+Maven unpacks SDK declarations and replaces selected bodies during
+`process-classes`. An IDE that copies the original declarations later can
+silently replace those bodies. The packaged checks compare both JARs with
+the rewrite hashes and reject duplicate classes.
+
+Run `bash scripts/compare-builds.sh` with an unchanged checkout to compare
+two isolated runs using an empty then populated dependency cache. The script
+retains the local cache under `target/comparison.*`. See the
+[API inventory](notes/API-Inventory.md) and [Oracle comparison](notes/Independent-Verification.md#reference-run)
+for the SDK pins, preview fixtures and side-by-side results.
 
 To check an existing `./mvnw -B clean install` without rebuilding, run
 `python3 scripts/verify-package.py`. Pass `--repo /absolute/path` if the build
@@ -154,7 +163,7 @@ applet's install method, so use trusted development classes only.
 ```sh
 java -jar tool/target/jcardruntime.jar --jc-version 3.0.4 --check \
   --applet com.licel.jcardsim.samples.HelloWorldApplet --aid 010203040506 \
-  simulator/target/test-classes
+  simulator/target/runtime-test-classes
 ```
 
 Replace `--check` with `--vsmartcard --events` for a virtual-reader session.
@@ -209,7 +218,7 @@ broker, or `api-1.8` for core 1.8, contactless 1.4 and broker 1.1 declarations.
 ```sh
 java -jar tool/target/jcardruntime.jar --jc-version 3.0.5 --gp-profile api-1.6 --check \
   --applet com.licel.jcardsim.samples.HelloWorldApplet --aid 010203040506 \
-  simulator/target/test-classes
+  simulator/target/runtime-test-classes
 ```
 
 In Java, use `withGlobalPlatformProfile(GlobalPlatformProfile.API_1_6)` on the
@@ -237,7 +246,7 @@ Combine the settings with an applet check or a virtual reader session.
 java -jar tool/target/jcardruntime.jar --card-profile profiles/development.properties \
   --jc-version 3.0.5 --gp-profile api-1.8 --scp scp03-s8 --check \
   --applet com.licel.jcardsim.samples.HelloWorldApplet --aid 010203040506 \
-  simulator/target/test-classes
+  simulator/target/runtime-test-classes
 ```
 
 Java callers can load the file once and create independent engines.

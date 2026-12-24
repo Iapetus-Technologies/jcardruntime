@@ -37,7 +37,9 @@ final class ReaderClient extends AbstractTCPAdapter {
                 Thread.currentThread().interrupt();
             }
         } finally {
-            if (open()) powerdown();
+            if (open()) {
+                powerdown();
+            }
         }
     }
 
@@ -46,9 +48,13 @@ final class ReaderClient extends AbstractTCPAdapter {
         var input = new DataInputStream(socket.socket().getInputStream());
         byte[] frame = new byte[input.readUnsignedShort()];
         input.readFully(frame);
-        if (frame.length == 0) throw new IOException("Empty vpcd frame");
+        if (frame.length == 0) {
+            throw new IOException("Empty vpcd frame");
+        }
         if (frame.length == 1) {
-            if (frame[0] != 4) firstFrame = false;
+            if (frame[0] != 4) {
+                firstFrame = false;
+            }
             return switch (frame[0]) {
                 case 0 -> new RemoteMessage(POWERDOWN);
                 case 1, 2 -> new RemoteMessage(POWERUP);
@@ -56,7 +62,9 @@ final class ReaderClient extends AbstractTCPAdapter {
                 default -> throw new IOException("Unknown vpcd control");
             };
         }
-        if (firstFrame && !open() && present()) powerup();
+        if (firstFrame && !open() && present()) {
+            powerup();
+        }
         firstFrame = false;
         return new RemoteMessage(APDU, frame);
     }
@@ -73,7 +81,9 @@ final class ReaderClient extends AbstractTCPAdapter {
             case ERROR -> throw new IOException("Reader session unavailable");
             case APDU, VENDOR -> {
                 byte[] data = message.payload();
-                if (data.length > 65535) throw new IOException("Response exceeds vpcd frame size");
+                if (data.length > 65535) {
+                    throw new IOException("Response exceeds vpcd frame size");
+                }
                 var output = new DataOutputStream(socket.socket().getOutputStream());
                 output.writeShort(data.length);
                 output.write(data);

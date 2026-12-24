@@ -66,12 +66,18 @@ jobs:
         run: python3 scripts/verify-package.py
       - run: ./mvnw -B clean verify
         if: runner.os != 'Windows' && matrix.java != 17
+      - name: Verify SDK inputs, declaration differences and reference CAPs
+        if: runner.os == 'Linux' && matrix.java == 25
+        run: |
+          bash scripts/cache-jcdk.sh
+          python3 scripts/reference/inventory.py
+          JAVA25_HOME="$JAVA_HOME" JC_TOOLS_ZIP="$HOME/.m2/repository/vnd/oracle/javacard-sdk/26.1/javacard-sdk-26.1.zip" python3 scripts/reference/verify.py --tools-only
       - run: .\mvnw.cmd -B clean verify
         if: runner.os == 'Windows'
       - name: Check packaged card startup
         run: java -jar tool/target/jcardruntime.jar --card-profile profiles/development.properties --check
       - name: Check packaged applet installation
-        run: java -jar tool/target/jcardruntime.jar --jc-version 3.0.5 --gp-profile api-1.8 --check --applet com.licel.jcardsim.samples.HelloWorldApplet --aid 010203040506 simulator/target/test-classes
+        run: java -jar tool/target/jcardruntime.jar --jc-version 3.0.5 --gp-profile api-1.8 --check --applet com.licel.jcardsim.samples.HelloWorldApplet --aid 010203040506 simulator/target/runtime-test-classes
 
       - name: Stage tested JDK 17 JARs for release
         if: github.event_name == 'push' && !github.event.deleted && runner.os == 'Linux' && matrix.java == 17

@@ -13,7 +13,7 @@ and install the sample in a short-lived process.
 java -jar tool/target/jcardruntime.jar --version
 java -jar tool/target/jcardruntime.jar --jc-version 3.0.5 --gp-profile api-1.8 \
   --check --applet com.licel.jcardsim.samples.HelloWorldApplet \
-  --aid 010203040506 simulator/target/test-classes
+  --aid 010203040506 simulator/target/runtime-test-classes
 ```
 
 - Choose the executable by path and verify the product name with `--version`.

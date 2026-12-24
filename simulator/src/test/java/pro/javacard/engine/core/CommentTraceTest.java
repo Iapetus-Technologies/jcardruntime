@@ -1,4 +1,5 @@
 // SPDX-FileCopyrightText: 2026 Martin Paljak <martin@martinpaljak.net>
+// Modified by JCardRuntime contributors in 2026.
 // SPDX-License-Identifier: Apache-2.0
 package pro.javacard.engine.core;
 
@@ -167,12 +168,12 @@ public class CommentTraceTest {
         assertThrows(PatternSyntaxException.class, () -> run(Preferences.of(JavaCardEngine.TRACE_FILTER, "(")));
 
         // A class that never went through the trace step is reported when a filter asks for the calls
-        byte[] plain = Files.readAllBytes(Path.of("target/classes/pro/javacard/engine/core/CommentTraceAttribute$Line.class"));
+        byte[] plain = Files.readAllBytes(Path.of("target/runtime-classes/pro/javacard/engine/core/CommentTraceAttribute$Line.class"));
         log = stderr(() -> BytecodeUtils.transform(plain, new IsolatingClassReloader(getClass().getClassLoader(), EnumSet.of(Feature.TRACE))));
         assertTrue(log.stream().anyMatch(l -> l.contains(UNPROCESSED + ", class not built with the trace goal: pro/javacard/engine/core/CommentTraceAttribute$Line")), log.toString());
 
         // Instrumenting the already instrumented test classes again changes nothing; the comment javac compiled away is reported
-        Path classes = Path.of("target/test-classes");
+        Path classes = Path.of("target/runtime-test-classes");
         Path out = Files.createTempDirectory("traced");
         List<String> warnings = new ArrayList<>();
         try {

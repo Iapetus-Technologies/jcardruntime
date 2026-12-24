@@ -152,3 +152,11 @@ Established independent build coordinates, executable, reader identity and plugi
 - Reclaimed new persistent arrays on abort and added a [portable comparison vector](notes/Compatibility.md#transaction-comparison) for allocation, library writes, overlapping updates and capacity reporting.
 - Enforced temporary reference storage rules, modeled global int arrays and extended shareable boundary checks to private objects and selected provider types. Implemented deferred reclamation of unreachable tracked arrays. Verified sensitive API diagnostics across callbacks and reset.
 - Verified on Linux with JDK 17 and Maven 3.9.16. The isolated run passed 319 tests and skipped the physical-reader comparison. Packaged checks exercised all twelve CLI installation combinations, the trace plugin, debugger, loopback reader and interrupted transfer retry.
+
+## Build and reference verification phase 2 · 24 December 2026
+
+- Separated Maven simulator and test outputs from conventional IDE output. Added duplicate class checks, API rewrite fingerprints, wrapper checksums, SDK and export pins, and a comparison script for empty and populated dependency caches.
+- Extended the packaged CLI matrix to selection, commands and reconnect for all twelve combinations. Added negative target checks, a consumer path containing spaces, separate helper JAR validation and simultaneous 3.0.4 and 3.0.5 factory tests.
+- Added the [per-target inventory](notes/API-Inventory.md) for SDKs 26.0 and 26.1. Restored the declared SystemException on the 3.2 byte-array memory query. Existing 3.0.5 behavior remains the default.
+- Added a JDK 25 conversion and verification job for the three SDK 26.1 API variants. The [local reference job](notes/Independent-Verification.md#reference-run) compares a stable CAP on Oracle Simulator with the same applet classes on JCardRuntime.
+- Updated simulator and CLI code for the JDK 25 checks. Helper lookup avoids URL address resolution and source diagnostics handle paths without a filename.

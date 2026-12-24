@@ -51,7 +51,9 @@ public final class TransientMemory {
             for (var value : memory.keySet()) {
                 if (value instanceof Object[] refs) {
                     for (int i = 0; i < refs.length; i++) {
-                        if (pending.contains(refs[i])) refs[i] = null;
+                        if (pending.contains(refs[i])) {
+                            refs[i] = null;
+                        }
                     }
                 }
             }
@@ -273,7 +275,9 @@ public final class TransientMemory {
 
     void release(EngineRegistryEntry removed, Set<Object> retained) {
         var token = tokens.remove(removed);
-        if (token != null) retired.add(token);
+        if (token != null) {
+            retired.add(token);
+        }
         sweep(retained, false);
     }
 
@@ -285,7 +289,9 @@ public final class TransientMemory {
                 return false;
             }
             if (retained.contains(entry.getKey())) {
-                if (retired.contains(allocation.token())) survivors.add(allocation.token());
+                if (retired.contains(allocation.token())) {
+                    survivors.add(allocation.token());
+                }
                 return false;
             }
             globals.remove(entry.getKey());

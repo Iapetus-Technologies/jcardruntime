@@ -7,7 +7,7 @@ JAVA17 ?= $(JAVA_HOME)
 JAVA21 ?= $(JAVA_HOME)
 JAVA25 ?= $(JAVA_HOME)
 
-.PHONY: verify 17 21 25 test fast fastinstall reuse ci gate format format-check
+.PHONY: reference verify 17 21 25 test fast fastinstall reuse ci gate format format-check
 verify:
 	./mvnw -B clean verify
 
@@ -17,6 +17,12 @@ verify:
 	"$$exe" -XshowSettings:properties -version 2>&1 | grep -Eq 'java[.]specification[.]version = $@$$' || \
 	    { echo "Set JAVA$@ or JAVA_HOME to a JDK $@ installation" >&2; exit 1; }
 	JAVA_HOME="$(JAVA$@)" ./mvnw -B clean $(if $(filter 17,$@),install,verify)
+
+reference:
+	JAVA_HOME="$(JAVA17)" bash scripts/cache-jcdk.sh
+	JAVA_HOME="$(JAVA17)" ./mvnw -B clean install
+	python3 scripts/reference/inventory.py
+	JAVA17_HOME="$(JAVA17)" JAVA25_HOME="$(JAVA25)" JC_TOOLS_ZIP="$(HOME)/.m2/repository/vnd/oracle/javacard-sdk/26.1/javacard-sdk-26.1.zip" python3 scripts/reference/verify.py
 
 ci: export CI=true
 ci: 25

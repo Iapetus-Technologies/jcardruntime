@@ -44,22 +44,30 @@ public class ContextMemoryTest {
             return this;
         }
 
-        public void accept(Object value) {
+        @Override public void accept(Object value) {
             // Crossing the context boundary must fail before entering this method.
         }
 
-        public Object object(byte mode) {
-            if (mode == 8) return new PrivateData();
-            if (mode == 9) return javacard.security.KeyBuilder.buildKey(
-                    javacard.security.KeyBuilder.TYPE_AES, (short) 128, false);
-            if (SensitiveArrays.isIntegritySensitiveArraysSupported()) return null;
+        @Override public Object object(byte mode) {
+            if (mode == 8) {
+                return new PrivateData();
+            }
+            if (mode == 9) {
+                return javacard.security.KeyBuilder.buildKey(
+                        javacard.security.KeyBuilder.TYPE_AES, (short) 128, false);
+            }
+            if (SensitiveArrays.isIntegritySensitiveArraysSupported()) {
+                return null;
+            }
             try {
                 SensitiveResult.assertTrue();
             } catch (UnsupportedOperationException unavailable) {
                 try {
                     SensitiveArrays.clearArray(data);
                 } catch (SystemException denied) {
-                    if (denied.getReason() == SystemException.ILLEGAL_VALUE) return data;
+                    if (denied.getReason() == SystemException.ILLEGAL_VALUE) {
+                        return data;
+                    }
                 }
             }
             return null;
@@ -106,7 +114,9 @@ public class ContextMemoryTest {
                         return;
                     }
                     if (mode == 11) {
-                        if (cached.object(mode) == null) ISOException.throwIt((short) 0x6F01);
+                        if (cached.object(mode) == null) {
+                            ISOException.throwIt((short) 0x6F01);
+                        }
                         return;
                     }
                     byte[] foreign = cached.get(mode);
@@ -135,8 +145,10 @@ public class ContextMemoryTest {
             new Storage().register();
         }
 
-        public void process(APDU a) {
-            if (selectingApplet()) return;
+        @Override public void process(APDU a) {
+            if (selectingApplet()) {
+                return;
+            }
             try {
                 switch (a.getBuffer()[1]) {
                     case 1 -> retained = a.getBuffer();
@@ -145,7 +157,9 @@ public class ContextMemoryTest {
                     case 4 -> retained = new byte[17];
                     case 5 -> {
                         retained = null;
-                        if (!JCSystem.isObjectDeletionSupported()) ISOException.throwIt((short) 0x6F01);
+                        if (!JCSystem.isObjectDeletionSupported()) {
+                            ISOException.throwIt((short) 0x6F01);
+                        }
                         JCSystem.requestObjectDeletion();
                     }
                 }

@@ -23,8 +23,10 @@ public class TransferRecoveryTest {
             new Probe().register();
         }
 
-        public void process(APDU a) {
-            if (selectingApplet()) return;
+        @Override public void process(APDU a) {
+            if (selectingApplet()) {
+                return;
+            }
             byte[] b = a.getBuffer();
             byte ins = b[1];
             if (ins == 0) {
@@ -44,7 +46,9 @@ public class TransferRecoveryTest {
                     n = a.receiveBytes((short) 0);
                     total += n;
                 }
-                if (total != a.getIncomingLength() || a.receiveBytes((short) 0) != 0) ISOException.throwIt((short) 0x6F01);
+                if (total != a.getIncomingLength() || a.receiveBytes((short) 0) != 0) {
+                    ISOException.throwIt((short) 0x6F01);
+                }
                 if (ins == 2) {
                     a.setOutgoingNoChaining();
                 } else {
@@ -58,11 +62,15 @@ public class TransferRecoveryTest {
             } catch (APDUException e) {
                 report[0] = (byte) e.getReason();
                 report[1] = a.getCurrentState();
-                if (e.getReason() == APDUException.BAD_LENGTH) ISOException.throwIt((short) 0x6700);
+                if (e.getReason() == APDUException.BAD_LENGTH) {
+                    ISOException.throwIt((short) 0x6700);
+                }
                 try {
                     a.setOutgoing();
                 } catch (APDUException blocked) {
-                    if (blocked.getReason() == APDUException.ILLEGAL_USE) return;
+                    if (blocked.getReason() == APDUException.ILLEGAL_USE) {
+                        return;
+                    }
                 }
                 report[0] = 0;
             }
@@ -74,18 +82,24 @@ public class TransferRecoveryTest {
             new ShortProbe().register();
         }
 
-        public void process(APDU a) {
-            if (selectingApplet()) return;
+        @Override public void process(APDU a) {
+            if (selectingApplet()) {
+                return;
+            }
             byte[] b = a.getBuffer();
             short requested = Util.getShort(b, (short) 2);
             short le = b[1] == 1 ? a.setOutgoingNoChaining() : a.setOutgoing();
             try {
                 a.setOutgoingLength(requested);
             } catch (APDUException error) {
-                if (error.getReason() == APDUException.BAD_LENGTH) ISOException.throwIt((short) 0x6700);
+                if (error.getReason() == APDUException.BAD_LENGTH) {
+                    ISOException.throwIt((short) 0x6700);
+                }
                 throw error;
             }
-            if (le < requested) ISOException.throwIt((short) (0x6C00 | (requested & 255)));
+            if (le < requested) {
+                ISOException.throwIt((short) (0x6C00 | (requested & 255)));
+            }
             a.sendBytes((short) 0, requested);
         }
     }

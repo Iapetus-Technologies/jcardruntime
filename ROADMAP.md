@@ -6,7 +6,7 @@ JCardRuntime runs JVM class files for Java Card applet development and IDE debug
 
 The [JCardEngine baseline](CHANGELOG.md#jcardengine-baseline--29-november-2026) already provided a Java Card 3.0.5 simulator, CLI, trace plugin, virtual readers and GlobalPlatform management with SCP02 and SCP03.
 
-As of 24 December 2026, the completed changes below are available in the development build. The [change log](CHANGELOG.md) gives the dated history and test results. Section 1 records the completed simulator work. Section 2 is next.
+As of 24 December 2026, the completed changes below are available in the development build. The [change log](CHANGELOG.md) gives the dated history and test results. Sections 1 and 2 record the completed development and verification milestones. Section 3 is next.
 
 | Area | Completed since the fork | Remaining work |
 |---|---|---|
@@ -16,11 +16,11 @@ As of 24 December 2026, the completed changes below are available in the develop
 | Transactions | Added [rollback and commit capacity tracking](notes/Compatibility.md#persistent-transactions) for instrumented fields, array writes and supported atomic operations. | Compare the [transaction vector](notes/Compatibility.md#transaction-comparison) with physical cards. |
 | Context and memory | Added [array ownership checks and configurable memory budgets](notes/Compatibility.md#context-isolation-and-memory-budgets). Checked shareable boundaries, temporary references and reclamation after package data is released. | Expand coverage of provider-managed storage and uninstrumented helpers. |
 | GlobalPlatform | Added [applet API profiles](notes/Compatibility.md#globalplatform-profiles), card settings, CLI secure channel selection and optional 2.3.1 discovery. | Verify management behavior separately from discovery and implement missing API methods. |
-| Development tools | Added installation checks, command events and configurable idle timeouts. Added [versioned session records](notes/Tool-Integration.md) and verified install and command breakpoints, resume and reconnect. | Expand packaged execution to the target and profile matrix. |
+| Development tools | Added installation checks, command events and configurable idle timeouts. Added [versioned session records](notes/Tool-Integration.md) and verified install and command breakpoints, resume and reconnect. | Maintain the twelve reader combinations and expand applet behavior coverage. |
 | PQC preview | Compared SDK inputs and [tested rejection of a preview target](simulator/src/test/java/pro/javacard/engine/JavaCardVersionTest.java). | Implement explicit preview selection and independently verify ML-KEM and ML-DSA. |
-| Builds and distribution | Added [isolated verification](README.md#verify-the-packaged-simulator), the 12-combination CLI installation test, license and secret scans, and [automated releases](README.md#releases). | Extend the matrix to APDU execution and resolve [binary redistribution rights](THIRD-PARTY-NOTICES.md#vendor-api-inputs-requiring-distribution-review). |
+| Builds and distribution | Added [isolated verification](README.md#verify-the-packaged-simulator), the 12-combination CLI execution test, license and secret scans, and [automated releases](README.md#releases). | Repeat the tests on release candidates and resolve [binary redistribution rights](THIRD-PARTY-NOTICES.md#vendor-api-inputs-requiring-distribution-review). |
 
-**Order of work** — Continue with build and reference work in section 2. Use the API inventory and reference fixtures to guide stable implementation. The section 3 pilot needs both the transport tests and reference setup. Stable releases can proceed independently of the preview. Apply section 6 to each publication, including the first source push.
+**Order of work** — Use the API inventory and reference fixtures in the section 3 pilot. Stable releases can proceed independently of the preview. Apply section 6 to each publication, including the first source push.
 
 ## 1. Improve the development simulator
 
@@ -37,16 +37,14 @@ The [packaged transfer probe](scripts/InterruptionProbe.java) interrupts a parti
 
 ## 2. Verify builds and reference inputs
 
-**Already configured** — [CI](.github/workflows/robot.yml) targets Linux JDK 17, 21 and 25 and Windows JDK 17. Linux JDK 17 additionally runs the packaged consumer, trace plugin, debugger, reader and twelve CLI installation combinations (four Java Card targets × three GP profiles). CI records test summaries. [Isolated verification](scripts/verify-isolated.sh) builds from tracked files and checks release notes, dependencies and packaged notices. Record actual CI outcomes and skipped cases for each candidate.
+**Verification milestone reached on Linux, 24 December 2026.** See the [reference run](notes/Independent-Verification.md#reference-run) and [API inventory](notes/API-Inventory.md). Hosted CI outcomes and Windows checks are recorded separately on each push.
 
-**Remaining work**
-
-- Repeat [isolated verification](README.md#verify-the-packaged-simulator) with fresh and warm dependency caches. Compare artifact hashes, SDK inputs, dependency trees and skips across runs. Keep a separate result for the upstream baseline.
-- Identify how IDE compilation can overwrite generated classes. Separate IDE and Maven outputs and detect SDK stubs and duplicate classes in packaged artifacts. Check wrapper distribution hashes and retain permitted copies of pinned vendor inputs.
-- Extend the [packaged checks](scripts/verify-package.py) beyond installation. Select the applet and run an APDU in each combination. Retain the existing negative GP checks and default startup test. Add negative Java Card target tests and paths containing spaces in a clean consumer. Repeat the [upstream migration probe](scripts/verify-upstream-applets.sh) on release candidates.
-- Prepare an independent [Oracle 26.1 Tools and Simulator](https://docs.oracle.com/en/java/javacard/3.2/simnotes/index.html) job on JDK 25. Pin SDK, API and export file hashes. Check the [cache helper](scripts/cache-jcdk.sh) inputs against the full SDK ZIP, including 3.0.4 and the final preview. Compile stable, final preview and full preview fixtures separately. Convert and verify the reference CAP with the matching preview selection (`-enable-preview final` for BDH and ECSDSA, `-enable-preview all` for the full set including PQC). Compare a minimal applet with the JDK 17 engine using the [verification plan](notes/Independent-Verification.md).
-
-**Milestone** — Repeatable packages pass the external consumer, plugin, virtual reader and [debugger probe](scripts/BreakpointProbe.java). Record the tested toolchains, inputs and comparison results. Publish the initial per-target differences from the inventory below.
+| Area | Evidence |
+|---|---|
+| Reproducibility | [Cold and warm builds](scripts/compare-builds.sh) compare JAR hashes, dependencies, SDK inputs and skips. The upstream baseline has a separate result. Maven distribution and wrapper hashes are pinned. |
+| IDE isolation | Maven now uses separate simulator output directories. [Package checks](scripts/verify-package.py) detect duplicate classes and overwritten API rewrites in the simulator and CLI. |
+| Execution | A consumer with spaces in its path compiles against each stable API, selects the applet and exercises commands and reconnect across all twelve profiles. Negative target, GP and startup cases and the [upstream migration probe](scripts/verify-upstream-applets.sh) remain release checks. |
+| Reference | SDK 26.1 classifiers match the ZIP. JDK 25 converts and verifies stable, final preview and full preview CAPs. The stable fixture returned five identical responses on Oracle 26.1 and JCardRuntime. |
 
 ### API inventory for all stages
 
@@ -61,9 +59,9 @@ The [build](pom.xml) pins SDK 26.0. The table counts `.class` entries, including
 | preview-final | 166 | 166 |
 | preview | 166 | 175 |
 
-1. Extend [GeneratedApiTest](simulator/src/test/java/pro/javacard/engine/GeneratedApiTest.java) beyond the [3.0.5 baseline and six host additions](notes/Compatibility.md#java-card-api-checks). Diff classes, hierarchy, visibility, signatures, constants, exception declarations and package exports for each target and SDK revision. Record changes to existing types even when counts match.
-2. For each difference, record the specification reference, mandatory or optional status, first target, implementation, positive and negative fixture, result and remaining limitation. Distinguish missing declarations, unsupported implementations and unverified behavior. Publish the results with the compatibility guide.
-3. Compile against matching APIs. Test newer references from helpers, separate dependencies and inlined factory selectors. Run two differently configured engines concurrently. Exercise the 3.0.4 to 3.0.5 boundary even though both report `0x0300`. Preserve a working 3.0.5 migration path.
+The [generated differences](notes/API-Inventory.md) cover both SDKs, including hierarchy, visibility, descriptors, constants, exceptions and export file hashes. SDK 26.1 changed 47 full-preview declarations and six full-preview export files. Stable and final-preview declarations and exports matched across revisions. The [version tests](simulator/src/test/java/pro/javacard/engine/JavaCardVersionTest.java) exercise separate dependencies and concurrent 3.0.4 and 3.0.5 cards despite their shared version word.
+
+**Ongoing for each implementation stage** — Resolve the Open entries for that stage against the corresponding specification. Record mandatory or optional status, implementation, positive and negative fixtures, results and limitations in the [behavior table](notes/Compatibility.md#tested-boundaries). Preserve 3.0.5 migration coverage.
 
 ## Parallel work on GlobalPlatform
 

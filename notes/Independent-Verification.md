@@ -1,5 +1,44 @@
 # JCardRuntime independent verification plan
 
+## Reference run
+
+On 24 December 2026, the [stable fixture](../scripts/reference/Probe.java) ran as JVM bytecode on JCardRuntime with JDK 17 and as a converted CAP on Oracle Java Card Simulator 26.1 using the JDK 25 client. Each side started with a fresh instance. The expected values were fixed in the [reference runner](../scripts/reference/verify.py).
+
+| Operation | Command | JCardRuntime | Oracle 26.1 |
+|---|---|---|---|
+| Select | `00A4040006F0010203040500` | `9000` | `9000` |
+| Increment inside an aborted transaction | `8001000002` | `00009000` | `00009000` |
+| Persistent increment | `8002000002` | `01009000` | `01009000` |
+| Abort another increment | `8001000002` | `01009000` | `01009000` |
+| Unknown instruction | `807F0000` | `6D00` | `6D00` |
+
+The data bytes are the count and transaction depth. This comparison covers a small stable program. Transport faults, the separate allocation vector and preview operations remain independent test cases.
+
+### Reproduce the run
+
+Use an unconfigured Linux Oracle 26.1 simulator with the required 32-bit libraries and an isolated development host. Follow the [Oracle simulator guide](https://docs.oracle.com/en/java/javacard/3.2/jcdksu/java-card-development-kit-simulator-user-guide.pdf) for platform requirements. The local job checks [simulator hashes](oracle-linux-26.1.sha256), configures a disposable binary copy with random test values, connects through the socket provider and removes the temporary directory on exit. Keep the simulator port private. The simulator and its configuration stay outside Git.
+
+```sh
+export JC_HOME_SIMULATOR=/path/to/oracle-simulator
+make reference JAVA17=/path/to/jdk17 JAVA25=/path/to/jdk25
+```
+
+The job uses Maven's default local repository. [cache-jcdk.sh](../scripts/cache-jcdk.sh) fetches SDK 26.1 and six classifiers. [inventory.py](../scripts/reference/inventory.py) checks each classifier against the archive, verifies [SDK and export hashes](sdk-inputs.sha256) and compares the [declaration report](API-Inventory.md) with the packaged CLI. After reviewing a changed API, regenerate with `python3 scripts/reference/inventory.py --write`. The hash pins remain independent of report generation.
+
+| SDK 26.1 compilation | Converter and verifier options | Evidence |
+|---|---|---|
+| Stable 3.2 | `-target 3.2.0` | Converted, verified, installed and executed |
+| Final preview | `-enable-preview final` | Converted and verified with a BDHKeyAgreement type reference |
+| Full preview | `-enable-preview all` | Converted and verified with an MLKEMPublicKey type reference |
+
+Each variant has its own API class path and output directory. Hosted JDK 25 verification uses `--tools-only`. The local comparison adds the Oracle simulator. Preview type references do not exercise cryptographic operations.
+
+### Build and migration evidence
+
+The separate JCardEngine baseline at `7995b4f2` passed 290 of 291 tests in Linux JDK 17 CI mode. The skipped case needs a physical reader. The baseline CLI SHA-256 was `cd96a086dc040274be122c95bcb0662914f6d7063759fc6361130c1c23a42f45`. The [upstream migration probe](../scripts/verify-upstream-applets.sh) passed SHA-1 and HelloWorld checks for both projects, including the JCardEngine marker requirement. Repeat on each release candidate.
+
+The pre-change JCardRuntime control at `67950e9` produced identical simulator, CLI and plugin JAR hashes, notices and dependency reports with empty and populated Maven caches. Both runs passed 319 tests and skipped the physical reader. The [comparison script](../scripts/compare-builds.sh) additionally compares the SDK hash list and individual skipped cases. Use only the resulting checksums, test summaries and reviewed notices for sharing. Keep caches, tool binaries and raw logs local.
+
 ## Reference review · 21 December 2026
 
 Comparison source [Licel jCardSim e5bafab3](https://github.com/licel/jcardsim/tree/e5bafab3f5d393e2b74fd48772ccf73615868930). The review covered source code. The table describes the evidence to collect in future runs.

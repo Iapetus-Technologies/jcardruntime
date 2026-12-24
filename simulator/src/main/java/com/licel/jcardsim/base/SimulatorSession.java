@@ -32,9 +32,13 @@ public final class SimulatorSession implements BIBO {
     /** Observe closure once, including when the idle watchdog resets this session. */
     public synchronized void onClose(Runnable listener) {
         Objects.requireNonNull(listener);
-        if (closeListener != null) throw new IllegalStateException("Close listener already registered");
+        if (closeListener != null) {
+            throw new IllegalStateException("Close listener already registered");
+        }
         closeListener = listener;
-        if (closed) listener.run();
+        if (closed) {
+            listener.run();
+        }
     }
     private ScheduledFuture<?> timeoutTask;
     private long generation;
@@ -98,7 +102,9 @@ public final class SimulatorSession implements BIBO {
             }
         } finally {
             simulator.lock.release();
-            if (closeListener != null) closeListener.run();
+            if (closeListener != null) {
+                closeListener.run();
+            }
         }
     }
 

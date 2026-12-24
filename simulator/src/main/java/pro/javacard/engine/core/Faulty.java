@@ -1,4 +1,5 @@
 // SPDX-FileCopyrightText: 2025 Martin Paljak <martin@martinpaljak.net>
+// Modified by JCardRuntime contributors in 2026.
 // SPDX-License-Identifier: Apache-2.0
 package pro.javacard.engine.core;
 
@@ -54,7 +55,7 @@ public final class Faulty {
             var classLocation = codeSource == null ? null : codeSource.getLocation();
             if (classLocation != null) {
                 var classRoot = Path.of(classLocation.toURI());
-                var outDirs = new String[]{"target/classes", "target/test-classes", "build/classes/java/main"};
+                var outDirs = new String[]{"target/runtime-classes", "target/runtime-test-classes", "target/classes", "target/test-classes", "build/classes/java/main"};
                 for (var outDir : outDirs) {
                     var classRootStr = classRoot.toString();
                     if (classRootStr.contains(outDir)) {

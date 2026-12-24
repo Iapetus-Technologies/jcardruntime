@@ -126,6 +126,9 @@
     </dependencies>
 
     <build>
+        <!-- Keep the rewritten API out of conventional IDE target/classes output. -->
+        <outputDirectory>${project.build.directory}/runtime-classes</outputDirectory>
+        <testOutputDirectory>${project.build.directory}/runtime-test-classes</testOutputDirectory>
         <plugins>
             <!-- Everything the vendor repository serves: unpacked before the API rewrite, copied before the CAP build -->
             <plugin>
@@ -142,7 +145,7 @@
                             <!-- JavaCardApiProcessor rewrites the API classes in place, so every run starts from pristine ones -->
                             <overWriteReleases>true</overWriteReleases>
                             <overWriteSnapshots>true</overWriteSnapshots>
-                            <outputDirectory>${project.build.directory}/classes</outputDirectory>
+                            <outputDirectory>${project.build.outputDirectory}</outputDirectory>
                             <includes>**/*.class,**/*.exp</includes>
                             <artifactItems>
                                 <artifactItem>
@@ -281,7 +284,7 @@
                                 <argument>-classpath</argument>
                                 <classpath/>
                                 <argument>com.licel.jcardsim.utils.JavaCardApiProcessor</argument>
-                                <argument>${project.build.directory}/classes</argument>
+                                <argument>${project.build.outputDirectory}</argument>
                             </arguments>
                         </configuration>
                     </execution>
@@ -388,7 +391,7 @@
                                                     <!-- Host report = the engine plus the rewritten API proxies. Dropped:
                                                          applet code, the java.* and unimplemented JavaCard API packages,
                                                          and the no-proxy API stub classes (no host code, no debug info). -->
-                                                    <fileset dir="${project.build.directory}/classes">
+                                                    <fileset dir="${project.build.outputDirectory}">
                                                         <exclude name="java/**"/>
                                                         <exclude name="com/licel/jcardsim/samples/**"/>
                                                         <exclude name="pro/javacard/engine/testapplets/**"/>

@@ -86,8 +86,17 @@ public final class AppletApi {
             }
             String resource = dependency + ".class";
             var path = applet.getResource("/" + resource);
-            if (path == null || !path.toExternalForm().equals(location + resource)) {
+            // An applet may ship its helpers in a separate JAR. Follow resources on
+            // its own class path, without walking into host libraries from the parent.
+            if (path == null) {
                 continue;
+            }
+            if (!path.toExternalForm().equals(location + resource)) {
+                var own = applet.getClassLoader() instanceof java.net.URLClassLoader loader
+                        ? loader.findResource(resource) : null;
+                if (own == null || !path.toExternalForm().equals(own.toExternalForm())) {
+                    continue;
+                }
             }
             try (var stream = path.openStream()) {
                 pending.addAll(verify(stream.readAllBytes()));

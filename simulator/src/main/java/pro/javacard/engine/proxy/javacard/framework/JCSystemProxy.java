@@ -372,7 +372,7 @@ public class JCSystemProxy {
         buffer[(short) (offset + 1)] = (short) (available & 0xFFFF);
     }
 
-    public static void getAvailableMemory(byte[] buffer, short offset, byte memoryType) {
+    public static void getAvailableMemory(byte[] buffer, short offset, byte memoryType) throws SystemException {
         if (offset < 0 || offset > buffer.length - 4) {
             throw new ArrayIndexOutOfBoundsException(offset);
         }

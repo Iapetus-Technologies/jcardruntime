@@ -28,7 +28,9 @@ final class SessionEvents {
         try (in) {
             var hash = MessageDigest.getInstance("SHA-256");
             byte[] buffer = new byte[8192];
-            for (int n; (n = in.read(buffer)) != -1;) hash.update(buffer, 0, n);
+            for (int n; (n = in.read(buffer)) != -1;) {
+                hash.update(buffer, 0, n);
+            }
             return HexFormat.of().formatHex(hash.digest());
         }
     }
@@ -51,10 +53,14 @@ final class SessionEvents {
     }
 
     void inspect(InstallSpec spec, String expected, String sourceFile) throws Exception {
-        if (!enabled && expected == null && sourceFile == null) return;
+        if (!enabled && expected == null && sourceFile == null) {
+            return;
+        }
         var type = spec.getAppletClass();
         var url = type.getResource("/" + type.getName().replace('.', '/') + ".class");
-        if (url == null) throw new IllegalArgumentException("Applet bytecode unavailable");
+        if (url == null) {
+            throw new IllegalArgumentException("Applet bytecode unavailable");
+        }
         var connection = url.openConnection();
         byte[] bytes;
         try (var in = connection.getInputStream()) {
@@ -68,7 +74,7 @@ final class SessionEvents {
         }
         if (sourceFile != null) {
             var source = Path.of(sourceFile);
-            if (!source.getFileName().toString().equals(info.source) || !Files.isRegularFile(source)
+            if (source.getFileName() == null || !source.getFileName().toString().equals(info.source) || !Files.isRegularFile(source)
                     || Files.getLastModifiedTime(source).toMillis() > connection.getLastModified()) {
                 throw new IllegalArgumentException("Stale or mismatched applet source, rebuild with debug information");
             }
@@ -88,7 +94,9 @@ final class SessionEvents {
 
         @Override
         public void visitSource(String file, String debug) {
-            if (file != null && file.matches("[\\w.$-]+")) source = file;
+            if (file != null && file.matches("[\\w.$-]+")) {
+                source = file;
+            }
         }
 
         @Override
@@ -96,15 +104,21 @@ final class SessionEvents {
             return new MethodVisitor(Opcodes.ASM9) {
                 @Override
                 public void visitLineNumber(int line, Label start) {
-                    if (install == 0 && name.equals("install") && descriptor.equals("([BSB)V")) install = line;
-                    if (process == 0 && name.equals("process") && descriptor.equals("(Ljavacard/framework/APDU;)V")) process = line;
+                    if (install == 0 && name.equals("install") && descriptor.equals("([BSB)V")) {
+                        install = line;
+                    }
+                    if (process == 0 && name.equals("process") && descriptor.equals("(Ljavacard/framework/APDU;)V")) {
+                        process = line;
+                    }
                 }
             };
         }
     }
 
     BIBO reader(BIBO delegate, String reader, String protocol) {
-        if (!enabled) return delegate;
+        if (!enabled) {
+            return delegate;
+        }
         String fields = "reader=" + reader + " protocol=" + protocol.replace(" ", "");
         emit("connected", fields);
         ((SimulatorSession) delegate).onClose(() -> {

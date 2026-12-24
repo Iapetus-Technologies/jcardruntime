@@ -49,7 +49,9 @@ public class ContextStackProxy {
         var callerContext = Simulator.current().activeContext();
         boolean crossing = !platform && !server.getContext().equals(callerContext);
         if (crossing && args != null) {
-            for (var arg : args) checkBoundary(arg);
+            for (var arg : args) {
+                checkBoundary(arg);
+            }
         }
         Deque<EngineRegistryEntry> saved = null;
         if (platform) {
@@ -72,7 +74,9 @@ public class ContextStackProxy {
             if (result instanceof Shareable sio && !Proxy.isProxyClass(sio.getClass())) {
                 return wrap0(server, stack, sio, platform);
             }
-            if (crossing) checkBoundary(result);
+            if (crossing) {
+                checkBoundary(result);
+            }
             return result;
         } catch (InvocationTargetException e) {
             var real = e.getTargetException();
@@ -99,7 +103,9 @@ public class ContextStackProxy {
     }
 
     private static void checkBoundary(Object value) {
-        if (value == null || value instanceof Shareable || value.getClass().isArray()) return;
+        if (value == null || value instanceof Shareable || value.getClass().isArray()) {
+            return;
+        }
         if (value.getClass().getClassLoader() instanceof IsolatingClassReloader ||
                 value instanceof javacard.security.Key || value instanceof javacard.security.KeyPair ||
                 value instanceof javacard.security.Signature || value instanceof javacard.security.MessageDigest ||

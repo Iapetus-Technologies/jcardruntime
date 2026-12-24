@@ -4,9 +4,9 @@ Choose the [Java Card target](../README.md#choose-a-java-card-target), GlobalPla
 
 ## Java Card API checks
 
-The default is 3.0.5. The installer checks symbolic references in the applet and directly referenced helpers in the same artifact against the SDK index and the runtime index. Diagnostics distinguish a reference outside the selected target from a missing implementation. Reflection, external dependencies and inlined constants need separate tests. Factory checks cover selected digest, random, signature, key agreement, key pair, cipher, AEAD and key type identifiers.
+The default is 3.0.5. The installer checks symbolic references in the applet and executable helper references in the same artifact or other entries on the applet URL class path against the SDK index and the runtime index. Diagnostics distinguish a reference outside the selected target from a missing implementation. Parent-loader dependencies, reflection, custom loaders and inlined constants need separate tests. Factory checks cover selected digest, random, signature, key agreement, key pair, cipher, AEAD and key type identifiers.
 
-[GeneratedApiTest](../simulator/src/test/java/pro/javacard/engine/GeneratedApiTest.java) compares SDK 26.0's 3.0.5 declarations with the assembled classes, including hierarchy, member visibility, values and exceptions. It normalizes the native flag for Java implementations. The comparison permits six extra host methods.
+[GeneratedApiTest](../simulator/src/test/java/pro/javacard/engine/GeneratedApiTest.java) compares SDK 26.0's 3.0.5 declarations with the assembled classes, including hierarchy, member visibility, values and exceptions. It normalizes the native flag for Java implementations. The comparison permits six extra host methods. The [full inventory](API-Inventory.md) compares both SDK revisions and lists omitted symbols and metadata differences. The 3.2 byte-array memory query now declares `SystemException`. The six remaining 3.2 differences are four deprecation flags and the exceptions declared by the two APDU outgoing methods.
 
 | Host method | Applet availability |
 |---|---|
@@ -17,6 +17,22 @@ The default is 3.0.5. The installer checks symbolic references in the applet and
 | JCSystem.getAvailableMemory(byte[], short, byte) | 3.2, four bytes most significant first. Uses the existing simulated allocation figures. |
 
 The [3.2 APDU API](https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacard/framework/APDU.html) and [JCSystem API](https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacard/framework/JCSystem.html) define the channel and memory queries. The [3.0.5 SensitiveArrays contract](https://docs.oracle.com/cd/E59935_01/api/javacard/framework/SensitiveArrays.html) allows a simulator to report that integrity-sensitive arrays are unavailable. The factory now rejects creation with `ILLEGAL_USE` and clearing a regular array reports `ILLEGAL_VALUE` without modifying its contents. SensitiveResult operations raise an explicit host UnsupportedOperationException. This is a development diagnostic pending actual result tracking.
+
+### Tested boundaries
+
+The [version tests](../simulator/src/test/java/pro/javacard/engine/JavaCardVersionTest.java) compile each applet against one SDK API. The [packaged checks](../scripts/verify-package.py) also send commands on all twelve stable target and GP profile combinations. The following case names identify evidence in the inventory. Optional algorithm support is separate from the presence of the API.
+
+| Case | Positive fixture | Negative fixture | Result and limit |
+|---|---|---|---|
+| Sensitive | Query support on 3.0.5 | 3.0.4 rejects the reference | Passed. Optional integrity protection reports unavailable |
+| Digest | SHA3-256 factory on 3.0.5 | Concurrent 3.0.4 engine returns `NO_SUCH_ALGORITHM` | Passed. Tests one inlined algorithm selector |
+| View | Compile against 3.1 | 3.0.5 rejects the reference and 3.1 reports missing implementation | Passed rejection checks. Runtime behavior pending |
+| Key | Persistent AES key memory query on 3.1 | Earlier targets reject the fixture | Passed for this key type |
+| Channel | Install with a helper JAR on 3.2 | 3.1 rejects the helper before installation | Passed. Only basic channel operation is modeled |
+| Memory | Compare byte and short memory reports on 3.2 | Older targets reject the combined fixture | Passed for modeled persistent memory |
+| Intermediate | SHA-256 support query on 3.2 | Older targets reject the combined fixture | Passed for this query. Other algorithms need individual tests |
+
+A combined fixture can fail on its first unavailable reference. It cannot establish independent rejection of every method it uses. Rows marked Open in the inventory still need individual tests and a review of whether the behavior is mandatory or optional for the target.
 
 ## Installation and ownership
 

@@ -130,6 +130,28 @@ public class JavaCardVersionTest {
     }
 
     @Test
+    public void separateHelperJar() throws Exception {
+        try (var original = compile(JC_3_2, "Helper.read(apdu);")) {
+            var classes = Path.of(original.getURLs()[0].toURI());
+            var file = classes.resolve("fixture/Helper.class");
+            var jar = classes.resolve("dependency.jar");
+            try (var out = new java.util.jar.JarOutputStream(Files.newOutputStream(jar))) {
+                out.putNextEntry(new java.util.jar.JarEntry("fixture/Helper.class"));
+                Files.copy(file, out);
+                out.closeEntry();
+            }
+            Files.delete(file);
+            try (var loader = new URLClassLoader(new URL[]{classes.toUri().toURL(), jar.toUri().toURL()},
+                    original.getParent())) {
+                var failure = expectThrows(IllegalArgumentException.class,
+                        () -> card(JC_3_1, loader).installApplet(AID, probe(loader)));
+                assertTrue(failure.getMessage().contains("fixture.Helper"));
+                card(JC_3_2, loader).installApplet(AID, probe(loader));
+            }
+        }
+    }
+
+    @Test
     public void inlinedAlgorithmOnIndependentCards() throws Exception {
         try (var loader = compile(JC_3_0_5, """
                 try {
@@ -143,12 +165,28 @@ public class JavaCardVersionTest {
             for (var engine : new JavaCardEngine[]{older, newer}) {
                 engine.installApplet(AID, probe(loader));
             }
-            for (var engine : new JavaCardEngine[]{older, newer, older}) {
-                try (var session = engine.connect()) {
-                    assertEquals(session.transmit(AIDUtil.select(AID)).getSW(), 0x9000);
-                    assertEquals(session.transmit(new CommandAPDU(0x80, 1, 0, 0, 1)).getData(),
-                            new byte[]{(byte) (engine == older ? CryptoException.NO_SUCH_ALGORITHM : 0)});
+            var barrier = new java.util.concurrent.CyclicBarrier(2);
+            var workers = java.util.concurrent.Executors.newFixedThreadPool(2);
+            try {
+                var results = new ArrayList<java.util.concurrent.Future<Void>>();
+                for (var engine : new JavaCardEngine[]{older, newer}) {
+                    results.add(workers.submit(() -> {
+                        try (var session = engine.connect()) {
+                            assertEquals(session.transmit(AIDUtil.select(AID)).getSW(), 0x9000);
+                            barrier.await(10, java.util.concurrent.TimeUnit.SECONDS);
+                            for (int i = 0; i < 8; i++) {
+                                assertEquals(session.transmit(new CommandAPDU(0x80, 1, 0, 0, 1)).getData(),
+                                        new byte[]{(byte) (engine == older ? CryptoException.NO_SUCH_ALGORITHM : 0)});
+                            }
+                        }
+                        return null;
+                    }));
                 }
+                for (var result : results) {
+                    result.get(20, java.util.concurrent.TimeUnit.SECONDS);
+                }
+            } finally {
+                workers.shutdownNow();
             }
         }
     }

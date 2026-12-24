@@ -1,0 +1,117 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 JCardRuntime contributors
+# SPDX-License-Identifier: Apache-2.0
+"""Run the stable fixture in independent JVMs and verify both preview CAP variants."""
+import argparse
+import os
+from pathlib import Path
+import secrets
+import shutil
+import socket
+import subprocess
+import tempfile
+import time
+from zipfile import ZipFile
+from inventory import verify, sha
+
+HERE = Path(__file__).resolve().parent
+CLI = HERE.parents[1] / "tool/target/jcardruntime.jar"
+J25 = Path(os.environ["JAVA25_HOME"]) / "bin"
+SDK = Path(os.environ["JC_TOOLS_ZIP"]).resolve()
+COMMANDS = ["00a4040006f0010203040500", "8001000002", "8002000002", "8001000002", "807f0000"]
+EXPECTED = ["9000", "00009000", "01009000", "01009000", "6d00"]
+
+
+def run(*cmd, private=False, **kwargs):
+    result = subprocess.run(cmd, capture_output=True, text=True, timeout=45, **kwargs)
+    if result.returncode:
+        if not private:
+            print(result.stdout, result.stderr)
+        raise RuntimeError(f"{Path(cmd[0]).name} failed with status {result.returncode}")
+    return result.stdout
+
+
+def compare(output):
+    results = [line[7:] for line in output.splitlines() if line.startswith("result=")]
+    if results != EXPECTED:
+        raise RuntimeError(f"Unexpected responses {results}")
+    print("Verified", *results)
+
+
+def convert(root, mode, api, marker):
+    dest = root / api
+    dest.mkdir()
+    source = (HERE / "Probe.java").read_text()
+    if marker:
+        source = source.replace("private byte count;", "private byte count;\n    private " + marker + " feature;")
+        source = source.replace("byte[] b = a.getBuffer();",
+                                "byte[] b = a.getBuffer();\n        if (feature != null) ISOException.throwIt((short) 0x6F00);")
+    (dest / "Probe.java").write_text(source)
+    run(J25 / "javac", "--release", "8", "-proc:none", "-cp", root / f"lib/api_classic-{api}.jar",
+        "-d", dest, dest / "Probe.java")
+    flags = ["-enable-preview", mode] if mode else ["-target", "3.2.0"]
+    env = dict(os.environ, JAVA_HOME=str(J25.parent), JC_HOME_TOOLS=str(root))
+    run("bash", root / "bin/converter.sh", *flags, "-classdir", dest, "-d", dest,
+        "-applet", "0xF0:0x01:0x02:0x03:0x04:0x05", "reference.Probe",
+        "reference", "0xF0:0x01:0x02:0x03:0x04", "1.0", env=env)
+    cap = next(dest.rglob("*.cap"))
+    run("bash", root / "bin/verifycap.sh", *flags, cap, env=env)
+    print("Converted and verified", api)
+    return cap
+
+
+def oracle(root, cap, sim):
+    for line in (HERE.parents[1] / "notes/oracle-linux-26.1.sha256").read_text().splitlines():
+        digest, name = line.split()
+        if sha((sim / name).read_bytes()) != digest:
+            raise SystemExit(f"Unexpected Oracle 26.1 simulator input {name}")
+    modules = os.pathsep.join(str(sim / "client" / path) for path in
+                              ("AMService/amservice.jar", "COMService/socketprovider.jar"))
+    run(J25 / "javac", "-proc:none", "-cp", modules, "-d", root, HERE / "OracleClient.java")
+    libs = sim / "runtime/bin"
+    binary = shutil.copy2(libs / "jcsl", root)
+    keys = [secrets.token_hex(16) for _ in range(3)]
+    run(J25 / "java", "-jar", sim / "tools/Configurator.jar", "-binary", binary,
+        "-SCP-keyset", "01", *keys, "-global-pin", secrets.token_hex(6), "03", private=True)
+    config = root / "client.properties"
+    config.write_text("".join(f"A000000151000000_scp03{name}_01={key}\n"
+                              for name, key in zip(("enc", "mac", "dek"), keys)))
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = str(sock.getsockname()[1])
+    env = dict(os.environ, LD_LIBRARY_PATH=str(libs), OPENSSL_MODULES=str(libs))
+    proc = subprocess.Popen([binary, "-p=" + port], cwd=root, env=env,
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        time.sleep(1)
+        if proc.poll() is not None:
+            raise RuntimeError("Oracle simulator failed to start")
+        compare(run(J25 / "java", "--module-path", modules, "--add-modules", "ALL-MODULE-PATH",
+                    "-cp", root, "OracleClient", config, port, cap, *COMMANDS, private=True))
+    finally:
+        proc.kill()
+        proc.wait()
+
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--tools-only", action="store_true", help="Convert and verify without starting the simulators")
+args = parser.parse_args()
+if not run(J25 / "javac", "-version").startswith("javac 25"):
+    raise SystemExit("JAVA25_HOME must select JDK 25")
+with tempfile.TemporaryDirectory() as tmp:
+    root = Path(tmp)
+    verify(SDK, "26.1")
+    with ZipFile(SDK) as archive:
+        archive.extractall(root)
+    stable = convert(root, None, "3.2.0", None)
+    convert(root, "final", "preview-final", "javacardx.security.bdh.BDHKeyAgreement")
+    convert(root, "all", "preview", "javacardx.security.pqc.MLKEMPublicKey")
+    if args.tools_only:
+        raise SystemExit(0)
+    J17 = Path(os.environ["JAVA17_HOME"]) / "bin"
+    if not run(J17 / "javac", "-version").startswith("javac 17"):
+        raise SystemExit("JAVA17_HOME must select JDK 17")
+    cp = os.pathsep.join(map(str, [CLI, root / "3.2.0"]))
+    run(J17 / "javac", "-proc:none", "-cp", cp, "-d", root / "3.2.0", HERE / "RuntimeClient.java")
+    compare(run(J17 / "java", "-cp", cp, "RuntimeClient", *COMMANDS))
+    oracle(root, stable, Path(os.environ["JC_HOME_SIMULATOR"]).resolve())
