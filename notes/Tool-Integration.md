@@ -36,6 +36,48 @@ Track debugger attachment, successful installation and reader power-up separatel
 A listening debug socket only confirms JVM startup. Handle process exit at
 each step. Test disconnect, reconnect and reset with the [debugger probe](../scripts/BreakpointProbe.java).
 
+## Session records
+
+Run `java -jar tool/target/jcardruntime.jar --capabilities` before launching.
+Read the `jcard.capabilities.v1` line from stdout. It lists the supported
+targets, GP profiles, secure channels, default target and record formats.
+`revision` is the SHA-256 of the packaged CLI, or `unpackaged` for a class
+directory. The version string alone can match several development builds.
+
+With `--events`, parse lines starting with `jcard.session.v1 ` on stderr.
+Split the rest on spaces, then split each field at its first equals sign.
+Ignore unknown fields. Group by `session` (a fresh UUID for each launch) and
+order by `seq`, starting at 1. Use a separate stderr stream for each process.
+
+1. For a suspended JVM, attach and resume before waiting for `event=start`.
+   The debugger owns the attach handshake. The start record carries the
+   version, revision, Java Card target, GP profile, card ID and SCP mode.
+2. `install` identifies the applet by class, AID and SHA-256 of the input
+   class bytes. `source` is the source filename. `installLine` and
+   `processLine` are the first executable lines recorded in the class.
+   Missing debug information gives `unknown` or zero. Bind breakpoints on
+   class preparation because a loader can prepare multiple copies.
+3. `installed` follows a successful return from installation. A successful
+   `--check` exits here with a final `shutdown` record.
+4. `connected` reports the reader and protocol when a card session opens.
+   Read the existing `jcard.event.v1` command lines on the same stream.
+   The command count restarts after reset. Session sequence numbers continue.
+5. Closing a reader session, including idle expiry, emits `reset` then
+   `disconnected`. A new vpcd connection can start with an APDU. It gets a
+   fresh selection and reset-scoped data. Persistent applet state survives.
+6. `shutdown` marks JVM shutdown. A forced kill can omit final records.
+   Treat process exit as authoritative and discard stale session state.
+
+Supply `--expect-class-sha256 HEX` to pin the exact class after any trace
+plugin processing. `--source-file PATH` rejects a missing, differently named
+or newer source file before installation. File times are a heuristic affected
+by archive timestamps and clock skew. Use the digest to confirm the binary.
+Neither check proves that the source produced the class.
+
+The records omit APDU bodies, key material and installation parameters.
+The simulator logs lengths for secure-channel data. Keep unrelated stderr,
+third-party debug logs, applet traces and JVM diagnostics private.
+
 ## Interpret diagnostics
 
 Read `--events` from stderr one complete line at a time. Recognize

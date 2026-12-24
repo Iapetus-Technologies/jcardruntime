@@ -19,6 +19,8 @@ public class ContextMemoryTest {
 
     public interface Service extends Shareable {
         byte[] get(byte mode);
+        Object object(byte mode);
+        void accept(Object value);
     }
 
     public static class Probe extends Applet implements Service {
@@ -40,6 +42,27 @@ public class ContextMemoryTest {
         @Override
         public Shareable getShareableInterfaceObject(AID client, byte parameter) {
             return this;
+        }
+
+        public void accept(Object value) {
+            // Crossing the context boundary must fail before entering this method.
+        }
+
+        public Object object(byte mode) {
+            if (mode == 8) return new PrivateData();
+            if (mode == 9) return javacard.security.KeyBuilder.buildKey(
+                    javacard.security.KeyBuilder.TYPE_AES, (short) 128, false);
+            if (SensitiveArrays.isIntegritySensitiveArraysSupported()) return null;
+            try {
+                SensitiveResult.assertTrue();
+            } catch (UnsupportedOperationException unavailable) {
+                try {
+                    SensitiveArrays.clearArray(data);
+                } catch (SystemException denied) {
+                    if (denied.getReason() == SystemException.ILLEGAL_VALUE) return data;
+                }
+            }
+            return null;
         }
 
         @Override
@@ -74,6 +97,18 @@ public class ContextMemoryTest {
                             JCSystem.lookupAID(b, apdu.getOffsetCdata(), (byte) size), (byte) 0);
                 }
                 try {
+                    if (mode == 8 || mode == 9) {
+                        cached.object(mode);
+                        return;
+                    }
+                    if (mode == 10) {
+                        cached.accept(new PrivateData());
+                        return;
+                    }
+                    if (mode == 11) {
+                        if (cached.object(mode) == null) ISOException.throwIt((short) 0x6F01);
+                        return;
+                    }
                     byte[] foreign = cached.get(mode);
                     switch (mode) {
                         case 5 -> foreign[0] = 0;
@@ -86,6 +121,70 @@ public class ContextMemoryTest {
                 }
             }
             apdu.setOutgoingAndSend((short) 0, (short) 1);
+        }
+    }
+
+    public static class PrivateData { }
+
+    public static class Storage extends Applet {
+        private static Object retained;
+        private Object ref;
+        private final Object[] slots = new Object[1];
+
+        public static void install(byte[] b, short off, byte len) {
+            new Storage().register();
+        }
+
+        public void process(APDU a) {
+            if (selectingApplet()) return;
+            try {
+                switch (a.getBuffer()[1]) {
+                    case 1 -> retained = a.getBuffer();
+                    case 2 -> ref = a;
+                    case 3 -> slots[0] = JCSystem.makeGlobalArray(JCSystem.ARRAY_TYPE_BYTE, (short) 4);
+                    case 4 -> retained = new byte[17];
+                    case 5 -> {
+                        retained = null;
+                        if (!JCSystem.isObjectDeletionSupported()) ISOException.throwIt((short) 0x6F01);
+                        JCSystem.requestObjectDeletion();
+                    }
+                }
+            } catch (SecurityException denied) {
+                ISOException.throwIt((short) 0x6982);
+            }
+        }
+    }
+
+    @Test
+    public void temporaryReferencesAndReclamation() {
+        var card = (Simulator) JavaCardEngine.create();
+        var memory = card.getTransientMemory();
+        int baseline = memory.getSumPersistent();
+        for (int round = 0; round < 2; round++) {
+            card.installApplet(SERVER, Storage.class);
+            try (var session = card.connect("T=1", true)) {
+                assertEquals(session.transmit(AIDUtil.select(SERVER)).getSW(), 0x9000);
+                for (int mode = 1; mode <= 3; mode++) {
+                    assertEquals(session.transmit(new CommandAPDU(0x80, mode, 0, 0)).getSW(), 0x6982);
+                }
+                assertEquals(session.transmit(new CommandAPDU(0x80, 4 + round, 0, 0)).getSW(), 0x9000);
+                assertEquals(memory.getSumPersistent(), baseline + 2 + (round == 0 ? 17 : 0));
+            }
+            card.deleteApplet(SERVER);
+            assertEquals(memory.getSumPersistent(), baseline + (round == 0 ? 17 : 0));
+        }
+    }
+
+    @Test
+    public void sensitiveDiagnosticsAcrossCallbackAndReset() {
+        var card = JavaCardEngine.create();
+        card.installApplet(SERVER, Probe.class);
+        card.installApplet(CLIENT, Probe.class);
+        for (int i = 0; i < 2; i++) {
+            try (var session = card.connect("T=1", true)) {
+                assertEquals(session.transmit(AIDUtil.select(CLIENT)).getSW(), 0x9000);
+                assertEquals(session.transmit(new CommandAPDU(0x80, 11, 0, 0, AIDUtil.bytes(SERVER))).getSW(), 0x9000);
+            }
         }
     }
 
@@ -125,7 +224,7 @@ public class ContextMemoryTest {
         card.installApplet(CLIENT, Probe.class);
         try (var session = card.connect()) {
             assertEquals(session.transmit(AIDUtil.select(CLIENT)).getSW(), 0x9000);
-            for (int mode : new int[]{1, 2, 3, 5, 6, 7, 4}) {
+            for (int mode : new int[]{1, 2, 3, 5, 6, 7, 8, 9, 10, 4}) {
                 var result = session.transmit(new CommandAPDU(0x80, mode, 0, 0, AIDUtil.bytes(SERVER), 1));
                 assertEquals(result.getSW(), mode == 4 ? 0x9000 : 0x6982, "mode " + mode);
             }

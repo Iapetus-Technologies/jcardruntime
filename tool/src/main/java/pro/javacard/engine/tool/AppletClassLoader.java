@@ -1,4 +1,5 @@
 // SPDX-FileCopyrightText: 2025 Martin Paljak <martin@martinpaljak.net>
+// Modified by JCardRuntime contributors in 2026.
 // SPDX-License-Identifier: Apache-2.0
 package pro.javacard.engine.tool;
 
@@ -67,6 +68,7 @@ public final class AppletClassLoader extends URLClassLoader {
             }
             Files.createDirectories(parent);
             Files.copy(from, to);
+            Files.setLastModifiedTime(to, Files.getLastModifiedTime(from));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

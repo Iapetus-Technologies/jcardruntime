@@ -143,3 +143,12 @@ Established independent build coordinates, executable, reader identity and plugi
 
 - Added a rolling development prerelease for successful pushes to `main` and permanent releases for `vX.Y.Z` tags. Pull requests and manual checks remain verification-only.
 - Package the tested Linux JDK 17 JARs, sources, license materials, release notes and SHA-256 checksums. Include the matching GlobalPlatformPro source archive and disclose unresolved third-party rights.
+
+## Development simulator phase 1 · 24 December 2026
+
+- Added per-command T=0 and T=1 interruption controls, APDU error states, response discard and recovery tests. Checked no-chaining limits, original CLA chaining, repeated receives and short applet limits.
+- Added CLI capability and session records, executable and applet digests, source locations and stale-input diagnostics. Preserved the command event format. The packaged debugger stops at installation and command processing. Reconnecting a vpcd peer resets the previous card session even without a power-up frame.
+- Removed MAC, cryptogram, decrypted data and installation payload values from simulator logs. Suppressed development session key output from the test client.
+- Reclaimed new persistent arrays on abort and added a [portable comparison vector](notes/Compatibility.md#transaction-comparison) for allocation, library writes, overlapping updates and capacity reporting.
+- Enforced temporary reference storage rules, modeled global int arrays and extended shareable boundary checks to private objects and selected provider types. Implemented deferred reclamation of unreachable tracked arrays. Verified sensitive API diagnostics across callbacks and reset.
+- Verified on Linux with JDK 17 and Maven 3.9.16. The isolated run passed 319 tests and skipped the physical-reader comparison. Packaged checks exercised all twelve CLI installation combinations, the trace plugin, debugger, loopback reader and interrupted transfer retry.

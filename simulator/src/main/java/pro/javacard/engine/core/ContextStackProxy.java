@@ -46,6 +46,11 @@ public class ContextStackProxy {
         if (Simulator.current().gp().lookup(server.getAID()) != server) {
             throw new SecurityException("Shareable server no longer installed");
         }
+        var callerContext = Simulator.current().activeContext();
+        boolean crossing = !platform && !server.getContext().equals(callerContext);
+        if (crossing && args != null) {
+            for (var arg : args) checkBoundary(arg);
+        }
         Deque<EngineRegistryEntry> saved = null;
         if (platform) {
             log.debug("Switching from <platform> to {}", server.getAID());
@@ -67,6 +72,7 @@ public class ContextStackProxy {
             if (result instanceof Shareable sio && !Proxy.isProxyClass(sio.getClass())) {
                 return wrap0(server, stack, sio, platform);
             }
+            if (crossing) checkBoundary(result);
             return result;
         } catch (InvocationTargetException e) {
             var real = e.getTargetException();
@@ -89,6 +95,16 @@ public class ContextStackProxy {
             } else {
                 stack.pop();
             }
+        }
+    }
+
+    private static void checkBoundary(Object value) {
+        if (value == null || value instanceof Shareable || value.getClass().isArray()) return;
+        if (value.getClass().getClassLoader() instanceof IsolatingClassReloader ||
+                value instanceof javacard.security.Key || value instanceof javacard.security.KeyPair ||
+                value instanceof javacard.security.Signature || value instanceof javacard.security.MessageDigest ||
+                value instanceof javacard.security.RandomData || value instanceof javacardx.crypto.Cipher) {
+            throw new SecurityException("Private object crossed a shareable interface");
         }
     }
 

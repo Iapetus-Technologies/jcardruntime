@@ -6,40 +6,34 @@ JCardRuntime runs JVM class files for Java Card applet development and IDE debug
 
 The [JCardEngine baseline](CHANGELOG.md#jcardengine-baseline--29-november-2026) already provided a Java Card 3.0.5 simulator, CLI, trace plugin, virtual readers and GlobalPlatform management with SCP02 and SCP03.
 
-As of 23 December 2026, the completed changes below are available in the development build. The [change log](CHANGELOG.md) gives the dated history and test results. The numbered milestones below describe remaining work.
+As of 24 December 2026, the completed changes below are available in the development build. The [change log](CHANGELOG.md) gives the dated history and test results. Section 1 records the completed simulator work. Section 2 is next.
 
 | Area | Completed since the fork | Remaining work |
 |---|---|---|
 | Java Card APIs | Added [per-card target selection](README.md#choose-a-java-card-target) for 3.0.4, 3.0.5, 3.1 and 3.2, installation checks and selected newer methods. The default remains 3.0.5. | Expand partial 3.1 and 3.2 support and verify declarations and behavior on all four targets. |
-| APDUs | Corrected send bounds and extended length handling. Verified a 5 KiB echo through the packaged virtual reader. | **Next up** — interrupt transfers, test chaining and verify recovery on the next command. |
+| APDUs | Corrected send bounds and extended length handling. Verified a 5 KiB echo, controlled T=0 and T=1 interruptions and recovery on the next command. | Compare reader-specific transport behavior against reference devices. |
 | Applet lifecycle | Fixed cleanup after failed registration and refused selection. Tested [retry, removal and transient state](notes/Compatibility.md#installation-and-ownership). | Verify selection and deselection across multiple logical channels. |
-| Transactions | Added [rollback and commit capacity tracking](notes/Compatibility.md#persistent-transactions) for instrumented fields, array writes and supported atomic operations. | Verify object lifetime, library writes and overlapping atomic and non-atomic updates. |
-| Context and memory | Added [array ownership checks and configurable memory budgets](notes/Compatibility.md#context-isolation-and-memory-budgets). Stale shareable calls now fail after server removal. | Extend ownership checks and verify reclamation of retained package data. |
+| Transactions | Added [rollback and commit capacity tracking](notes/Compatibility.md#persistent-transactions) for instrumented fields, array writes and supported atomic operations. | Compare the [transaction vector](notes/Compatibility.md#transaction-comparison) with physical cards. |
+| Context and memory | Added [array ownership checks and configurable memory budgets](notes/Compatibility.md#context-isolation-and-memory-budgets). Checked shareable boundaries, temporary references and reclamation after package data is released. | Expand coverage of provider-managed storage and uninstrumented helpers. |
 | GlobalPlatform | Added [applet API profiles](notes/Compatibility.md#globalplatform-profiles), card settings, CLI secure channel selection and optional 2.3.1 discovery. | Verify management behavior separately from discovery and implement missing API methods. |
-| Development tools | Added installation checks, command events and configurable idle timeouts. Verified breakpoint, resume and reconnect behavior. | Add versioned capabilities and session events for [tool integrations](notes/Tool-Integration.md). |
+| Development tools | Added installation checks, command events and configurable idle timeouts. Added [versioned session records](notes/Tool-Integration.md) and verified install and command breakpoints, resume and reconnect. | Expand packaged execution to the target and profile matrix. |
 | PQC preview | Compared SDK inputs and [tested rejection of a preview target](simulator/src/test/java/pro/javacard/engine/JavaCardVersionTest.java). | Implement explicit preview selection and independently verify ML-KEM and ML-DSA. |
 | Builds and distribution | Added [isolated verification](README.md#verify-the-packaged-simulator), the 12-combination CLI installation test, license and secret scans, and [automated releases](README.md#releases). | Extend the matrix to APDU execution and resolve [binary redistribution rights](THIRD-PARTY-NOTICES.md#vendor-api-inputs-requiring-distribution-review). |
 
-**Order of work** — Start with APDU recovery in section 1. Run build and reference work in section 2 alongside it. Use the API inventory and reference fixtures to guide stable implementation. The section 3 pilot needs both the transport tests and reference setup. Stable releases can proceed independently of the preview. Apply section 6 to each publication, including the first source push.
+**Order of work** — Continue with build and reference work in section 2. Use the API inventory and reference fixtures to guide stable implementation. The section 3 pilot needs both the transport tests and reference setup. Stable releases can proceed independently of the preview. Apply section 6 to each publication, including the first source push.
 
 ## 1. Improve the development simulator
 
-[Installation and ownership tests](simulator/src/test/java/com/licel/jcardsim/base/InstallationLifecycleTest.java) cover registration failures, retry, selection, uninstall, reset and the lifetime of PIN validation and transient AES keys. The [compatibility guide](notes/Compatibility.md#installation-and-ownership) describes the current boundaries.
+**Completed 24 December 2026** for JVM development sessions. The [compatibility guide](notes/Compatibility.md) records the boundaries of the model.
 
-[Persistent transaction tests](simulator/src/test/java/com/licel/jcardsim/base/PersistentTransactionTest.java) now cover first-write rollback, commit capacity, atomic and non-atomic operations, callback failures and reset. See [transaction coverage](notes/Compatibility.md#persistent-transactions) for the current limits.
+| Area | Completed work and evidence |
+|---|---|
+| APDUs | [Transfer recovery](simulator/src/test/java/com/licel/jcardsim/base/TransferRecoveryTest.java) covers short and extended applets, repeated reads, CLA chaining, no-chaining limits, insufficient Le, missing T=0 GET RESPONSE and reissue, partial T=1 receive and send, rollback and retry. |
+| IDE sessions | The [external client](scripts/verify-package.py) checks executable and class identity, source metadata, stale inputs, separate launches, install and command breakpoints and reconnect without power-up. [Session records](notes/Tool-Integration.md#session-records) supplement the existing command format. Removed secure-channel payload dumps. |
+| Transactions | [Transaction tests](simulator/src/test/java/com/licel/jcardsim/base/PersistentTransactionTest.java) check allocation rollback, atomic library writes, overlapping non-atomic updates and commit capacity. [Comparison results](notes/Compatibility.md#transaction-comparison) distinguish the simulator models. |
+| Context and memory | [Context tests](simulator/src/test/java/com/licel/jcardsim/base/ContextMemoryTest.java) cover private objects and keys at shareable boundaries, global reference storage, retained statics, deletion requests and unsupported sensitive operations across callbacks and reset. |
 
-[Context and memory tests](simulator/src/test/java/com/licel/jcardsim/base/ContextMemoryTest.java) cover private and global array access, stale shareable references, configured budgets, lifecycle cleanup, retained statics and sensitive API diagnostics. [Upstream applet probes](notes/Simulator-Comparison.md#can-i-move-an-existing-305-applet) check basic 3.0.5 migration.
-
-[Extended case tests](simulator/src/test/java/com/licel/jcardsim/base/ApduExtendedCasesTest.java) exercise short and extended lengths and malformed inputs. [Exception tests](simulator/src/test/java/com/licel/jcardsim/base/AppletProcessExceptionTest.java) exercise applet-thrown transport exceptions. The [packaged probe](scripts/verify-package.py) echoes up to 5 KiB. The next tests must interrupt an actual transfer at a controlled point.
-
-| Priority | Work | Acceptance evidence |
-|---|---|---|
-| 1 | APDU handling | Distinguish ISO command chaining, segmented buffer reads and transport block chaining. Exercise short and extended cases with and without `ExtendedLength`, repeated receives, insufficient Le and `setOutgoingNoChaining`. Model missing T=0 GET RESPONSE or reissue and T=1 abort. Check the exception or status, discarded output, transaction cleanup and next valid command after each interruption. |
-| 2 | IDE sessions | Keep `jcard.event.v1` compatible. Add versioned capability and session records with target, profiles, runtime revision and applet identity. Keep payloads and keys out of events. Audit verbose secure-channel logging for plaintext before sharing traces. Document launch arguments and event order for attach, installation, reader connection, reset and shutdown. Verify install and command breakpoints, stale class and source diagnostics, rapid restart, disconnect and reconnect without power-up, and isolation between sessions. |
-| 3 | Transaction coverage | Compare new object lifetime, library writes, overlapping non-atomic updates and buffer accounting with reference runs. Extend supported paths and report any remaining differences. |
-| 4 | Further context coverage | Expand object and provider ownership checks, global-reference storage rules, object deletion reporting and retained package data reclamation. Exercise SensitiveResult lifetime and unsupported SensitiveArrays paths across callbacks and reset. |
-
-**Milestone** — A standalone test client can identify the exact applet, target, profile and source location, pause and resume a command, and recover from an interrupted transfer in a fresh or continuing session. Verify the launch sequence with the [tool integration guide](notes/Tool-Integration.md). Document every remaining behavioral gap in the compatibility guide.
+The [packaged transfer probe](scripts/InterruptionProbe.java) interrupts a partial response and retries the same command without reopening the session. Physical-card validation and broader reference inputs belong to section 2.
 
 ## 2. Verify builds and reference inputs
 

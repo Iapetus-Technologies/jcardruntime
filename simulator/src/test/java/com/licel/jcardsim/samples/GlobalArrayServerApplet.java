@@ -1,4 +1,5 @@
 // SPDX-FileCopyrightText: 2022 Licel Corporation.
+// Modified by JCardRuntime contributors in 2026.
 // SPDX-License-Identifier: Apache-2.0
 package com.licel.jcardsim.samples;
 
@@ -77,7 +78,7 @@ public class GlobalArrayServerApplet extends Applet implements GlobalArrayAccess
         }
 
         byte init_val = buffer[ISO7816.OFFSET_P2];
-        globalArray = JCSystem.makeGlobalArray(JCSystem.ARRAY_TYPE_BYTE, size);
+        globalArray = JCSystem.makeTransientByteArray(size, JCSystem.CLEAR_ON_RESET);
         for (byte i = 0; i < size; i++) {
             ((byte[]) globalArray)[i] = init_val;
         }
@@ -110,6 +111,14 @@ public class GlobalArrayServerApplet extends Applet implements GlobalArrayAccess
         if (!caller.getAID().equals(JCSystem.getPreviousContextAID())) {
             ISOException.throwIt((short) 0x6FEE);
         }
-        return globalArray;
+        short size = (short) ((byte[]) globalArray).length;
+        var copy = (byte[]) JCSystem.makeGlobalArray(JCSystem.ARRAY_TYPE_BYTE, size);
+        Util.arrayCopyNonAtomic((byte[]) globalArray, (short) 0, copy, (short) 0, size);
+        return copy;
+    }
+
+    @Override
+    public void update(byte[] copy) {
+        Util.arrayCopyNonAtomic(copy, (short) 0, (byte[]) globalArray, (short) 0, (short) copy.length);
     }
 }

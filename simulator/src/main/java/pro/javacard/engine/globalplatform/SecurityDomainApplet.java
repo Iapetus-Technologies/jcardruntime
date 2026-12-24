@@ -265,7 +265,7 @@ public class SecurityDomainApplet extends Applet {
                 default -> ISOException.throwIt(ISO7816.SW_INS_NOT_SUPPORTED);
             }
         } catch (IllegalArgumentException e) {
-            log.warn("Malformed APDU data: {}", e.getMessage());
+            log.warn("Malformed APDU data");
             ISOException.throwIt(ISO7816.SW_WRONG_DATA);
         }
     }
@@ -302,7 +302,6 @@ public class SecurityDomainApplet extends Applet {
         byte p1 = (byte) (buffer[ISO7816.OFFSET_P1] & 0x7F);
 
         var fields = LV.parse(payload);
-        LV.visualize(payload).forEach(log::info);
 
         if (fields.size() != INSTALL_LV_FIELD_COUNT) {
             throw new IllegalArgumentException("INSTALL: expected " + INSTALL_LV_FIELD_COUNT + " LV fields, got " + fields.size());
@@ -435,7 +434,7 @@ public class SecurityDomainApplet extends Applet {
             appletParams = top.find(TAG_APPLICATION_PARAMETERS_C9).map(TLV::value).orElse(appletParams);
             clState = clStateOf(top); // validate the CL-state byte before commit (rollback test relies on this)
         } catch (IllegalArgumentException e) {
-            log.warn("INSTALL [install]: malformed install parameters: {}", e.getMessage());
+            log.warn("INSTALL [install]: malformed install parameters");
             ISOException.throwIt(ISO7816.SW_WRONG_DATA);
             return; // unreachable; throwIt always throws
         }
@@ -513,7 +512,7 @@ public class SecurityDomainApplet extends Applet {
             top = TLV.parse(fields.get(4));
             clState = clStateOf(top); // validate the CL-state byte before any mutation
         } catch (IllegalArgumentException e) {
-            log.warn("INSTALL [for registry update]: malformed parameters: {}", e.getMessage());
+            log.warn("INSTALL [for registry update]: malformed parameters");
             ISOException.throwIt(ISO7816.SW_WRONG_DATA);
             return; // unreachable; throwIt always throws
         }

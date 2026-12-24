@@ -28,18 +28,18 @@ status words through each execution stage to make differences easy to isolate.
 
 ## Scope and evidence
 
-Snapshot reviewed on 22 December 2026. The columns refer to [Licel jCardSim at e5bafab3](https://github.com/licel/jcardsim/tree/e5bafab3f5d393e2b74fd48772ccf73615868930), [Martin Paljak’s JCardEngine at 7995b4f2](https://github.com/martinpaljak/JCardEngine/tree/7995b4f26b80f448fc81ddf6249e1a6a5f2cd8f2) and the JCardRuntime development build reviewed on that date. JCardEngine is the upstream baseline for JCardRuntime. The two projects share much of their implementation.
+Snapshot reviewed on 22 December 2026. The columns refer to [Licel jCardSim at e5bafab3](https://github.com/licel/jcardsim/tree/e5bafab3f5d393e2b74fd48772ccf73615868930), [Martin Paljak’s JCardEngine at 7995b4f2](https://github.com/martinpaljak/JCardEngine/tree/7995b4f26b80f448fc81ddf6249e1a6a5f2cd8f2) and the JCardRuntime development build updated on 24 December 2026. JCardEngine is the upstream baseline for JCardRuntime. The two projects share much of their implementation.
 
-The compliance tables describe **individual requirements and observed limitations**. They are a source and test review, with local execution results for JCardRuntime only. No common conformance suite was run across the three projects. **Unverified** means the available evidence did not establish behavior. **Declarations** identify available API symbols. They do not establish that a method works. **Planned** features are outside the reviewed build.
+The compliance tables describe **individual requirements and observed limitations**. They are a source and test review, with local JCardRuntime tests and a separate [transaction comparison](Compatibility.md#transaction-comparison) using a jCardSim 3.0.5 binary. No common conformance suite was run across the three projects. **Unverified** means the available evidence did not establish behavior. **Declarations** identify available API symbols. They do not establish that a method works. **Planned** features are outside the reviewed build.
 
 ## Feature comparison
 
 | Development task | jCardSim | JCardEngine | JCardRuntime |
 |---|---|---|---|
 | Embed in a Java test | `CardSimulator` and `Simulator`, JUnit examples | `JavaCardEngine.Builder` and APDU sessions | Same builder with per-card settings and an optional command observer |
-| Run from the command line | `APDUScriptTool` replays APDU scripts | Install an applet and start a reader or server | Adds `--check` to run installation before starting a reader |
+| Run from the command line | `APDUScriptTool` replays APDU scripts | Install an applet and start a reader or server | Adds `--check`, `--capabilities`, applet digest checks and versioned session records |
 | Connect a reader or host | Smart Card I/O, VSmartCard, BixVReader and Java remote client | Smart Card I/O, VSmartCard and JCSDK server | Same transports with configurable card identity |
-| Debug a paused command | In-process IDE debugging. Remote timeout behavior unverified | In-process debugging. VSmartCard CLI requests a one-second timeout | Configurable idle timeout, disabled by default. Packaged debugger test pauses inside a command and resumes |
+| Debug a paused command | In-process IDE debugging. Remote timeout behavior unverified | In-process debugging. VSmartCard CLI requests a one-second timeout | Configurable idle timeout, disabled by default. Packaged debugger test stops at installation and command processing, resumes and reconnects without power-up |
 | Trace applet execution | JVM debugger and APDU scripts | Maven plugin records source comments for filtered runtime logging | Same comment tracing plus `--events` and Java command metadata |
 | Retain state between runs | Optional file-backed `PersistentSimulatorRuntime` | In-memory engine. File-backed equivalent unverified | In-memory engine. A profile supplies startup settings, not a saved applet heap |
 | Test multiple target APIs | Choose Classic or preview at build time | Fixed Classic build | Select Java Card and GP applet APIs independently per engine |
@@ -60,7 +60,7 @@ Use the matching SDK to compile each fixture. An API ceiling can reject a newer 
 | 26.1 PQC preview | Separate `jc-preview` build exposes ML-KEM-512/768/1024 and ML-DSA-44/65/87 | No preview build identified | Planned. Stable 3.2 does not enable PQC |
 | `JCSystem.getVersion()` | Classic reports `0x0300` | Fixed `0x0300` | `0x0300` for both 3.0.x targets, `0x0301` for 3.1 and `0x0302` for 3.2 |
 | Logical channels | Basic channel | Basic channel | Basic channel. Encoding query available on 3.2 |
-| Extended APDUs | Checks `ExtendedLength` and processes extended commands | Extended transfers with a segmented buffer | Segmented transfers, signed-short input bounds and packaged 5 KiB echo test |
+| Extended APDUs | Checks `ExtendedLength` and processes extended commands | Extended transfers with a segmented buffer | Segmented transfers, 5 KiB echo and [controlled interruption and retry](Compatibility.md#interrupted-transfers) |
 | Deselect and reset | Clears transient lists on deselect and reset. Deselect clearing is global | Context-scoped deselect clearing and card-wide reset | Also clears refused selection data. Tests cover PIN validation and transient AES key lifetime |
 | Exception after `register()` | Registration is immediate. No removal found in the install exception path | Publishes during registration. No removal found in the install exception path | Removes the provisional instance, preserves existing AIDs and allows retry |
 | Transaction abort | Tracks depth. Persistent writes survive abort | Tracks depth. Persistent writes survive abort | [Partial rollback](Compatibility.md#persistent-transactions) for instrumented fields, arrays and atomic Util operations. Tracks remaining commit capacity |

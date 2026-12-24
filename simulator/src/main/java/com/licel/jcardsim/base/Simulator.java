@@ -105,6 +105,7 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
 
     // A single active transaction per card. Null means depth zero.
     private CommitBuffer transaction;
+    private boolean deletionRequested;
 
     // Number of allocated bytes
     int bytesAllocated;
@@ -323,6 +324,13 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
         }
     }
 
+    public static void __checkReference(Object value) {
+        var card = currentSimulator.get();
+        if (card != null && (value instanceof APDU || card.transientMemory.global(value))) {
+            throw new SecurityException("Cannot store a temporary entry point or global array");
+        }
+    }
+
     public static void __checkArray(Object array) {
         var card = currentSimulator.get();
         if (card != null) {
@@ -333,7 +341,8 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
     public static void __beforeArray(Object array, int start, int length) {
         __checkArray(array);
         var card = currentSimulator.get();
-        if (card != null && card.transaction != null && card.transientMemory.isTransient(array) == JCSystem.NOT_A_TRANSIENT_OBJECT) {
+        if (card != null && card.transaction != null && !card.transientMemory.fresh(array)
+                && card.transientMemory.isTransient(array) == JCSystem.NOT_A_TRANSIENT_OBJECT) {
             card.transaction.array(array, start, length);
         }
     }
@@ -627,7 +636,7 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
             cmd = new CommandAPDU(command);
         } catch (IllegalArgumentException e) {
             // The card advances no state for a frame it cannot decode.
-            log.warn("Rejecting malformed command APDU: {}", e.getMessage());
+            log.warn("Rejecting malformed command APDU ({} bytes)", command.length);
             final var theSW = new byte[2];
             writeStatus(theSW, ISO7816.SW_WRONG_LENGTH);
             return theSW;
@@ -725,6 +734,7 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
 
             if (extended) {
                 if (!(applet instanceof ExtendedLength)) {
+                    selecting = false;
                     writeStatus(theSW, ISO7816.SW_WRONG_LENGTH);
                     return theSW;
                 }
@@ -733,7 +743,7 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
             responseBufferSize = 0;
             var apdu = currentAPDU.getAPDU();
             try {
-                currentAPDU.reset(cmd);
+                currentAPDU.reset(cmd, applet instanceof ExtendedLength);
                 contextStack.push(selected);
                 applet.process(apdu);
                 // JCRE 3.2 3.3: a normal return with an open transaction fails the command.
@@ -756,8 +766,17 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
                 selecting = false;
                 currentAPDU.disable(); // APDU.getCurrentAPDU() will not be available
                 contextStack.clear();
+                if (deletionRequested) {
+                    transientMemory.sweep(roots.reachable(), true);
+                    deletionRequested = false;
+                }
             }
 
+            if (currentAPDU.interrupted != null) {
+                Arrays.fill(responseBuffer, 0, responseBufferSize, (byte) 0);
+                responseBufferSize = 0;
+                throw new apdu4j.core.BIBOException("APDU transfer interrupted", currentAPDU.interrupted);
+            }
             // if theSW = 0x61XX or 0x9XYZ than return data (ISO7816-3)
             if (theSW[0] == 0x61 || theSW[0] == 0x62 || theSW[0] == 0x63 || (theSW[0] >= (byte) 0x90 && theSW[0] <= (byte) 0x9F) || isNotAbortingCase(theSW)) {
                 response = new byte[responseBufferSize + 2];
@@ -897,6 +916,7 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
             TransactionException.throwIt(TransactionException.IN_PROGRESS);
         }
         transaction = new CommitBuffer();
+        transientMemory.begin();
     }
 
     /**
@@ -910,6 +930,7 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
         var pending = transaction;
         transaction = null;
         pending.restore();
+        transientMemory.finish(true);
     }
 
     /**
@@ -921,6 +942,7 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
             TransactionException.throwIt(TransactionException.NOT_IN_PROGRESS);
         }
         transaction = null;
+        transientMemory.finish(false);
     }
 
     /**
@@ -1074,6 +1096,7 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
         if (!isObjectDeletionSupported()) {
             throw new SystemException(SystemException.ILLEGAL_USE);
         }
+        deletionRequested = true;
     }
 
     @Override

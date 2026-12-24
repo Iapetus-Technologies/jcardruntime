@@ -31,7 +31,7 @@ See [what changed since JCardEngine and what’s next](ROADMAP.md#what-changed-s
 the [dated change log](CHANGELOG.md) and the [compatibility guide](notes/Compatibility.md).
 
 See the [tool integration guide](notes/Tool-Integration.md) for IDE launches,
-debugger attachment and command events.
+debugger attachment, session records and command events.
 The [transaction guide](notes/Compatibility.md#persistent-transactions) explains rollback coverage and commit capacity.
 
 Moving an existing 3.0.5 applet? See the [upstream applet results and migration guidance](notes/Simulator-Comparison.md#can-i-move-an-existing-305-applet) and [memory budget settings](notes/Compatibility.md#context-isolation-and-memory-budgets).
@@ -140,9 +140,11 @@ To check an existing `./mvnw -B clean install` without rebuilding, run
 `python3 scripts/verify-package.py`. Pass `--repo /absolute/path` if the build
 used a custom Maven repository. The checks use a temporary consumer project and
 a loopback reader on a dynamically allocated port. A second run uses the full
-JDK's `jdk.jdi` module and a temporary debugger on IPv4 loopback. It pauses
-the applet inside a command for twice the idle timeout, resumes and reconnects
-the virtual reader with a fresh power-up. No physical reader is needed.
+JDK's `jdk.jdi` module and a temporary debugger on IPv4 loopback. It stops in installation, pauses
+a command for twice the idle timeout, resumes and reconnects the reader
+without another power-up. A [standalone client](scripts/InterruptionProbe.java)
+also interrupts a partial response and retries on the same session.
+No physical reader is needed.
 
 ## Choose a Java Card target
 
@@ -175,8 +177,11 @@ JavaCardEngine card = new JavaCardEngine.Builder()
 
 Both types are in `pro.javacard.engine`. The optional observer runs synchronously.
 Use it for read-only diagnostics and avoid calling back into the card.
-The CLI prints similar information with `--events`. Memory figures are modeled
-allocation counts. The event omits command and response bodies.
+Run `java -jar tool/target/jcardruntime.jar --capabilities` for the executable
+digest and supported options. The CLI prints session and command records with
+`--events`. See the [record format](notes/Tool-Integration.md#session-records)
+and [transport interruption examples](notes/Compatibility.md#interrupted-transfers).
+Memory figures are modeled allocation counts. The event omits command and response bodies.
 
 | CLI target | Compile applets against | JCSystem.getVersion() | Example of enforced behavior |
 |---|---|---|---|

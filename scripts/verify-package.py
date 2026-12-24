@@ -4,6 +4,7 @@
 """Exercise an installed JCardRuntime build without loading simulator/target/classes."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+import hashlib
 import itertools
 import os
 from pathlib import Path
@@ -66,6 +67,10 @@ def consumer(work, repo):
     subprocess.run([*args, "jcardruntime:trace"], cwd=ROOT, check=True, timeout=90)
     if b"JCardRuntime consumer probe" not in (classes / "fixture/SessionProbe.class").read_bytes():
         raise RuntimeError("Maven plugin did not embed the comment in the consumer class")
+    path = os.pathsep.join((str(CLI), str(classes)))
+    subprocess.run([tool("javac"), "-proc:none", "-cp", path, "-d", classes,
+                    ROOT / "scripts/InterruptionProbe.java"], check=True)
+    subprocess.run([tool("java"), "-cp", path, "InterruptionProbe"], check=True, timeout=20)
     return classes
 
 
@@ -79,7 +84,7 @@ def read_exact(sock, size):
     return bytes(data)
 
 
-def session(sock, *, short_run=False):
+def session(sock, *, short_run=False, reconnect=False):
     # vpcd frames prefix each message with its two-byte network-order length.
     def send(payload):
         sock.sendall(len(payload).to_bytes(2, "big") + payload)
@@ -94,7 +99,10 @@ def session(sock, *, short_run=False):
     ok = bytes.fromhex("9000")
     counter = bytes.fromhex("8001000001")
     select = bytes.fromhex("00A4040006" + AID + "00")
-    send(b"\x01")
+    if not reconnect:
+        send(b"\x01")
+    # The default issuer selected on reset rejects the applet counter command.
+    exchange(counter, bytes.fromhex("6982"))
     exchange(bytes.fromhex("00A4040008A00000015112345600"), bytes.fromhex("6F108408A000000151123456A5049F6501809000"))
     exchange(select, ok)
     exchange(counter, b"\x01" + ok)
@@ -121,18 +129,21 @@ def attach_debugger(proc, classes, pause_ms):
     if not announcement.startswith(prefix):
         raise RuntimeError(f"Unexpected JDWP startup: {announcement}")
     source = ROOT / "scripts/consumer/src/main/java/fixture/SessionProbe.java"
+    install = next(i for i, text in enumerate(source.read_text().splitlines(), 1) if "new SessionProbe()" in text)
     line = next(i for i, text in enumerate(source.read_text().splitlines(), 1) if "++count[0]" in text)
     subprocess.run([tool("java"), "--add-modules", "jdk.jdi", "-cp", classes.parent,
-                    "BreakpointProbe", announcement[len(prefix):], str(line), str(pause_ms)],
+                    "BreakpointProbe", announcement[len(prefix):], str(install), str(line), str(pause_ms)],
                    check=True, timeout=25)
 
 
 def loopback(classes, *, debug=False):
-    with socket.socket() as server:
+    digest = hashlib.sha256((classes / "fixture/SessionProbe.class").read_bytes()).hexdigest()
+    source = classes.parents[1] / "src/main/java/fixture/SessionProbe.java"
+    with socket.socket() as server, tempfile.TemporaryFile(mode="w+t") as events:
         server.bind(("127.0.0.1", 0))
         server.listen(1)
         server.settimeout(15)
-        cmd = [tool("java"), "-jar", CLI, "--vsmartcard", "--vsmartcard-host", "127.0.0.1",
+        cmd = [tool("java"), "-jar", CLI, "--events", "--expect-class-sha256", digest, "--source-file", source, "--vsmartcard", "--vsmartcard-host", "127.0.0.1",
                "--vsmartcard-port", str(server.getsockname()[1]), "--vsmartcard-protocol", "T=1",
                "--card-profile", PROFILE, "--applet", "fixture.SessionProbe", "--aid", AID, classes]
         if debug:
@@ -141,7 +152,7 @@ def loopback(classes, *, debug=False):
             cmd.insert(1, "-agentlib:jdwp=transport=dt_socket,server=y,suspend=y,address=127.0.0.1:0")
             cmd.extend(["--idle-ms", "750"])
         with ThreadPoolExecutor(max_workers=1) as executor:
-            proc = subprocess.Popen(cmd, cwd=ROOT, stdout=subprocess.PIPE if debug else None, text=True)
+            proc = subprocess.Popen(cmd, cwd=ROOT, stderr=events, stdout=subprocess.PIPE if debug else None, text=True)
             try:
                 if debug:
                     debugger = executor.submit(attach_debugger, proc, classes, 1500)
@@ -155,7 +166,7 @@ def loopback(classes, *, debug=False):
                 again, _ = server.accept()
                 with again:
                     again.settimeout(10)
-                    session(again, short_run=True)
+                    session(again, short_run=True, reconnect=True)
             finally:
                 proc.terminate()
                 try:
@@ -165,8 +176,35 @@ def loopback(classes, *, debug=False):
                     proc.wait()
                 if proc.stdout:
                     proc.stdout.close()
+        events.seek(0)
+        lines = events.read().splitlines()
+        records = [dict(item.split("=", 1) for item in line.split()[1:])
+                   for line in lines if line.startswith("jcard.session.v1 ")]
+        order = [r["event"] for r in records]
+        if (order[:4] != ["start", "install", "installed", "connected"]
+                or order[4:7] != ["reset", "disconnected", "connected"] or order[-1] != "shutdown"
+                or [r["seq"] for r in records] != [str(i + 1) for i in range(len(records))]
+                or len({r["session"] for r in records}) != 1
+                or records[0]["revision"] != hashlib.sha256(CLI.read_bytes()).hexdigest()
+                or records[0]["target"] != "3.0.5" or records[0]["gp"] != "current"
+                or records[1]["class"] != "fixture.SessionProbe" or records[1]["aid"] != AID
+                or records[1]["source"] != source.name or records[1]["sha256"] != digest
+                or min(int(records[1][key]) for key in ("installLine", "processLine")) <= 0
+                or not any(line.startswith("jcard.event.v1 ") for line in lines)):
+            raise RuntimeError(f"Invalid lifecycle records {records}")
     print("Breakpoint, resume and reconnect passed" if debug else
           "Issuer, selection, pause, 5 KiB echo, power cycle and reconnect passed")
+    return records[0]["session"]
+
+
+def diagnostics(classes):
+    check_cli(["--capabilities"], "jcard.capabilities.v1 ")
+    args = ["--check", "--aid", AID, "--applet", "fixture.SessionProbe", classes]
+    check_cli(["--expect-class-sha256", "0" * 64, *args], "Stale applet class", False)
+    source = classes.parent / "SessionProbe.java"
+    source.touch()
+    os.utime(source, (time.time() + 60,) * 2)
+    check_cli(["--source-file", source, *args], "Stale or mismatched applet source", False)
 
 
 if __name__ == "__main__":
@@ -180,6 +218,7 @@ if __name__ == "__main__":
             raise RuntimeError(f"Incomplete release notes in {path}")
     with tempfile.TemporaryDirectory() as tmp:
         classes = consumer(Path(tmp), args.repo)
-        loopback(classes)
-        loopback(classes, debug=True)
+        diagnostics(classes)
+        if loopback(classes) == loopback(classes, debug=True):
+            raise RuntimeError("Session ID reused after restart")
     matrix()

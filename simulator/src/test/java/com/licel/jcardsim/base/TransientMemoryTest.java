@@ -1,4 +1,5 @@
 // SPDX-FileCopyrightText: 2022 Licel Corporation.
+// Modified by JCardRuntime contributors in 2026.
 // SPDX-License-Identifier: Apache-2.0
 package com.licel.jcardsim.base;
 
@@ -251,8 +252,17 @@ public class TransientMemoryTest {
     }
 
     @Test
-    public void testGlobalArrayInvalidType() {
-        final byte invalid = JCSystem.ARRAY_TYPE_INT;
+    public void testGlobalArrayIntAndInvalidTypes() {
+        TransientMemory memory = new TransientMemory();
+        int[] values = (int[]) memory.makeGlobalArray(JCSystem.ARRAY_TYPE_INT, (short) 2);
+        values[0] = 0x12345678;
+        assertEquals(memory.getSumCOR(), 8);
+        memory.clearOnDeselect();
+        assertEquals(values[0], 0x12345678);
+        memory.clearOnReset();
+        assertEquals(values[0], 0);
+
+        final byte invalid = (byte) 0xff;
         final short size = 1;
         TransientMemory transientMemory = new TransientMemory();
 

@@ -6,24 +6,24 @@ package com.licel.jcardsim.base;
 
 import javacard.framework.JCSystem;
 import javacard.framework.SystemException;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import pro.javacard.engine.globalplatform.Context;
 import pro.javacard.engine.globalplatform.CardProfile;
 import pro.javacard.engine.globalplatform.EngineRegistryEntry;
 
 import java.lang.ref.WeakReference;
-import java.util.IdentityHashMap;
-import java.util.Deque;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 // Manages transient and persistent memory
 public final class TransientMemory {
-    private static final Logger log = LoggerFactory.getLogger(TransientMemory.class);
 
     private record Allocation(byte event, Context context, Object token, int bytes) { }
 
@@ -31,9 +31,44 @@ public final class TransientMemory {
     // A retained package array must not keep its deleted applet instance alive.
     private final Map<EngineRegistryEntry, Object> tokens = new IdentityHashMap<>();
     private final Deque<EngineRegistryEntry> current;
+    private final Set<Object> globals = Collections.newSetFromMap(new IdentityHashMap<>());
+    private final Set<Object> retired = new HashSet<>();
+    private Set<Object> pending;
     private int persistentLimit = Integer.MAX_VALUE;
     private int resetLimit = Integer.MAX_VALUE;
     private int deselectLimit = Integer.MAX_VALUE;
+
+    void begin() {
+        pending = Collections.newSetFromMap(new IdentityHashMap<>());
+    }
+
+    boolean fresh(Object array) {
+        return pending != null && pending.contains(array);
+    }
+
+    void finish(boolean abort) {
+        if (abort && !pending.isEmpty()) {
+            for (var value : memory.keySet()) {
+                if (value instanceof Object[] refs) {
+                    for (int i = 0; i < refs.length; i++) {
+                        if (pending.contains(refs[i])) refs[i] = null;
+                    }
+                }
+            }
+            for (var array : pending) {
+                var allocation = memory.remove(array);
+                if (allocation != null) {
+                    account(allocation.event(), -allocation.bytes());
+                    zero(array);
+                }
+            }
+        }
+        pending = null;
+    }
+
+    boolean global(Object value) {
+        return globals.contains(value);
+    }
 
     public TransientMemory() {
         this(new java.util.ArrayDeque<>());
@@ -185,13 +220,15 @@ public final class TransientMemory {
                 array = makeObjectArray(length, JCSystem.CLEAR_ON_RESET, Context.JCRE);
                 break;
             case JCSystem.ARRAY_TYPE_INT:
-                log.warn("int arrays not supported");
-                SystemException.throwIt(SystemException.ILLEGAL_VALUE);
+                checkSpace(length, 4, JCSystem.CLEAR_ON_RESET);
+                array = new int[length];
+                storeArray(array, JCSystem.CLEAR_ON_RESET, Context.JCRE, length * 4);
                 break;
             default:
                 SystemException.throwIt(SystemException.ILLEGAL_VALUE);
         }
 
+        globals.add(array);
         return array;
     }
 
@@ -208,6 +245,9 @@ public final class TransientMemory {
     void storeArray(Object array, byte event, Context owner, int bytes) {
         var instance = current.peek();
         var token = instance == null ? null : tokens.computeIfAbsent(instance, ignored -> new Object());
+        if (pending != null && event == JCSystem.MEMORY_TYPE_PERSISTENT && token != null) {
+            pending.add(array);
+        }
         memory.put(array, new Allocation(event, owner, token, bytes));
         account(event, bytes);
     }
@@ -231,20 +271,29 @@ public final class TransientMemory {
         }
     }
 
-    void release(EngineRegistryEntry removed, java.util.Set<Object> retained) {
+    void release(EngineRegistryEntry removed, Set<Object> retained) {
         var token = tokens.remove(removed);
-        if (token == null) {
-            return;
-        }
+        if (token != null) retired.add(token);
+        sweep(retained, false);
+    }
+
+    void sweep(Set<Object> retained, boolean requested) {
+        var survivors = new HashSet<>();
         memory.entrySet().removeIf(entry -> {
             var allocation = entry.getValue();
-            if (allocation.token() != token || retained.contains(entry.getKey())) {
+            if (allocation.token() == null || !requested && !retired.contains(allocation.token())) {
                 return false;
             }
+            if (retained.contains(entry.getKey())) {
+                if (retired.contains(allocation.token())) survivors.add(allocation.token());
+                return false;
+            }
+            globals.remove(entry.getKey());
             account(allocation.event(), -allocation.bytes());
             zero(entry.getKey());
             return true;
         });
+        retired.retainAll(survivors);
     }
 
     void clearOnDeselect(Context owner) {

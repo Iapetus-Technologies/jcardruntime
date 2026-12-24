@@ -94,6 +94,23 @@ public class PersistentTransactionTest {
     }
 
     @Test
+    public void allocationAndLibraryVector() {
+        var card = (Simulator) JavaCardEngine.create();
+        var aid = AIDUtil.create("010203040506");
+        card.installApplet(aid, TransactionVector.class);
+        var memory = card.getTransientMemory();
+        try (var session = card.connect()) {
+            assertEquals(session.transmit(AIDUtil.select(aid)).getSW(), 0x9000);
+            int before = memory.getSumPersistent();
+            for (int i = 0; i < 3; i++) {
+                assertEquals(session.transceive(new CommandAPDU(0x80, 1, 0, 0, 8).getBytes()),
+                        new byte[]{0, 0, 0, 0, 9, 0, 5, 0, (byte) 0x90, 0});
+                assertEquals(memory.getSumPersistent(), before);
+            }
+        }
+    }
+
+    @Test
     public void capacityAndResetDuringTransaction() {
         var card = (Simulator) new JavaCardEngine.Builder().build();
         var scope = card.asCurrent();

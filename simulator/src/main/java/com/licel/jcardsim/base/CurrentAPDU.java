@@ -5,6 +5,7 @@
 package com.licel.jcardsim.base;
 
 import apdu4j.core.CommandAPDU;
+import com.licel.jcardsim.base.SimulatorSession.Interruption;
 import javacard.framework.APDU;
 import javacard.framework.APDUException;
 import javacard.framework.ISO7816;
@@ -55,6 +56,26 @@ public class CurrentAPDU {
     private byte[] incoming_buffer;
     // Extended APDU flag
     private boolean extended;
+    private boolean extendedApplet;
+    private Interruption fault;
+    private int skip;
+    private int sent;
+    APDUException interrupted;
+
+    void arm(Interruption fault, int skip) {
+        this.fault = fault;
+        this.skip = skip;
+        interrupted = null;
+        sent = 0;
+    }
+
+    private void interrupt(Interruption point, byte error, short reason) {
+        if (fault == point && skip-- == 0) {
+            state = error;
+            interrupted = new APDUException(reason);
+            throw interrupted;
+        }
+    }
     // If current APDU is available (via process())
     private boolean available = false;
     // APDU class instance (Current APDU for simulator)
@@ -182,7 +203,7 @@ public class CurrentAPDU {
      *                       </ul>
      */
     public short setOutgoing() throws APDUException {
-        if (state >= APDU.STATE_OUTGOING) {
+        if (state < 0 || state >= APDU.STATE_OUTGOING) {
             APDUException.throwIt(APDUException.ILLEGAL_USE);
         }
         state = APDU.STATE_OUTGOING;
@@ -223,11 +244,12 @@ public class CurrentAPDU {
      *                       </ul>
      */
     public short setOutgoingNoChaining() throws APDUException {
-        if (state >= APDU.STATE_OUTGOING) {
+        if (state < 0 || state >= APDU.STATE_OUTGOING) {
             APDUException.throwIt(APDUException.ILLEGAL_USE);
         }
         noChaining = true;
         state = APDU.STATE_OUTGOING;
+        if (getInBlockSize() == T0_IBS && (extended || ramVars[LC] != 0)) return 256;
         return ramVars[LE];
     }
 
@@ -262,30 +284,38 @@ public class CurrentAPDU {
      * @see #getOutBlockSize()
      */
     public void setOutgoingLength(short len) throws APDUException {
-        // Short APDU max outgoing is 256; T0_OBS (258) is the block size, not the outgoing-length cap
-        final short max = extended ? Short.MAX_VALUE : 256;
+        int max = noChaining ? getOutBlockSize() - 2 : extendedApplet ? Short.MAX_VALUE : 256;
         if (state != APDU.STATE_OUTGOING) {
             APDUException.throwIt(APDUException.ILLEGAL_USE);
         }
         if (len > max || len < 0) {
             APDUException.throwIt(APDUException.BAD_LENGTH);
         }
+        if (len > 0 && ramVars[LC] != 0) {
+            interrupt(Interruption.T0_NO_GET_RESPONSE, APDU.STATE_ERROR_NO_T0_GETRESPONSE, APDUException.NO_T0_GETRESPONSE);
+        } else if (ramVars[LC] == 0 && ramVars[LE] != 0 && len > ramVars[LE]) {
+            interrupt(Interruption.T0_NO_REISSUE, APDU.STATE_ERROR_NO_T0_REISSUE, APDUException.NO_T0_REISSUE);
+        }
         state = APDU.STATE_OUTGOING_LENGTH_KNOWN;
         ramVars[LR] = len;
     }
 
     public short receiveBytes(short bOff) throws APDUException {
-        if (state == APDU.STATE_INITIAL || state > APDU.STATE_FULL_INCOMING) {
+        if (state <= APDU.STATE_INITIAL || state > APDU.STATE_FULL_INCOMING) {
             APDUException.throwIt(APDUException.ILLEGAL_USE);
         }
         if (state == APDU.STATE_FULL_INCOMING) {
             return 0;
         }
-        if (bOff < 0 || remaining_bytes >= 1 && (bOff + 1) > apdu_buffer.length) {
+        if (bOff < 0 || remaining_bytes >= 1 && (bOff + getInBlockSize()) > apdu_buffer.length) {
             APDUException.throwIt(APDUException.BUFFER_BOUNDS);
         }
         if (remaining_bytes != 0) {
+            interrupt(Interruption.T1_ABORT_RECEIVE, APDU.STATE_ERROR_T1_IFD_ABORT, APDUException.T1_IFD_ABORT);
             short chunklen = (short) (apdu_buffer.length - bOff);
+            if (getInBlockSize() == T1_BLOCK_SIZE && extended) {
+                chunklen = T1_BLOCK_SIZE;
+            }
             if (remaining_bytes < chunklen) {
                 chunklen = remaining_bytes;
             }
@@ -348,7 +378,7 @@ public class CurrentAPDU {
     }
 
     public void sendBytes(short bOff, short len) throws APDUException {
-        final short max = extended ? Short.MAX_VALUE : T0_OBS;
+        if (state < 0) APDUException.throwIt(APDUException.ILLEGAL_USE);
         if (bOff < 0 || len < 0 || bOff + len > apdu_buffer.length) {
             APDUException.throwIt(APDUException.BUFFER_BOUNDS);
         }
@@ -362,7 +392,16 @@ public class CurrentAPDU {
         if (len > Lr) {
             APDUException.throwIt(APDUException.ILLEGAL_USE);
         }
-        Simulator.current().sendAPDU(apdu_buffer, bOff, len);
+        for (int offset = 0; offset < len;) {
+            int room = T1_BLOCK_SIZE - sent % T1_BLOCK_SIZE;
+            if (room == T1_BLOCK_SIZE) {
+                interrupt(Interruption.T1_ABORT_SEND, APDU.STATE_ERROR_T1_IFD_ABORT, APDUException.T1_IFD_ABORT);
+            }
+            short count = (short) Math.min(room, len - offset);
+            Simulator.current().sendAPDU(apdu_buffer, (short) (bOff + offset), count);
+            sent += count;
+            offset += count;
+        }
 
         Lr -= len;
         if (Lr == 0) {
@@ -423,15 +462,23 @@ public class CurrentAPDU {
      * @see #setOutgoingNoChaining()
      */
     public void sendBytesLong(byte[] outData, short bOff, short len) throws APDUException, SecurityException {
+        Simulator.__checkArray(outData);
+        if (state < APDU.STATE_OUTGOING_LENGTH_KNOWN || state == APDU.STATE_FULL_OUTGOING || len > ramVars[LR]) {
+            APDUException.throwIt(APDUException.ILLEGAL_USE);
+        }
+        if (bOff < 0 || len < 0 || bOff + len > outData.length) {
+            APDUException.throwIt(APDUException.BUFFER_BOUNDS);
+        }
+        int cursor = bOff;
         int sendLength = apdu_buffer.length;
         while (len > 0) {
             if (len < sendLength) {
                 sendLength = len;
             }
-            System.arraycopy(outData, bOff, apdu_buffer, 0, sendLength);
+            System.arraycopy(outData, cursor, apdu_buffer, 0, sendLength);
             sendBytes((short) 0, (short) sendLength);
             len = (short) (len - sendLength);
-            bOff = (short) (bOff + sendLength);
+            cursor += sendLength;
         }
     }
 
@@ -542,7 +589,7 @@ public class CurrentAPDU {
      *                       <li><code>APDUException.IO_ERROR</code> on I/O error.</ul>
      */
     public void waitExtension() throws APDUException {
-        if (noChaining) {
+        if (state < 0 || noChaining) {
             APDUException.throwIt(APDUException.ILLEGAL_USE);
         }
     }
@@ -560,7 +607,7 @@ public class CurrentAPDU {
      */
     @SuppressWarnings("unused")
     public boolean isCommandChainingCLA() {
-        return (apdu_buffer[ISO7816.OFFSET_CLA] & 0x10) == 0x10;
+        return (incoming_buffer[ISO7816.OFFSET_CLA] & 0x10) == 0x10;
     }
 
     /**
@@ -652,6 +699,7 @@ public class CurrentAPDU {
     // Called by Simulator after process() invocation
     void disable() {
         available = false;
+        incoming_buffer = null;
         // JCRE 3.2 11.2: the APDU buffer is zeroed on return from process()
         Arrays.fill(apdu_buffer, (byte) 0);
     }
@@ -665,7 +713,8 @@ public class CurrentAPDU {
     /**
      * clear internal state of the APDU
      */
-    void reset(CommandAPDU command) {
+    void reset(CommandAPDU command, boolean extendedApplet) {
+        this.extendedApplet = extendedApplet;
         Arrays.fill(ramVars, (short) 0);
         incoming_buffer = command.getBytes();
 

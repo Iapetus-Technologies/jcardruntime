@@ -114,7 +114,7 @@ public final class SCP03SecureChannel extends EngineSecureChannel {
                 ISOException.throwIt((short) 0x6300);
             }
             state = (byte) (SecureChannel.AUTHENTICATED | buffer[ISO7816.OFFSET_P1]);
-            log.debug("Secure channel #{} state is now {}", Hex.toHexString(ssc), String.format("%02x", state));
+            log.debug("Secure channel state is now {}", String.format("%02x", state));
             return 0;
         } else {
             ISOException.throwIt(ISO7816.SW_INS_NOT_SUPPORTED);
@@ -131,7 +131,7 @@ public final class SCP03SecureChannel extends EngineSecureChannel {
                 new byte[]{buffer[offset + ISO7816.OFFSET_LC]}, payload);
         byte[] check = Arrays.copyOf(cmac, maclen);
         if (!Arrays.equals(check, mac)) {
-            log.warn("MAC mismatch: calculated {}, presented {}", Hex.toHexString(check), Hex.toHexString(mac));
+            log.warn("MAC mismatch");
             abort();
             ISOException.throwIt(ISO7816.SW_SECURITY_STATUS_NOT_SATISFIED);
         }
@@ -184,14 +184,14 @@ public final class SCP03SecureChannel extends EngineSecureChannel {
             if ((state & SecureChannel.C_MAC) == SecureChannel.C_MAC) {
                 process_mac(bytes, offset, length);
             }
-            log.trace("Cryptogram len={} {}", cryptogram.length, Hex.toHexString(cryptogram));
+            log.trace("Cryptogram length={}", cryptogram.length);
             if ((state & SecureChannel.C_DECRYPTION) == SecureChannel.C_DECRYPTION) {
                 // GPC v2.3.1 Amd D 6.2.6: increment the counter even with no data field, to stay
                 // in sync with GPPro's wrapper.
                 GPCrypto.buffer_increment(enc_counter);
                 if (cryptogram.length > 0) {
                     byte[] payload = decryptCommand(cryptogram);
-                    log.trace("Unwrapped: {}", Hex.toHexString(payload));
+                    log.trace("Unwrapped length={}", payload.length);
                     Util.arrayCopyNonAtomic(payload, (short) 0, bytes, (short) (offset + ISO7816.OFFSET_CDATA), (short) payload.length);
                     bytes[offset + ISO7816.OFFSET_LC] = (byte) payload.length; // TODO: extlen
                     return (short) (ISO7816.OFFSET_CDATA + payload.length);
@@ -226,7 +226,7 @@ public final class SCP03SecureChannel extends EngineSecureChannel {
             // once it exceeds 255 bytes (GPC v2.3.1 11.1.5.1), matching what was MAC'd off-card.
             byte[] cmac = cmac(cla, ins, p1, p2, GPUtils.encodeLcLength(wrapped.length, 256), data);
             if (!Arrays.equals(Arrays.copyOf(cmac, maclen), mac)) {
-                log.warn("MAC mismatch on reassembled chained command");
+                log.warn("MAC mismatch");
                 abort();
                 ISOException.throwIt(ISO7816.SW_SECURITY_STATUS_NOT_SATISFIED);
             }

@@ -30,6 +30,10 @@ final class AppletRoots {
 
     Set<Object> remaining(EngineRegistryEntry removed) {
         instances.remove(removed);
+        return reachable();
+    }
+
+    Set<Object> reachable() {
         Set<Object> seen = Collections.newSetFromMap(new IdentityHashMap<>());
         var pending = new ArrayDeque<>(instances.values());
         for (var type : statics) {

@@ -27,6 +27,15 @@ public final class SimulatorSession implements BIBO {
     private static final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor(namedThreadFactory);
     private final long idleMillis;
     private boolean closed = false;
+    private Runnable closeListener;
+
+    /** Observe closure once, including when the idle watchdog resets this session. */
+    public synchronized void onClose(Runnable listener) {
+        Objects.requireNonNull(listener);
+        if (closeListener != null) throw new IllegalStateException("Close listener already registered");
+        closeListener = listener;
+        if (closed) listener.run();
+    }
     private ScheduledFuture<?> timeoutTask;
     private long generation;
 
@@ -89,20 +98,38 @@ public final class SimulatorSession implements BIBO {
             }
         } finally {
             simulator.lock.release();
+            if (closeListener != null) closeListener.run();
         }
     }
 
+    public enum Interruption {
+        T0_NO_GET_RESPONSE, T0_NO_REISSUE, T1_ABORT_RECEIVE, T1_ABORT_SEND
+    }
+
     @Override
-    public synchronized byte[] transceive(byte[] commandAPDU) {
+    public byte[] transceive(byte[] commandAPDU) {
+        return transceive(commandAPDU, null, 0);
+    }
+
+    /** Interrupt just this command. For T=1, skip the specified number of data blocks first. */
+    public synchronized byte[] transceive(byte[] commandAPDU, Interruption fault, int skip) {
+        boolean t1 = (protocol_byte & APDU.PROTOCOL_T1) != 0;
+        if (skip < 0 || (!t1 && skip != 0) || (fault != null &&
+                t1 != (fault == Interruption.T1_ABORT_RECEIVE || fault == Interruption.T1_ABORT_SEND))) {
+            throw new IllegalArgumentException("Incompatible protocol or block number");
+        }
         Objects.requireNonNull(commandAPDU, "commandAPDU");
         if (closed) {
             throw new IllegalStateException("Session already closed");
         }
         // Execution time (including stops in the debugger) is not idle time.
         cancelTimeout();
+        var transfer = simulator.getCurrentAPDU();
+        transfer.arm(fault, skip);
         try {
             return simulator.transceive(protocol, protocol_byte, commandAPDU);
         } finally {
+            transfer.arm(null, 0);
             if (!closed && idleMillis > 0) {
                 scheduleTimeout();
             }

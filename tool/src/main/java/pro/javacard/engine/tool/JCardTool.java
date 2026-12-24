@@ -55,6 +55,9 @@ public class JCardTool {
             .withRequiredArg();
     static OptionSpec<String> OPT_SCP = parser.accepts("scp", "Development channel: scp03-s16, scp03-s8, scp02")
             .withRequiredArg().defaultsTo("scp03-s16");
+    static OptionSpec<Void> OPT_CAPABILITIES = parser.accepts("capabilities", "Print the runtime capabilities record and exit");
+    static OptionSpec<String> OPT_HASH = parser.accepts("expect-class-sha256", "Expected applet class digest").withRequiredArg();
+    static OptionSpec<String> OPT_SOURCE = parser.accepts("source-file", "Check source name and timestamp").withRequiredArg();
     static OptionSpec<Void> OPT_EVENTS = parser.accepts("events", "Report card state and diagnostics after each APDU");
     static OptionSpec<Void> OPT_CHECK = parser.accepts("check", "Install locally and exit without opening a reader");
     static OptionSpec<Void> OPT_MARKER = parser.accepts("simulator-marker", "Enable the legacy jcardruntime applet field");
@@ -121,6 +124,12 @@ public class JCardTool {
             if (idle.isNegative()) {
                 throw new IllegalArgumentException("--idle-ms must be nonnegative");
             }
+            if (options.has(OPT_CAPABILITIES)) {
+                System.out.println("jcard.capabilities.v1 " + SessionEvents.runtime(version)
+                        + " targets=3.0.4,3.0.5,3.1,3.2 gp=current,api-1.6,api-1.8 scp=scp03-s16,scp03-s8,scp02"
+                        + " default=3.0.5 partial=true preview=false records=jcard.session.v1,jcard.event.v1");
+                return;
+            }
             if (options.has(OPT_VERSION)) {
                 System.out.println("JCardRuntime v" + version + " Java Card target " + target + " GlobalPlatform " + profile + " card=" + card.id() + " scp=" + channel);
                 System.out.println("Supported targets: 3.0.4, 3.0.5 (default), 3.1, 3.2. Partial implementation, no preview.");
@@ -182,7 +191,7 @@ public class JCardTool {
                 // Load non-options as applets & classes
                 for (File f : options.valuesOf(toLoad)) {
                     Path p = f.toPath();
-                    System.err.println("Applet source: " + p.toRealPath());
+                    if (!options.has(OPT_EVENTS)) System.err.println("Applet source: " + p.toRealPath());
                     Path filename = p.getFileName();
                     if (filename == null) {
                         throw new FileNotFoundException("Not a file: " + p);
@@ -235,8 +244,16 @@ public class JCardTool {
                     System.exit(1);
                 }
 
+                var events = new SessionEvents(options.has(OPT_EVENTS));
+                if (options.has(OPT_EVENTS)) {
+                    events.emit("start", SessionEvents.runtime(version) + " target=" + target + " gp=" + profile
+                            + " card=" + card.id() + " scp=" + channel);
+                    Runtime.getRuntime().addShutdownHook(new Thread(events::stop));
+                }
                 for (InstallSpec s : spec) {
+                    events.inspect(s, options.valueOf(OPT_HASH), options.valueOf(OPT_SOURCE));
                     sim.installApplet(s.getAID(), s.getAppletClass(), s.getParamters());
+                    events.emit("installed", "aid=" + s.getAID());
                     System.err.printf("Installed class=%s aid=%s target=%s%n", s.getAppletClass().getName(), s.getAID(), target);
                 }
                 if (options.has(OPT_CHECK)) {
@@ -245,10 +262,10 @@ public class JCardTool {
                 }
 
                 if (options.has(OPT_VSMARTCARD) || options.has(OPT_VSMARTCARD_PORT) || options.has(OPT_VSMARTCARD_HOST) || options.has(OPT_VSMARTCARD_PROTOCOL) || options.has(OPT_VSMARTCARD_ATR)) {
-                    AbstractTCPAdapter adapter = new VSmartCardClient(withATR(protocol -> {
+                    AbstractTCPAdapter adapter = new ReaderClient(withATR(protocol -> {
                         var session = sim.connectFor(idle, protocol, true);
                         System.err.println("vsmartcard session opened, protocol=" + protocol);
-                        return session;
+                        return events.reader(session, "vsmartcard", protocol);
                     }, options, OPT_VSMARTCARD_ATR, card.atr()));
                     adapter = adapter.withProtocol(options.valueOf(OPT_VSMARTCARD_PROTOCOL));
                     adapter = adapter.withHost(options.valueOf(OPT_VSMARTCARD_HOST));
@@ -257,7 +274,7 @@ public class JCardTool {
                 }
 
                 if (options.has(OPT_JCSDK) || options.has(OPT_JCSDK_PORT) || options.has(OPT_JCSDK_HOST) || options.has(OPT_JCSDK_PROTOCOL) || options.has(OPT_JCSDK_ATR)) {
-                    AbstractTCPAdapter adapter = new JCSDKServer(withATR(sim::connect, options, OPT_JCSDK_ATR, card.atr()));
+                    AbstractTCPAdapter adapter = new JCSDKServer(withATR(protocol -> events.reader(sim.connect(protocol, true), "jcsdk", protocol), options, OPT_JCSDK_ATR, card.atr()));
                     adapter = adapter.withProtocol(options.valueOf(OPT_JCSDK_PROTOCOL));
                     adapter = adapter.withHost(options.valueOf(OPT_JCSDK_HOST));
                     adapter = adapter.withPort(options.valueOf(OPT_JCSDK_PORT));

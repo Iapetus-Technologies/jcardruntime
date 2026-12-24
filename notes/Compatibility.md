@@ -34,9 +34,48 @@ The [lifecycle tests](../simulator/src/test/java/com/licel/jcardsim/base/Install
 - [CallbackTransactionTest](../simulator/src/test/java/com/licel/jcardsim/base/CallbackTransactionTest.java) covers transaction depth at callback boundaries. Normal return from `process()` with a pending transaction discards the response and yields `6F00`. Explicit ISO status words survive cleanup.
 - Use trusted applet classes. The simulator provides development diagnostics for selected firewall rules.
 
+## Interrupted transfers
+
+Use [TransferRecoveryTest](../simulator/src/test/java/com/licel/jcardsim/base/TransferRecoveryTest.java)
+or the [standalone example](../scripts/InterruptionProbe.java). Cast the
+session returned by `card.connect("T=1", true)` to `SimulatorSession` and call
+`session.transceive(command.getBytes(), SimulatorSession.Interruption.T1_ABORT_SEND, 1)`.
+The last argument skips one complete data block before interrupting the next.
+Zero targets the first block. A fault applies to one command and expires if
+the command never reaches the selected transfer point.
+
+| Interruption | Trigger | Applet exception reason |
+|---|---|---|
+| `T0_NO_GET_RESPONSE` | Declare a nonempty response to a command carrying input data | `NO_T0_GETRESPONSE` |
+| `T0_NO_REISSUE` | Declare a response longer than the nonzero Le of a command without input data | `NO_T0_REISSUE` |
+| `T1_ABORT_RECEIVE` | Receive the targeted incoming data segment | `T1_IFD_ABORT` |
+| `T1_ABORT_SEND` | Send the targeted outgoing block | `T1_IFD_ABORT` |
+
+Use zero for T=0. The applet sees the corresponding APDU error state.
+Further transfer attempts fail. The host gets a `BIBOException` with an
+`APDUException` cause even if the applet caught the original exception.
+No response or status is delivered. Pending transactions abort and the
+session can immediately accept a new command.
+
+The applet handles ISO command chaining via the original CLA bit. Repeated
+receives move data into the APDU buffer. Extended T=1 reads and modeled T=1
+output use 254-byte blocks. Short reads may aggregate the full input.
+`setOutgoingNoChaining` limits output to 252 bytes on T=1 and 256 on T=0.
+The ordinary host interface exchanges whole commands. It does not implement
+a wire protocol, timing, automatic ISO command reassembly, or every T=0 Le
+conversion. The applet can check Le and return `6Cxx` itself.
+
 ## Context isolation and memory budgets
 
 [ContextMemoryTest](../simulator/src/test/java/com/licel/jcardsim/base/ContextMemoryTest.java) exercises two applets in separate simulated packages. A shareable call switches to the server context. An instrumented caller can receive an array reference but attempting to read, write, query the length or copy a tracked private array from another context raises `SecurityException`. Global arrays remain accessible. Deselect-scoped data also requires its owner context to be selected. A cached shareable proxy rejects calls after the server is removed.
+
+Instrumented field and reference-array stores reject APDU objects and global
+array references, including the APDU buffer. Local variables may hold them.
+Shareable calls across packages reject direct private isolated objects and
+selected provider objects (keys, key pairs, ciphers, signatures, digests and
+random generators) in arguments and results. Nested object graphs and every
+provider method are outside this check. SensitiveResult remains unavailable
+inside a shareable callback and after reset. No result lifetime is emulated.
 
 Set optional byte budgets in a [card profile](#card-settings). For example, add these lines to a copy of [development.properties](../profiles/development.properties).
 
@@ -48,7 +87,7 @@ deselectBytes=512
 
 - Budgets apply to modeled array storage after the engine boots. Each pool is independent. Omitted values keep the existing integer maximum. A byte or boolean counts as one byte, a short or reference two and an int four. Event totals include boot allocations. `JCSystem.getAvailableMemory` reports the remaining modeled budget within the API's return range.
 - An oversized persistent allocation raises `OutOfMemoryError`. A transient request over budget raises `SystemException.NO_TRANSIENT_SPACE`. Reset and deselection clear contents while keeping allocated space reserved.
-- Failed installation and deletion release the instance's tracked arrays except those found through loaded package statics or surviving isolated applet fields. The scan follows ordinary isolated objects and reference arrays. Retained package allocations stay charged. Cleanup runs at lifecycle boundaries.
+- Failed installation and deletion release the instance's tracked arrays except those found through loaded package statics or surviving isolated applet fields. The scan follows ordinary isolated objects and reference arrays. Retained package allocations stay charged while reachable. Later removals revisit them. `JCSystem.requestObjectDeletion()` schedules a scan after command cleanup. Unreachable tracked applet arrays are cleared and their budget is returned. The scan cannot see references hidden in arbitrary host objects. Use isolated applets for this feature.
 - Checks cover instrumented single-dimensional primitive and reference arrays supported by the simulator and selected framework methods. Exposed applets, uninstrumented dependencies, object headers, native code, reflection and provider-managed storage can bypass the model. SensitiveResult assertions continue to report unavailable before and after reset. Use a reference card to validate hardware-specific resource and firewall behavior.
 
 ## Persistent transactions
@@ -58,7 +97,24 @@ The [transaction tests](../simulator/src/test/java/com/licel/jcardsim/base/Persi
 - During an explicit transaction, the simulator records the original value on the first write to each supported location. Commit keeps the new values. Abort and reset restore originals. Command observers see transaction depth after cleanup. Read the data back in a second command to verify the outcome.
 - Instrumented applet classes cover mutable instance and static fields, and byte, boolean, short, int and reference array stores. Atomic `Util.arrayCopy`, `arrayFill` and `setShort` reserve their entire destination range before writing. Transient arrays, `arrayCopyNonAtomic` and `arrayFillNonAtomic` bypass the log. When atomic and non-atomic writes overlap, abort restores any location already logged. Use separate ranges for portable tests.
 - The modeled commit buffer holds 32,767 bytes per engine. Each distinct byte or boolean costs one byte, a short or reference two and an int four. Repeated writes reuse the entry. `getUnusedCommitCapacity()` reports the balance. An operation that would overflow raises `TransactionException.BUFFER_FULL` before any partial atomic copy or fill. Actual card overhead varies.
-- Direct stores in exposed applets, external uninstrumented classes, reflection, native bulk operations and provider internals bypass bytecode instrumentation. Object creation and deletion, power loss mid-instruction and card-specific commit metadata remain outside this model. Check these cases with a reference implementation.
+- Direct stores in exposed applets, external uninstrumented classes, reflection, native bulk operations and provider internals bypass bytecode instrumentation. Persistent applet arrays allocated inside a transaction are charged to memory but their initial contents need no undo entries. Abort clears them, releases their modeled storage and restores logged references. JVM locals can still hold aliases. Ordinary object headers, transient allocation rollback, provider internals, power loss mid-instruction and card-specific commit metadata remain outside this model.
+
+### Transaction comparison
+
+Install [TransactionVector](../simulator/src/test/java/com/licel/jcardsim/base/TransactionVector.java)
+on a fresh simulator, select it and send `8001000008`. The eight response
+bytes report the new array's first byte (zero for a null reference), four
+destination bytes, the two-byte commit capacity used and final depth.
+The vector performs overlapping atomic copy and non-atomic fill before abort.
+
+| Local run on 24 December 2026 | Data and status | Observation |
+|---|---|---|
+| JCardRuntime | `00000000090005009000` | Restored the field and three logged bytes. The fourth byte retained the non-atomic fill. The logged reference and three bytes cost five bytes. |
+| jCardSim 3.0.5 | `07111109090000009000` | The reference and writes survived. Reported capacity usage was zero. |
+
+The comparison binary had SHA-256 `93a3ab54117bd4a800780fdef7bc31dc333dff4f48af1a9e45019e0456d646db`.
+These results distinguish two development simulators. Physical-card behavior,
+especially for overlapping non-atomic writes, remains unverified.
 
 ## GlobalPlatform profiles
 

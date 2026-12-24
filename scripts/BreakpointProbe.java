@@ -21,6 +21,7 @@ public class BreakpointProbe {
             prepared.addClassFilter("fixture.SessionProbe");
             prepared.enable();
             // The CLI starts suspended. Resume the initial VMStart event in the loop.
+            boolean installed = false;
             while (true) {
                 var events = vm.eventQueue().remove(15000);
                 if (events == null) {
@@ -30,18 +31,25 @@ public class BreakpointProbe {
                     for (var event : events) {
                         if (event instanceof ClassPrepareEvent loaded) {
                             // The loader sees both the original class and the instrumented copy.
-                            for (var location : loaded.referenceType().locationsOfLine(Integer.parseInt(args[1]))) {
-                                var breakpoint = requests.createBreakpointRequest(location);
-                                breakpoint.setSuspendPolicy(EventRequest.SUSPEND_EVENT_THREAD);
-                                breakpoint.enable();
+                            for (var line : new String[]{args[1], args[2]}) {
+                                for (var location : loaded.referenceType().locationsOfLine(Integer.parseInt(line))) {
+                                    var breakpoint = requests.createBreakpointRequest(location);
+                                    breakpoint.setSuspendPolicy(EventRequest.SUSPEND_EVENT_THREAD);
+                                    breakpoint.enable();
+                                }
                             }
                         } else if (event instanceof BreakpointEvent hit) {
-                            if (!hit.location().method().name().equals("process")) {
+                            if (!hit.location().method().name().equals(installed ? "process" : "install")) {
                                 throw new AssertionError("Unexpected stop at " + hit.location());
+                            }
+                            if (!installed) {
+                                installed = true;
+                                System.out.println("Paused at " + hit.location());
+                                continue;
                             }
                             requests.deleteAllBreakpoints();
                             System.out.println("Paused at " + hit.location());
-                            Thread.sleep(Long.parseLong(args[2]));
+                            Thread.sleep(Long.parseLong(args[3]));
                             return;
                         }
                     }

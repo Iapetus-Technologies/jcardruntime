@@ -29,6 +29,7 @@ final class TransactionInterceptor extends ClassVisitor {
             @Override
             public void visitFieldInsn(int opcode, String owner, String field, String desc) {
                 if (initialized && (opcode == PUTFIELD || opcode == PUTSTATIC) && Type.getType(desc).getSize() == 1) {
+                    if (desc.startsWith("L") || desc.startsWith("[")) checkReference();
                     if (opcode == PUTFIELD) {
                         // receiver, value -> receiver, value, receiver
                         mv.visitInsn(DUP2);
@@ -44,8 +45,14 @@ final class TransactionInterceptor extends ClassVisitor {
                 super.visitFieldInsn(opcode, owner, field, desc);
             }
 
+            private void checkReference() {
+                mv.visitInsn(DUP);
+                mv.visitMethodInsn(INVOKESTATIC, BytecodeUtils.SIMULATOR, "__checkReference", "(Ljava/lang/Object;)V", false);
+            }
+
             @Override
             public void visitInsn(int opcode) {
+                if (opcode == AASTORE) checkReference();
                 if (opcode == BALOAD || opcode == SALOAD || opcode == IALOAD || opcode == AALOAD || opcode == ARRAYLENGTH) {
                     if (opcode == ARRAYLENGTH) {
                         mv.visitInsn(DUP);

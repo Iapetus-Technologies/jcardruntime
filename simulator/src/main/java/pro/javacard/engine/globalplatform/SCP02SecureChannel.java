@@ -1,4 +1,5 @@
 // SPDX-FileCopyrightText: 2025 Martin Paljak <martin@martinpaljak.net>
+// Modified by JCardRuntime contributors in 2026.
 // SPDX-License-Identifier: Apache-2.0
 package pro.javacard.engine.globalplatform;
 
@@ -6,7 +7,6 @@ import javacard.framework.APDU;
 import javacard.framework.ISO7816;
 import javacard.framework.ISOException;
 import javacard.framework.Util;
-import org.bouncycastle.util.encoders.Hex;
 import org.globalplatform.SecureChannel;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -104,7 +104,7 @@ public final class SCP02SecureChannel extends EngineSecureChannel {
             state = (byte) (SecureChannel.AUTHENTICATED | buffer[ISO7816.OFFSET_P1]);
             GPCrypto.buffer_increment(ssc);
             open = true;
-            log.debug("Secure channel #{} state is now {}", Hex.toHexString(ssc), String.format("%02x", state));
+            log.debug("Secure channel state is now {}", String.format("%02x", state));
             return 0;
         } else {
             ISOException.throwIt(ISO7816.SW_INS_NOT_SUPPORTED);
@@ -146,7 +146,7 @@ public final class SCP02SecureChannel extends EngineSecureChannel {
         byte[] check = GPCrypto.mac_des_3des(macKey, macInput, icv);
         System.arraycopy(check, 0, icv, 0, icv.length);
         if (!Arrays.equals(check, presented)) {
-            log.warn("MAC mismatch: calculated {}, presented {}", Hex.toHexString(check), Hex.toHexString(presented));
+            log.warn("MAC mismatch");
             abort();
             ISOException.throwIt(ISO7816.SW_SECURITY_STATUS_NOT_SATISFIED);
         }
@@ -188,11 +188,11 @@ public final class SCP02SecureChannel extends EngineSecureChannel {
             if ((state & SecureChannel.C_MAC) == SecureChannel.C_MAC) {
                 process_mac(bytes, offset, length);
             }
-            log.trace("Cryptogram len={} {}", cryptogram.length, Hex.toHexString(cryptogram));
+            log.trace("Cryptogram length={}", cryptogram.length);
             if ((state & SecureChannel.C_DECRYPTION) == SecureChannel.C_DECRYPTION && cryptogram.length > 0) {
                 byte[] payload = des3_cbc_decrypt(cryptogram, encKey, new byte[8]);
                 payload = GPCrypto.unpad80(payload);
-                log.trace("Unwrapped: {}", Hex.toHexString(payload));
+                log.trace("Unwrapped length={}", payload.length);
                 Util.arrayCopyNonAtomic(payload, (short) 0, bytes, (short) (offset + ISO7816.OFFSET_CDATA), (short) payload.length);
                 bytes[offset + ISO7816.OFFSET_LC] = (byte) payload.length; // TODO: extlen
                 return (short) (ISO7816.OFFSET_CDATA + payload.length);
@@ -258,7 +258,7 @@ public final class SCP02SecureChannel extends EngineSecureChannel {
         }
         try {
             byte[] result = des3_ecb_decrypt(Arrays.copyOfRange(buffer, offset, offset + length), dekKey);
-            log.debug("Decrypted: {}", Hex.toHexString(result));
+            log.debug("Decrypted length={}", result.length);
             Util.arrayCopyNonAtomic(result, (short) 0, buffer, offset, (short) result.length);
             return (short) result.length;
         } catch (GeneralSecurityException e) {
