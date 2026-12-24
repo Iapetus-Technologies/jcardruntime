@@ -196,8 +196,15 @@ Memory figures are modeled allocation counts. The event omits command and respon
 |---|---|---|---|
 | 3.0.4 | api_classic-3.0.4.jar | 0x0300 | Rejects SensitiveArrays and SHA3-256 factory requests |
 | 3.0.5 | api_classic-3.0.5.jar | 0x0300 | Default. Allows SHA3-256, rejects KeyBuilder.getMemoryType |
-| 3.1 or 3.1.0 | api_classic-3.1.0.jar | 0x0301 | Allows KeyBuilder.getMemoryType and selected byte-array views |
-| 3.2 or 3.2.0 | api_classic-3.2.0.jar | 0x0302 | Adds the byte-array memory query, basic-channel encoding and intermediate digest support query |
+| 3.1 or 3.1.0 | api_classic-3.1.0.jar | 0x0301 | Adds primitive array views, ByteBuffer, resources, counters, XEC, EdDSA and HKDF |
+| 3.2 or 3.2.0 | api_classic-3.2.0.jar | 0x0302 | Adds channel encoding, byte-array memory reporting, intermediate SHA-256, TLS label expansion and configurable RSA |
+
+Both newer profiles have [partial coverage](notes/Compatibility.md#stable-release-blockers).
+For a stable 3.2 applet with four logical channels, add
+`--jc-version 3.2 --expect-preview none --logical-channels 4` to the CLI.
+In Java, call `withJavaCardVersion(JavaCardVersion.JC_3_2).withLogicalChannels(4)`
+on the builder. The default is one basic channel. Use MANAGE CHANNEL to open
+supplementary channels before selecting applets on them.
 
 Use `card.javaCardVersion()` for the exact target. The reference JARs are
 unpacked into `simulator/target/sdk/lib` from SDK 26.0 during the build.

@@ -244,6 +244,20 @@ public final class TransientMemory {
         return allocation == null ? JCSystem.NOT_A_TRANSIENT_OBJECT : allocation.event();
     }
 
+    public int[] transientInts(short length, byte event) {
+        var card = Simulator.current();
+        if (event != JCSystem.CLEAR_ON_RESET && event != JCSystem.CLEAR_ON_DESELECT) {
+            javacard.framework.SystemException.throwIt(javacard.framework.SystemException.ILLEGAL_VALUE);
+        }
+        if (event == JCSystem.CLEAR_ON_DESELECT && !card.isSelectedContext(card.activeContext())) {
+            javacard.framework.SystemException.throwIt(javacard.framework.SystemException.ILLEGAL_TRANSIENT);
+        }
+        checkSpace(length, 4, event);
+        int[] data = new int[length];
+        storeArray(data, event, card.activeContext(), 4 * length);
+        return data;
+    }
+
     void storeArray(Object array, byte event, Context owner, int bytes) {
         var instance = current.peek();
         var token = instance == null ? null : tokens.computeIfAbsent(instance, ignored -> new Object());

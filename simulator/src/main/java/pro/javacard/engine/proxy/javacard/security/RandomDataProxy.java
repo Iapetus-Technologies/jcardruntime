@@ -48,6 +48,11 @@ public class RandomDataProxy {
         return instance;
     }
 
+    public static final RandomData getInstance(byte algorithm, boolean externalAccess) throws CryptoException {
+        // RandomDataImpl stores no CLEAR_ON_DESELECT state.
+        return getInstance(algorithm);
+    }
+
     public static final class OneShot extends RandomData {
         private static final Logger log = LoggerFactory.getLogger(OneShot.class);
         private RandomData rnd;

@@ -6,21 +6,21 @@ JCardRuntime runs JVM class files for Java Card applet development and IDE debug
 
 The [JCardEngine baseline](CHANGELOG.md#jcardengine-baseline--29-november-2026) already provided a Java Card 3.0.5 simulator, CLI, trace plugin, virtual readers and GlobalPlatform management with SCP02 and SCP03.
 
-As of 24 December 2026, the completed changes below are available in the development build. The [change log](CHANGELOG.md) gives the dated history and test results. Sections 1 through 3 record completed milestones. Section 4 is next.
+As of 24 December 2026, the completed changes below are available in the development build. The [change log](CHANGELOG.md) gives the dated history and test results. Sections 1 through 4 record completed milestones. Section 5 is next.
 
 | Area | Completed since the fork | Remaining work |
 |---|---|---|
 | Java Card APIs | Added [per-card target selection](README.md#choose-a-java-card-target) for 3.0.4, 3.0.5, 3.1 and 3.2, installation checks and selected newer methods. The default remains 3.0.5. | Expand partial 3.1 and 3.2 support and verify declarations and behavior on all four targets. |
-| APDUs | Corrected send bounds and extended length handling. Verified a 5 KiB echo, controlled T=0 and T=1 interruptions and recovery on the next command. | Compare reader-specific transport behavior against reference devices. |
-| Applet lifecycle | Fixed cleanup after failed registration and refused selection. Tested [retry, removal and transient state](notes/Compatibility.md#installation-and-ownership). | Verify selection and deselection across multiple logical channels. |
-| Transactions | Added [rollback and commit capacity tracking](notes/Compatibility.md#persistent-transactions) for instrumented fields, array writes and supported atomic operations. | Compare the [transaction vector](notes/Compatibility.md#transaction-comparison) with physical cards. |
+| APDUs | Added configurable logical channels and MANAGE CHANNEL. Corrected send bounds and extended length handling. Verified a 5 KiB echo, controlled T=0 and T=1 interruptions and recovery on the next command. | Compare reader-specific transport behavior against reference devices. |
+| Applet lifecycle | Fixed cleanup after failed registration and refused selection. Added per-channel selection and final deselection cleanup. Tested [retry, removal and transient state](notes/Compatibility.md#installation-and-ownership). | Verify default applet selection and multiple interfaces. |
+| Transactions | Added [rollback and commit capacity tracking](notes/Compatibility.md#persistent-transactions) for instrumented fields, array writes and supported atomic operations. Compared view and counter rollback with Oracle. | Compare the [transaction vector](notes/Compatibility.md#transaction-comparison) with physical cards. |
 | Context and memory | Added [array ownership checks and configurable memory budgets](notes/Compatibility.md#context-isolation-and-memory-budgets). Checked shareable boundaries, temporary references and reclamation after package data is released. | Expand coverage of provider-managed storage and uninstrumented helpers. |
 | GlobalPlatform | Added [applet API profiles](notes/Compatibility.md#globalplatform-profiles), card settings, CLI secure channel selection and optional 2.3.1 discovery. | Verify management behavior separately from discovery and implement missing API methods. |
 | Development tools | Added installation checks, command events and configurable idle timeouts. Added [versioned session records](notes/Tool-Integration.md) and verified install and command breakpoints, resume and reconnect. | Maintain the twelve reader combinations and expand applet behavior coverage. |
 | PQC preview | Added explicit preview selection and [verified ML-KEM-768 and ML-DSA-65](notes/Independent-Verification.md#pqc-pilot) with JDK 25 on both simulators. | Expand parameter sets, operations and lifecycle coverage in section 5. |
 | Builds and distribution | Added [isolated verification](README.md#verify-the-packaged-simulator), the 12-combination CLI execution test, license and secret scans, and [automated releases](README.md#releases). | Repeat the tests on release candidates and resolve [binary redistribution rights](THIRD-PARTY-NOTICES.md#vendor-api-inputs-requiring-distribution-review). |
 
-**Order of work** — Start section 4 with 3.1 framework behavior and byte-view coverage. Stable releases can proceed independently of the preview. Apply section 6 to each publication, including the first source push.
+**Order of work** — Continue with section 5 and track stable compatibility blockers in section 4. Stable releases can proceed independently of the preview. Apply section 6 to each publication, including the first source push.
 
 ## 1. Improve the development simulator
 
@@ -86,18 +86,16 @@ The [generated differences](notes/API-Inventory.md) cover both SDKs, including h
 
 ## 4. Expand stable Java Card 3.1 and 3.2 coverage
 
-Establish the 3.1 baseline before claiming 3.2 coverage for inherited features. For each workstream, test the first supported target and rejection on the preceding target. Use the inventory to identify additional changes.
+**Completed 24 December 2026 for partial stable profiles.** The milestone requires a passing behavior test or an explicit release blocker for each mandatory change. The [declaration report](notes/API-Inventory.md#stable-release-checks) records changes from the preceding SDK target. The [behavior tables](notes/Compatibility.md#stable-release-blockers) distinguish tested variants, unsupported features and outstanding verification. Full stable compatibility remains blocked.
 
-| Workstream | Scope and evidence |
-|---|---|
-| Framework and runtime | Cover logical channel configuration and encoding, MANAGE CHANNEL, per-channel selection, `MultiSelectable` callbacks, last-channel deselection, available-memory reporting, sharing, transient lifetime, transactions, reset and deselection. Exercise two applets in different contexts and direct and bulk array access. Verify read-only, write-only and read/write views. |
-| Buffers and optional interfaces | Exercise ByteBuffer position, limit, byte order, aliasing, read-only behavior and bounds exceptions. Inventory event registration, dispatch and serial communication APIs. Report capabilities and unsupported hardware-dependent behavior. |
-| Resources | Map packaged applet resources to immutable, package-scoped data with the specified access API. Verify ownership, offsets, lengths and missing resources. Measure memory usage. |
-| Security services | Prioritize optional packages by applet demand. Test certificate parser callbacks and field ranges, counter widths up to eight bytes, overflow and rollback rules, and time arithmetic with an injectable uptime source. Document what persists across reset versus process restart. |
-| Cryptography | Cover named parameters, XEC and EdDSA variants, seeded generation, generic secret keys, derivation and OneShot variants including HKDF-Expand-Label where applicable, intermediate digests, configurable OAEP/PSS and external-access random generation. Inventory SM algorithms, FRP256v1, AES modes, ISO9796 trailers and biometric changes against the specs. Publish support by variant. |
-| Tooling | Keep library and CLI target selection aligned with test fixtures. Verify trace metadata against the selected applet build. The Maven plugin records comments. Document the launch contract for IDEs and test runners. Check the requested preview against the actual runtime and report mismatches before installation. Verify converter and verifier compatibility separately from JVM execution. |
-
-**Milestone** — Every mandatory change has a passing behavior test or a visible release blocker. Optional features are identified as supported, unsupported or unverified. A partial release lists exact gaps.
+| Workstream | Delivered and tested | Follow-up |
+|---|---|---|
+| Framework and runtime | Configurable logical channels, per-channel selection, multiselect callbacks and last-channel cleanup. Extended array views to boolean, short and int. Compared byte-view rollback against Oracle on both targets. | Check default applets, interface switching, remaining view consumers and lifetime rules. |
+| Buffers and optional interfaces | Tested ByteBuffer bounds, byte order, read-only slices, aliasing and rollback. Recorded unavailable event and serial services. | Verify direct storage accounting and classify hardware-dependent exclusions. |
+| Resources | Added class-relative binary resources, read-only slices and payload measurement. Checked ownership, ranges and missing files. | Extend memory accounting beyond cached payloads. |
+| Security services | Tested certificate field callbacks, counter widths and overflow, injected uptime, duration arithmetic and reset lifetime. | Complete certificate key and verification callbacks and validate malformed inputs. |
+| Cryptography | Added XEC, EdDSA, seeded generation, generic secrets, HKDF, TLS label expansion, intermediate digests, configurable RSA and external-access random factory coverage. | Verify remaining parameters, key lifetimes and cross-context use. Track optional exclusions by variant. |
+| Tooling | Added channel configuration and preview checks to the [launch contract](notes/Tool-Integration.md). Ran [independent 3.1 and 3.2 fixtures](notes/Independent-Verification.md#reference-run) through JVM execution and separate CAP conversion, verification and Oracle execution. | Maintain separate build and runtime evidence as coverage grows. |
 
 ## 5. Expand the 26.1 preview
 

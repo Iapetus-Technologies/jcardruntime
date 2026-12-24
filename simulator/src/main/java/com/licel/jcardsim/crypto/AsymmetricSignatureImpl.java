@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Martin Paljak <martin@martinpaljak.net>
 // SPDX-FileCopyrightText: 2011 Licel LLC.
+// Modified by JCardRuntime contributors in 2026.
 // SPDX-License-Identifier: Apache-2.0
 package com.licel.jcardsim.crypto;
 
@@ -147,6 +148,7 @@ public final class AsymmetricSignatureImpl extends Signature implements Signatur
     }
 
     private SigAlg spec;
+    private boolean configurable;
     Signer engine;
     Key key;
     byte algorithm;
@@ -179,12 +181,42 @@ public final class AsymmetricSignatureImpl extends Signature implements Signatur
     }
 
     public static Signature getInstance(byte messageDigestAlgorithm, byte cipherAlgorithm, byte paddingAlgorithm) {
+        if (paddingAlgorithm == RsaParameters.PSS && Simulator.currentVersion().versionWord() >= 0x0302
+                && cipherAlgorithm == SIG_CIPHER_RSA) {
+            var standard = SigAlg.from(messageDigestAlgorithm, cipherAlgorithm, Cipher.PAD_PKCS1_PSS);
+            if (standard == null) {
+                return null;
+            }
+            var signature = new AsymmetricSignatureImpl(standard);
+            signature.configurable = true;
+            signature.algorithm = 0;
+            return signature;
+        }
         SigAlg s = SigAlg.from(messageDigestAlgorithm, cipherAlgorithm, paddingAlgorithm);
         return s == null ? null : new AsymmetricSignatureImpl(s);
     }
 
     @Override
     public void init(Key theKey, byte theMode) throws CryptoException {
+        if (configurable) {
+            configure(theKey, theMode, 65535, (byte) -1);
+        } else {
+            initialize(theKey, theMode);
+        }
+    }
+
+    private void configure(Key theKey, byte mode, int salt, byte mgf) {
+        isInitialized = false;
+        var digest = RsaParameters.digest(spec.md, spec.md);
+        int length = salt == 65535 ? digest.getDigestSize() : salt;
+        if (theKey != null && length + digest.getDigestSize() + 2 > theKey.getSize() / 8) {
+            CryptoException.throwIt(CryptoException.ILLEGAL_VALUE);
+        }
+        engine = new PSSSigner(new RSAEngine(), digest, RsaParameters.digest(mgf, spec.md), length);
+        initialize(theKey, mode);
+    }
+
+    private void initialize(Key theKey, byte theMode) {
         if (theKey == null) {
             CryptoException.throwIt(CryptoException.UNINITIALIZED_KEY);
         }
@@ -209,7 +241,13 @@ public final class AsymmetricSignatureImpl extends Signature implements Signatur
 
     @Override
     public void init(Key theKey, byte theMode, byte[] bArray, short bOff, short bLen) throws CryptoException {
-        CryptoException.throwIt(CryptoException.ILLEGAL_VALUE);
+        if (!configurable || bLen != 3) {
+            CryptoException.throwIt(CryptoException.ILLEGAL_VALUE);
+        }
+        var view = com.licel.jcardsim.base.ArrayViews.read(bArray, bOff, bLen);
+        byte[] p = view.storage();
+        int i = view.start();
+        configure(theKey, theMode, (p[i] & 255) << 8 | p[i + 1] & 255, p[i + 2]);
     }
 
     @Override
@@ -400,7 +438,7 @@ public final class AsymmetricSignatureImpl extends Signature implements Signatur
         if (!isInitialized) {
             CryptoException.throwIt(CryptoException.INVALID_INIT);
         }
-        if (spec == null || spec.precomputed == null) {
+        if (configurable || spec == null || spec.precomputed == null) {
             CryptoException.throwIt(CryptoException.ILLEGAL_USE);
         }
         return spec.precomputed;
@@ -409,6 +447,9 @@ public final class AsymmetricSignatureImpl extends Signature implements Signatur
     // spec == null means ISO9796_MR, which has no table entry.
     @Override
     public byte getPaddingAlgorithm() {
+        if (configurable) {
+            return RsaParameters.PSS;
+        }
         return spec != null ? spec.padding : Cipher.PAD_ISO9796_MR;
     }
 

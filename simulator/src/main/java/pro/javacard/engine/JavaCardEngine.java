@@ -38,6 +38,10 @@ public interface JavaCardEngine {
 
     JavaCardVersion javaCardVersion();
 
+    default int logicalChannels() {
+        return 1;
+    }
+
     default Preview preview() {
         return Preview.NONE;
     }
@@ -110,6 +114,19 @@ public interface JavaCardEngine {
     }
 
     final class Builder {
+        private Simulator.ChannelCount channels = new Simulator.ChannelCount(1);
+        private java.util.function.LongSupplier clock = System::nanoTime;
+
+        public Builder withLogicalChannels(int count) {
+            channels = new Simulator.ChannelCount(count);
+            return this;
+        }
+
+        public Builder withNanoClock(java.util.function.LongSupplier source) {
+            clock = java.util.Objects.requireNonNull(source);
+            return this;
+        }
+
         private Preview preview = Preview.NONE;
 
         public Builder withPreview(Preview selection) {
@@ -178,7 +195,7 @@ public interface JavaCardEngine {
 
         public JavaCardEngine build() {
             var gp = new GlobalPlatformEngine(scpConfig, profile, cardProfile);
-            var sim = new Simulator(classLoader, gp, faultConfig, preferences, version, simulatorMarker, observer, preview);
+            var sim = new Simulator(classLoader, gp, faultConfig, preferences, version, simulatorMarker, observer, preview, channels, clock);
             var scope = sim.asCurrent();
             try (scope) {
                 // Constructors use JCSystem so we need the "current" reference

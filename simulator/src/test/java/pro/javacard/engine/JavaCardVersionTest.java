@@ -29,6 +29,10 @@ public class JavaCardVersionTest {
     }
 
     private static URLClassLoader compile(Path api, String body) throws Exception {
+        return compile(api, body, "");
+    }
+
+    private static URLClassLoader compile(Path api, String body, String extra) throws Exception {
         Path dir = Files.createTempDirectory(Path.of("target"), "jc-fixture-");
         Path java = dir.resolve("Probe.java");
         Files.writeString(java, """
@@ -47,7 +51,7 @@ public class JavaCardVersionTest {
                         %s
                     }
                 }
-                """.formatted(body) + (body.contains("Helper.read") ? """
+                """.formatted(body) + extra + (body.contains("Helper.read") ? """
                 class Helper {
                     static byte read(APDU apdu) { return apdu.getLogicalChannelEncoding(); }
                 }
@@ -215,9 +219,525 @@ public class JavaCardVersionTest {
         }
     }
 
+    private static void stable(JavaCardVersion first, String source) throws Exception {
+        try (var loader = compile(first, source)) {
+            var type = probe(loader);
+            var previous = values()[first.ordinal() - 1];
+            var failure = expectThrows(IllegalArgumentException.class, () -> card(previous, loader).installApplet(AID, type));
+            assertTrue(failure.getMessage().contains("outside target API"), failure.getMessage());
+            runProbe(card(first, loader), loader, 0x9000);
+            if (first == JC_3_1) {
+                runProbe(card(JC_3_2, loader), loader, 0x9000);
+            }
+        }
+    }
+
+    @Test
+    public void primitiveViewsAndBuffers() throws Exception {
+        stable(JC_3_1, """
+                short z = 0, one = 1, two = 2, rw = 3;
+                short[] words = new short[4];
+                short[] view = JCSystem.makeShortArrayView(words, one, two, rw, null);
+                JCSystem.getAvailableMemory(view, z, JCSystem.MEMORY_TYPE_TRANSIENT_RESET);
+                if (words[2] != view[1]) ISOException.throwIt((short)0x6F01);
+                view[1] = 333;
+                int[] ints = javacardx.framework.util.intx.JCint.makeTransientIntArray(two, JCSystem.CLEAR_ON_RESET);
+                int[] slice = javacardx.framework.util.intx.JCint.makeIntArrayView(ints,one,one,rw,null);
+                slice[0] = 1234567;
+                if (ints[1] != 1234567 || JCSystem.getAttributes(slice) != rw) ISOException.throwIt((short)0x6F0A);
+                try { JCSystem.getAttributes(ints); ISOException.throwIt((short)0x6F0B); }
+                catch (SystemException e) { if (e.getReason() != SystemException.ILLEGAL_VALUE) throw e; }
+                boolean[] bits = JCSystem.makeTransientBooleanArray(two, JCSystem.CLEAR_ON_RESET);
+                boolean[] flags = JCSystem.makeBooleanArrayView(bits, one, one, two, null);
+                flags[0] = true;
+                if (words[2] != 333 || !bits[1] || JCSystem.isTransient(flags) != JCSystem.CLEAR_ON_RESET) ISOException.throwIt((short)0x6F02);
+                try { bits[0] = flags[0]; ISOException.throwIt((short)0x6F03); } catch (SecurityException expected) {}
+                javacardx.framework.nio.ByteBuffer b = javacardx.framework.nio.ByteBuffer.wrap(data, 3, 6);
+                b.order(javacardx.framework.nio.ByteOrder.LITTLE_ENDIAN).putInt(0x12345678);
+                if (b.position() != 7 || b.limit() != 9 || data[3] != 0x78) ISOException.throwIt((short)0x6F04);
+                b.slice().putShort((short)0x1234);
+                if (data[7] != 0x12 || b.getShort() != 0x3412) ISOException.throwIt((short)0x6F05);
+                try { b.get(); ISOException.throwIt((short)0x6F06); } catch (javacardx.framework.nio.BufferUnderflowException expected) {}
+                try { b.put((byte)1); ISOException.throwIt((short)0x6F07); } catch (javacardx.framework.nio.BufferOverflowException expected) {}
+                try { b.asReadOnlyBuffer().put(0,(byte)1); ISOException.throwIt((short)0x6F08); } catch (javacardx.framework.nio.ReadOnlyBufferException expected) {}
+                JCSystem.beginTransaction();
+                b.putInt(3, 0);
+                JCSystem.abortTransaction();
+                if (b.getInt(3) != 0x12345678) ISOException.throwIt((short)0x6F09);
+                """);
+    }
+
+    @Test
+    public void counterAndTime() throws Exception {
+        stable(JC_3_1, """
+                short z = 0, one = 1;
+                for (short size = 1; size <= 8; size++) {
+                    javacardx.security.util.MonotonicCounter c = javacardx.security.util.MonotonicCounter.getInstance(size, JCSystem.MEMORY_TYPE_PERSISTENT);
+                    JCSystem.beginTransaction();
+                    c.incrementBy(one);
+                    JCSystem.abortTransaction();
+                    if (c.get(data, one) != 1 + size || data[size] != 1) ISOException.throwIt((short)0x6F01);
+                    Util.arrayFillNonAtomic(data,z,size,(byte)-1);
+                    c.setValue(data,z,size);
+                    try { c.incrementBy(one); ISOException.throwIt((short)0x6F02); } catch (ArithmeticException expected) {}
+                    if (!c.equalsMax()) ISOException.throwIt((short)0x6F03);
+                }
+                javacardx.framework.time.TimeDuration time = javacardx.framework.time.TimeDuration.getInstance(
+                    JCSystem.MEMORY_TYPE_PERSISTENT, (short)-1, javacardx.framework.time.TimeDuration.SECONDS);
+                time.plus((short)50, javacardx.framework.time.TimeDuration.MILLIS);
+                if (time.toBytes(data,one,(short)2,javacardx.framework.time.TimeDuration.MILLIS) != 3
+                    || Util.getShort(data,one) != -950) ISOException.throwIt((short)0x6F04);
+                Util.arrayFillNonAtomic(data,z,(short)8,(byte)-1);
+                data[0] = 127;
+                time.set(data,z,(short)8,javacardx.framework.time.TimeDuration.MICROS);
+                try { time.plus(one,javacardx.framework.time.TimeDuration.MICROS); ISOException.throwIt((short)0x6F05); }
+                catch (ArithmeticException expected) {}
+                if (time.isNegative()) ISOException.throwIt((short)0x6F06);
+                """);
+    }
+
+    @Test
+    public void resourcesAndUptime() throws Exception {
+        try (var loader = compile(JC_3_1, """
+                try {
+                    Resources r = Resources.getResources();
+                    byte[] v = r.getView((short)7, (short)1, (short)2);
+                    if (v.length != 2 || v[0] != 22 || r.getSize((short)7) != 3) ISOException.throwIt((short)0x6F01);
+                    try { v[0] = 0; ISOException.throwIt((short)0x6F02); } catch (SecurityException expected) {}
+                    try { r.getView((short)7,(short)2,(short)2); ISOException.throwIt((short)0x6F03); } catch (java.io.IOException expected) {}
+                    try { r.getSize((short)6); ISOException.throwIt((short)0x6F04); } catch (java.io.IOException expected) {}
+                } catch (java.io.IOException e) { ISOException.throwIt((short)0x6F05); }
+                javacardx.framework.time.TimeDuration t = javacardx.framework.time.TimeDuration.getInstance(JCSystem.MEMORY_TYPE_TRANSIENT_RESET);
+                javacardx.framework.time.SysTime.uptime(t);
+                t.toBytes(buf,(short)0,(short)2,javacardx.framework.time.TimeDuration.MICROS);
+                apdu.setOutgoingAndSend((short)0,(short)2);
+                """)) {
+            var dir = Path.of(loader.getURLs()[0].toURI()).resolve("fixture/javacard-resources");
+            Files.write(Files.createDirectories(dir).resolve("7.bin"), new byte[]{11, 22, 33});
+            var now = new java.util.concurrent.atomic.AtomicLong();
+            var engine = new JavaCardEngine.Builder().withClassLoader(loader).withJavaCardVersion(JC_3_1)
+                    .withNanoClock(now::get).build();
+            engine.installApplet(AID, probe(loader));
+            for (int us : new int[]{123, 4}) {
+                now.addAndGet(us * 1000L);
+                try (var session = engine.connect("T=1", true)) {
+                    assertEquals(session.transmit(AIDUtil.select(AID)).getSW(), 0x9000);
+                    var result = session.transmit(new CommandAPDU(0x80, 1, 0, 0, 2));
+                    assertEquals(result.getSW(), 0x9000, Integer.toHexString(result.getSW()) + " us " + us);
+                    assertEquals(result.getData(), new byte[]{0, (byte) us});
+                }
+            }
+            assertEquals(((com.licel.jcardsim.base.Simulator) engine).resourceBytes(), 3);
+        }
+    }
+
+    @Test
+    public void secretAndDigest() throws Exception {
+        stable(JC_3_1, """
+                GenericSecretKey key = (GenericSecretKey)KeyBuilder.buildKey(KeyBuilder.TYPE_GENERIC_SECRET,(short)128,false);
+                data[0] = 33;
+                key.setKey(data,(short)0,(short)1);
+                if (key.getKey(data,(short)1) != 1 || data[1] != 33) ISOException.throwIt((short)0x6F01);
+                key.clearKey();
+                if (key.isInitialized()) ISOException.throwIt((short)0x6F02);
+                """);
+        stable(JC_3_2, """
+                RandomData.getInstance(RandomData.ALG_SECURE_RANDOM,true).nextBytes(data,(short)0,(short)4);
+                MessageDigest md = MessageDigest.getInstance(MessageDigest.ALG_SHA_256,false);
+                md.update(data,(short)0,(short)3);
+                if (md.doIntermediateMessageDigest(data,(short)4) != 32) ISOException.throwIt((short)0x6F01);
+                md.doFinal(data,(short)3,(short)1,data,(short)36);
+                md.doFinal(data,(short)0,(short)4,data,(short)68);
+                md.doFinal(data,(short)0,(short)3,data,(short)100);
+                InitializedMessageDigest.OneShot once = InitializedMessageDigest.OneShot.open(MessageDigest.ALG_SHA_256);
+                try {
+                    once.doFinal(data,(short)0,(short)3,data,(short)140);
+                    if (Util.arrayCompare(data,(short)4,data,(short)140,(short)32) != 0) ISOException.throwIt((short)0x6F04);
+                    try { once.doIntermediateMessageDigest(data,(short)140); ISOException.throwIt((short)0x6F03); }
+                    catch (CryptoException e) { if (e.getReason() != CryptoException.ILLEGAL_USE) throw e; }
+                } finally { once.close(); }
+                if (Util.arrayCompare(data,(short)36,data,(short)68,(short)32) != 0 ||
+                    Util.arrayCompare(data,(short)4,data,(short)100,(short)32) != 0) ISOException.throwIt((short)0x6F02);
+                """);
+    }
+
+    public static class Channels extends Applet implements MultiSelectable {
+        private final byte[] transientState = JCSystem.makeTransientByteArray((short) 1, JCSystem.CLEAR_ON_DESELECT);
+        private byte calls;
+
+        public static void install(byte[] bytes, short off, byte len) {
+            new Channels().register();
+        }
+
+        @Override
+        public boolean select(boolean alreadyActive) {
+            calls = (byte) (alreadyActive ? 2 : 3);
+            return true;
+        }
+
+        @Override
+        public void deselect(boolean stillActive) {
+            calls = (byte) (stillActive ? 4 : 5);
+        }
+
+        @Override
+        public void deselect() {
+            calls = 6;
+        }
+
+        @Override
+        public void process(APDU apdu) {
+            if (selectingApplet()) {
+                return;
+            }
+            byte[] b = apdu.getBuffer();
+            b[0] = APDU.getCLAChannel();
+            b[1] = JCSystem.getAssignedChannel();
+            b[2] = apdu.getLogicalChannelEncoding();
+            b[3] = calls;
+            b[4] = ++transientState[0];
+            apdu.setOutgoingAndSend((short) 0, (short) 5);
+        }
+    }
+
+    @Test
+    public void channels() {
+        for (int count : new int[]{4, 20}) {
+            var engine = new JavaCardEngine.Builder().withJavaCardVersion(JC_3_2).withLogicalChannels(count).build();
+            var other = AIDUtil.create("01020304050701");
+            engine.installApplet(AID, Channels.class);
+            engine.installApplet(other, Channels.class);
+            byte last = (byte) (count - 1);
+            byte cla = (byte) (count == 4 ? 3 : 0x4F);
+            byte encoding = (byte) (count == 4 ? 1 : 2);
+            try (var session = engine.connect("T=1", true)) {
+                assertEquals(session.transmit(AIDUtil.select(AID)).getSW(), 0x9000);
+                assertEquals(session.transmit(new CommandAPDU(0, 0x70, 0, 0, 1)).getData(), new byte[]{1});
+                assertEquals(session.transmit(new CommandAPDU(0, 0x70, 0, last)).getSW(), 0x9000);
+                assertEquals(session.transmit(new CommandAPDU(cla, 0xA4, 4, 0, AIDUtil.bytes(AID))).getSW(), 0x9000);
+                assertEquals(session.transmit(new CommandAPDU(cla, 1, 0, 0, 5)).getData(), new byte[]{last, last, encoding, 2, 1});
+                assertEquals(session.transmit(new CommandAPDU(0, 0x70, 0x80, last)).getSW(), 0x9000);
+                assertEquals(session.transmit(new CommandAPDU(cla, 1, 0, 0, 5)).getSW(), 0x6881);
+                assertEquals(session.transmit(new CommandAPDU(0, 1, 0, 0, 5)).getData(), new byte[]{0, 0, encoding, 4, 2});
+                assertEquals(session.transmit(AIDUtil.select(other)).getSW(), 0x9000);
+                assertEquals(session.transmit(AIDUtil.select(AID)).getSW(), 0x9000);
+                assertEquals(session.transmit(new CommandAPDU(0, 1, 0, 0, 5)).getData(), new byte[]{0, 0, encoding, 6, 1});
+            }
+            try (var session = engine.connect()) {
+                assertEquals(session.transmit(new CommandAPDU(1, 1, 0, 0, 5)).getSW(), 0x6881);
+            }
+        }
+    }
+
+    @Test
+    public void curveKeys() throws Exception {
+        stable(JC_3_1, """
+                short[] names = { NamedParameterSpec.X25519, NamedParameterSpec.X448, NamedParameterSpec.ED25519, NamedParameterSpec.ED448 };
+                for (short i = 0; i < 4; i++) {
+                    NamedParameterSpec spec = NamedParameterSpec.getInstance(names[i]);
+                    PublicKey pub = (PublicKey)KeyBuilder.buildXECKey(spec, KeyBuilder.ATTR_PUBLIC, false);
+                    PrivateKey priv = (PrivateKey)KeyBuilder.buildXECKey(spec, KeyBuilder.ATTR_PRIVATE, false);
+                    new KeyPair(pub,priv).genKeyPair();
+                    if (i < 2) {
+                        PublicKey b = (PublicKey)KeyBuilder.buildXECKey(spec, KeyBuilder.ATTR_PUBLIC, false);
+                        PrivateKey s = (PrivateKey)KeyBuilder.buildXECKey(spec, KeyBuilder.ATTR_PRIVATE, false);
+                        new KeyPair(b,s).genKeyPair();
+                        KeyAgreement a = KeyAgreement.getInstance(KeyAgreement.ALG_XDH,false);
+                        short n = ((XECKey)b).getEncoded(data,(short)0);
+                        a.init(priv);
+                        a.generateSecret(data,(short)0,n,data,(short)100);
+                        ((XECKey)pub).getEncoded(data,(short)0);
+                        a.init(s);
+                        a.generateSecret(data,(short)0,n,data,(short)200);
+                        if (Util.arrayCompare(data,(short)100,data,(short)200,n) != 0) ISOException.throwIt((short)0x6F01);
+                    } else {
+                        for (byte which = Signature.SIG_CIPHER_EDDSA; which <= Signature.SIG_CIPHER_EDDSAPH; which++) {
+                            Signature sig = Signature.getInstance((byte)0,which,(byte)0,false);
+                            sig.init(priv,Signature.MODE_SIGN);
+                            short n = sig.sign(data,(short)0,(short)3,data,(short)10);
+                            sig.init(pub,Signature.MODE_VERIFY);
+                            if (!sig.verify(data,(short)0,(short)3,data,(short)10,n)) ISOException.throwIt((short)0x6F02);
+                            data[1]++;
+                            if (sig.verify(data,(short)0,(short)3,data,(short)10,n)) ISOException.throwIt((short)0x6F03);
+                        }
+                    }
+                }
+                """);
+    }
+
+    @Test
+    public void hkdf() throws Exception {
+        String params = """
+                class Params implements javacardx.security.derivation.KDFHmacSpec {
+                    public byte getAlgorithm() { return Signature.ALG_HMAC_SHA_256; }
+                    public byte[] getSecret() {
+                        byte[] ikm = new byte[22];
+                        Util.arrayFillNonAtomic(ikm,(short)0,(short)22,(byte)11);
+                        return ikm;
+                    }
+                    public byte[] getInfo() { return new byte[]{-16,-15,-14,-13,-12,-11,-10,-9,-8,-7}; }
+                    public byte[] getSalt() { return new byte[]{0,1,2,3,4,5,6,7,8,9,10,11,12}; }
+                    public short getOutputLength() { return 42; }
+                }
+                """;
+        try (var loader = compile(Path.of("target/sdk/lib/api_classic-3.1.0.jar"), """
+                javacardx.security.derivation.DerivationFunction.OneShot k =
+                    javacardx.security.derivation.DerivationFunction.OneShot.open((byte)9);
+                k.init(new Params());
+                k.nextBytes(buf,(short)0,(short)13);
+                k.lastBytes(buf,(short)13,(short)29);
+                try { k.nextBytes(buf,(short)0,(short)1); ISOException.throwIt((short)0x6F01); }
+                catch (CryptoException expected) { if (expected.getReason() != CryptoException.INVALID_INIT) throw expected; }
+                k.close();
+                apdu.setOutgoingAndSend((short)0,(short)42);
+                """, params)) {
+            var engine = card(JC_3_1, loader);
+            engine.installApplet(AID, probe(loader));
+            try (var session = engine.connect()) {
+                assertEquals(session.transmit(AIDUtil.select(AID)).getSW(), 0x9000);
+                var result = session.transmit(new CommandAPDU(0x80, 1, 0, 0, 42));
+                // RFC 5869 appendix A.1
+                assertEquals(java.util.HexFormat.of().formatHex(result.getData()),
+                        "3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865");
+            }
+        }
+    }
+
+    @Test
+    public void expandLabel() throws Exception {
+        try (var loader = compile(Path.of("target/sdk/lib/api_classic-3.2.0.jar"), """
+                javacardx.security.derivation.DerivationFunction k =
+                    javacardx.security.derivation.DerivationFunction.getInstance((short)10, false);
+                k.init(new Label());
+                k.lastBytes(buf,(short)0,(short)16);
+                apdu.setOutgoingAndSend((short)0,(short)16);
+                """, """
+                class Label implements javacardx.security.derivation.TLSKDFExpandLabelSpec {
+                    public byte getAlgorithm() { return Signature.ALG_HMAC_SHA_256; }
+                    public byte[] getSecret() { return new byte[32]; }
+                    public byte[] getLabel() { return new byte[]{107,101,121}; }
+                    public short getLabelPrefix() { return LABEL_PREFIX_TLS13; }
+                    public byte[] getContext() { return new byte[0]; }
+                    public short getOutputLength() { return 16; }
+                }
+                """)) {
+            var type = probe(loader);
+            expectThrows(IllegalArgumentException.class, () -> card(JC_3_1, loader).installApplet(AID, type));
+            var engine = card(JC_3_2, loader);
+            engine.installApplet(AID, type);
+            try (var session = engine.connect()) {
+                assertEquals(session.transmit(AIDUtil.select(AID)).getSW(), 0x9000);
+                var result = session.transmit(new CommandAPDU(0x80, 1, 0, 0, 16));
+                // OpenSSL HKDF expand-only, SHA-256, 32 zero bytes, info 001009746c733133206b657900.
+                assertEquals(java.util.HexFormat.of().formatHex(result.getData()), "cbee7571c611039ca327a2e879dfcd45");
+            }
+        }
+        try (var loader = compile(JC_3_2, """
+                try {
+                    if (Signature.getInstance((byte)0,Signature.SIG_CIPHER_EDDSA_ED25519,(byte)0,false).getCipherAlgorithm() != 15)
+                        ISOException.throwIt((short)0x6F01);
+                } catch (CryptoException e) {
+                    if (e.getReason() == CryptoException.NO_SUCH_ALGORITHM) ISOException.throwIt((short)0x6A81);
+                    throw e;
+                }
+                """)) {
+            runProbe(card(JC_3_1, loader), loader, 0x6A81);
+            runProbe(card(JC_3_2, loader), loader, 0x9000);
+        }
+    }
+
+    @Test
+    public void certificateFields() throws Exception {
+        try (var loader = compile(Path.of("target/sdk/lib/api_classic-3.1.0.jar"), """
+                try {
+                    byte[] bytes = Resources.getResources().getView((short)1);
+                    javacardx.security.cert.CertificateParser parser = javacardx.security.cert.CertificateParser.getInstance((short)1);
+                    Handler h = new Handler();
+                    javacardx.security.cert.X509Certificate certificate = (javacardx.security.cert.X509Certificate)
+                        parser.buildCert(bytes,(short)0,(short)bytes.length,h);
+                    if (!h.serial || !h.extensions || certificate.getField((short)2)[0] != 2 ||
+                        certificate.getField((short)64) != null) ISOException.throwIt((short)0x6F01);
+                    try { parser.parseCert(bytes,(short)0,(short)(bytes.length-1),null); ISOException.throwIt((short)0x6F02); }
+                    catch (javacardx.security.cert.CertificateException e) {
+                        if (e.getReason() != javacardx.security.cert.CertificateException.INVALID_ENCODING) throw e;
+                    }
+                    try { certificate.getField((short)3); ISOException.throwIt((short)0x6F03); }
+                    catch (javacardx.security.cert.CertificateException e) {
+                        if (e.getReason() != javacardx.security.cert.CertificateException.INVALID_PARAM) throw e;
+                    }
+                } catch (java.io.IOException e) { ISOException.throwIt((short)0x6F04); }
+                """, """
+                class Handler implements javacardx.security.cert.X509Certificate.FieldHandler,
+                        javacardx.security.cert.X509Certificate.ExtensionHandler {
+                    boolean serial;
+                    boolean extensions;
+                    public boolean onField(short id, byte[] field) {
+                        if (id == 2 && field[0] == 2) {
+                            try { field[0] = 0; } catch (SecurityException expected) { serial = true; }
+                        }
+                        return id == 2;
+                    }
+                    public boolean onExtension(byte[] oid, boolean critical, byte[] value) {
+                        extensions = oid[0] == 6 && value[0] == 4;
+                        return false;
+                    }
+                }
+                """)) {
+            var trust = javax.net.ssl.TrustManagerFactory.getInstance(javax.net.ssl.TrustManagerFactory.getDefaultAlgorithm());
+            trust.init((java.security.KeyStore) null);
+            var issuers = ((javax.net.ssl.X509TrustManager) trust.getTrustManagers()[0]).getAcceptedIssuers();
+            var cert = java.util.Arrays.stream(issuers).filter(c -> c.getBasicConstraints() >= 0 && c.getVersion() == 3)
+                    .findFirst().orElseThrow();
+            var dir = Path.of(loader.getURLs()[0].toURI()).resolve("fixture/javacard-resources");
+            Files.write(Files.createDirectories(dir).resolve("1.bin"), cert.getEncoded());
+            runProbe(card(JC_3_1, loader), loader, 0x9000);
+        }
+    }
+
+    @Test
+    public void seededCurvePair() throws Exception {
+        try (var loader = compile(Path.of("target/sdk/lib/api_classic-3.1.0.jar"), """
+                NamedParameterSpec spec = NamedParameterSpec.getInstance(NamedParameterSpec.X25519);
+                PublicKey pub = (PublicKey)KeyBuilder.buildXECKey(spec, KeyBuilder.ATTR_PUBLIC, false);
+                PrivateKey priv = (PrivateKey)KeyBuilder.buildXECKey(spec, KeyBuilder.ATTR_PRIVATE, false);
+                KeyPair pair = new KeyPair(pub, priv);
+                Seed seed = new Seed();
+                pair.genKeyPair(seed);
+                ((XECKey)pub).getEncoded(data, (short)0);
+                pair.genKeyPair(seed);
+                ((XECKey)pub).getEncoded(data, (short)32);
+                if (Util.arrayCompare(data, (short)0, data, (short)32, (short)32) != 0) ISOException.throwIt((short)0x6F01);
+                seed.suffix[0]++;
+                pair.genKeyPair(seed);
+                ((XECKey)pub).getEncoded(data, (short)32);
+                if (Util.arrayCompare(data, (short)0, data, (short)32, (short)32) == 0) ISOException.throwIt((short)0x6F02);
+                """, """
+                class Seed implements javacardx.security.derivation.KDFCounterModeSpec {
+                    final HMACKey key = (HMACKey)KeyBuilder.buildKey(KeyBuilder.TYPE_HMAC,(short)256,false);
+                    final byte[] suffix = new byte[1];
+                    Seed() { key.setKey(new byte[32],(short)0,(short)32); }
+                    public byte getAlgorithm() { return Signature.ALG_HMAC_SHA_256; }
+                    public SecretKey getSecret() { return key; }
+                    public byte[] getInputDataBeforeCounter() { return null; }
+                    public byte[] getInputDataAfterCounter() { return suffix; }
+                    public short getOutputLength() { return 32; }
+                    public short getCounterLength() { return 4; }
+                }
+                """)) {
+            runProbe(card(JC_3_1, loader), loader, 0x9000);
+        }
+    }
+
+    @Test
+    public void extendedRsaParameters() throws Exception {
+        try (var loader = compile(JC_3_2, """
+                short z = 0;
+                javacardx.crypto.Cipher cipher;
+                try {
+                    cipher = javacardx.crypto.Cipher.getInstance(javacardx.crypto.Cipher.CIPHER_RSA,
+                        javacardx.crypto.Cipher.PAD_PKCS1_OAEP_EXT_PARAMETERS, false);
+                } catch (CryptoException e) {
+                    if (e.getReason() == CryptoException.NO_SUCH_ALGORITHM) ISOException.throwIt((short)0x6A81);
+                    throw e;
+                }
+                KeyPair pair = new KeyPair(KeyPair.ALG_RSA_CRT, (short)1024);
+                pair.genKeyPair();
+                byte[] oaep = {MessageDigest.ALG_SHA_256, MessageDigest.ALG_SHA};
+                data[0] = 42;
+                cipher.init(pair.getPublic(), javacardx.crypto.Cipher.MODE_ENCRYPT, oaep, z, (short)2);
+                short n = cipher.doFinal(data,z,(short)1,data,(short)100);
+                cipher.init(pair.getPrivate(), javacardx.crypto.Cipher.MODE_DECRYPT, oaep, z, (short)2);
+                if (cipher.doFinal(data,(short)100,n,data,(short)1) != 1 || data[1] != 42) ISOException.throwIt((short)0x6F01);
+                Signature sig = Signature.getInstance(MessageDigest.ALG_SHA_256, Signature.SIG_CIPHER_RSA,
+                    javacardx.crypto.Cipher.PAD_PKCS1_PSS_EXT_PARAMETERS, false);
+                byte[] pss = {0,16,MessageDigest.ALG_SHA};
+                sig.init(pair.getPrivate(),Signature.MODE_SIGN,pss,z,(short)3);
+                n = sig.sign(data,z,(short)2,data,(short)100);
+                sig.init(pair.getPublic(),Signature.MODE_VERIFY,pss,z,(short)3);
+                if (!sig.verify(data,z,(short)2,data,(short)100,n)) ISOException.throwIt((short)0x6F02);
+                sig.init(pair.getPublic(),Signature.MODE_VERIFY);
+                if (sig.verify(data,z,(short)2,data,(short)100,n)) ISOException.throwIt((short)0x6F03);
+                """)) {
+            runProbe(card(JC_3_1, loader), loader, 0x6A81);
+            runProbe(card(JC_3_2, loader), loader, 0x9000);
+        }
+    }
+
+    @Test
+    public void counterLifetime() throws Exception {
+        try (var loader = compile(Path.of("target/sdk/lib/api_classic-3.1.0.jar"), """
+                if (Lifetime.saved == null) Lifetime.init();
+                for (short i=0; i<3; i++) {
+                    Lifetime.saved[i].incrementBy((short)1);
+                    Lifetime.saved[i].get(buf,i);
+                }
+                apdu.setOutgoingAndSend((short)0,(short)3);
+                """, """
+                class Lifetime {
+                    static javacardx.security.util.MonotonicCounter[] saved;
+                    static void init() {
+                        saved = new javacardx.security.util.MonotonicCounter[3];
+                        for (byte i=0; i<3; i++)
+                            saved[i] = javacardx.security.util.MonotonicCounter.getInstance((short)1,i);
+                    }
+                }
+                """)) {
+            var engine = card(JC_3_1, loader);
+            engine.installApplet(AID, probe(loader));
+            var read = new CommandAPDU(0x80, 1, 0, 0, 3);
+            try (var session = engine.connect("T=1", true)) {
+                assertEquals(session.transmit(AIDUtil.select(AID)).getSW(), 0x9000);
+                assertEquals(session.transmit(read).getData(), new byte[]{1, 1, 1});
+                assertEquals(session.transmit(AIDUtil.select(AID)).getSW(), 0x9000);
+                assertEquals(session.transmit(read).getData(), new byte[]{2, 2, 1});
+            }
+            try (var session = engine.connect()) {
+                assertEquals(session.transmit(AIDUtil.select(AID)).getSW(), 0x9000);
+                assertEquals(session.transmit(read).getData(), new byte[]{3, 1, 1});
+            }
+        }
+    }
+
+    @Test
+    public void packagedResources() throws Exception {
+        try (var compiled = compile(JC_3_1, """
+                try {
+                    byte[] resource = Resources.getResources().getView((short)5);
+                    apdu.setOutgoing();
+                    apdu.setOutgoingLength((short)resource.length);
+                    apdu.sendBytesLong(resource,(short)0,(short)resource.length);
+                } catch (java.io.IOException e) { ISOException.throwIt((short)0x6A88); }
+                """)) {
+            var root = Path.of(compiled.getURLs()[0].toURI());
+            var archive = root.resolve("applet.jar");
+            try (var jar = new java.util.jar.JarOutputStream(Files.newOutputStream(archive))) {
+                jar.putNextEntry(new java.util.jar.JarEntry("fixture/Probe.class"));
+                Files.copy(root.resolve("fixture/Probe.class"), jar);
+                jar.closeEntry();
+                jar.putNextEntry(new java.util.jar.JarEntry("fixture/javacard-resources/5.bin"));
+                jar.write(new byte[]{4, 2});
+                jar.closeEntry();
+            }
+            try (var loader = new URLClassLoader(new URL[]{archive.toUri().toURL()}, getClass().getClassLoader())) {
+                var applet = probe(loader);
+                expectThrows(IllegalArgumentException.class, () -> card(JC_3_0_5, loader).installApplet(AID, applet));
+                var engine = card(JC_3_2, loader);
+                engine.installApplet(AID, applet);
+                try (var session = engine.connect()) {
+                    assertEquals(session.transmit(AIDUtil.select(AID)).getSW(), 0x9000);
+                    assertEquals(session.transmit(new CommandAPDU(0x80, 1, 0, 0, 2)).getData(), new byte[]{4, 2});
+                }
+            }
+            try (var loader = new URLClassLoader(new URL[]{root.toUri().toURL(), archive.toUri().toURL()},
+                    getClass().getClassLoader())) {
+                runProbe(card(JC_3_1, loader), loader, 0x6A88);
+            }
+        }
+    }
+
     @Test
     public void declaredButUnavailable() throws Exception {
-        try (var loader = compile(JC_3_1, "JCSystem.makeShortArrayView(new short[1], (short)0, (short)1, (short)1, null);")) {
+        try (var loader = compile(JC_3_1, "javacardx.framework.event.EventRegistry.getEventRegistry(null);")) {
             var applet = probe(loader);
             var error = expectThrows(IllegalArgumentException.class, () -> card(JC_3_1, loader).installApplet(AID, applet));
             assertTrue(error.getMessage().contains("not implemented"), error.getMessage());

@@ -13,6 +13,20 @@
         <Method name="init"/>
         <Bug pattern="EI_EXPOSE_REP2"/>
     </Match>
+    <!-- Java Card declares only the typed comparison and does not extend Comparable. -->
+    <Match>
+        <Class name="javacardx.framework.nio.ByteBuffer"/>
+        <Bug pattern="CO_SELF_NO_OBJECT"/>
+    </Match>
+    <!-- Retain the live applet key so clearKey takes effect after init. -->
+    <Match>
+        <Or>
+            <Class name="pro.javacard.engine.core.CurveKey$Agreement"/>
+            <Class name="pro.javacard.engine.core.EdSignature"/>
+        </Or>
+        <Method name="init"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
     <!-- Applet.install() is designed like this -->
     <Match>
         <Method name="install" params="byte[],short,byte" returns="void"/>

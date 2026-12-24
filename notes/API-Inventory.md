@@ -7,18 +7,395 @@ Counts cover javacard and javacardx classes and their declared public and protec
 
 | SDK | Target | Types | Exact | Gated within exact | Changed | Missing | Host only | Export files |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| 26.0 | 3.0.4 | 81 | 889 | 231 | 8 | 0 | 305 | 15 |
-| 26.0 | 3.0.5 | 104 | 1133 | 295 | 0 | 0 | 69 | 18 |
-| 26.0 | 3.1.0 | 145 | 1142 | 295 | 3 | 311 | 57 | 24 |
-| 26.0 | 3.2.0 | 147 | 1142 | 295 | 6 | 349 | 54 | 24 |
-| 26.0 | preview-final | 148 | 1142 | 295 | 6 | 355 | 54 | 25 |
-| 26.0 | preview | 148 | 1142 | 295 | 6 | 355 | 54 | 25 |
-| 26.1 | 3.0.4 | 81 | 889 | 231 | 8 | 0 | 305 | 15 |
-| 26.1 | 3.0.5 | 104 | 1133 | 295 | 0 | 0 | 69 | 18 |
-| 26.1 | 3.1.0 | 145 | 1142 | 295 | 3 | 311 | 57 | 24 |
-| 26.1 | 3.2.0 | 147 | 1142 | 295 | 6 | 349 | 54 | 24 |
-| 26.1 | preview-final | 148 | 1142 | 295 | 6 | 355 | 54 | 25 |
-| 26.1 | preview | 157 | 1189 | 295 | 6 | 355 | 7 | 27 |
+| 26.0 | 3.0.4 | 81 | 889 | 225 | 8 | 0 | 588 | 15 |
+| 26.0 | 3.0.5 | 104 | 1133 | 289 | 0 | 0 | 352 | 18 |
+| 26.0 | 3.1.0 | 145 | 1372 | 289 | 3 | 81 | 110 | 24 |
+| 26.0 | 3.2.0 | 147 | 1395 | 289 | 6 | 96 | 84 | 24 |
+| 26.0 | preview-final | 148 | 1395 | 289 | 6 | 102 | 84 | 25 |
+| 26.0 | preview | 148 | 1395 | 289 | 6 | 102 | 84 | 25 |
+| 26.1 | 3.0.4 | 81 | 889 | 225 | 8 | 0 | 588 | 15 |
+| 26.1 | 3.0.5 | 104 | 1133 | 289 | 0 | 0 | 352 | 18 |
+| 26.1 | 3.1.0 | 145 | 1372 | 289 | 3 | 81 | 110 | 24 |
+| 26.1 | 3.2.0 | 147 | 1395 | 289 | 6 | 96 | 84 | 24 |
+| 26.1 | preview-final | 148 | 1395 | 289 | 6 | 102 | 84 | 25 |
+| 26.1 | preview | 157 | 1442 | 289 | 6 | 102 | 37 | 27 |
+
+## Stable release checks
+
+Each row is a change in the SDK 26.0 declarations since the preceding stable target. The installer uses the selected target and shared host indexes. Missing and gated entries are unavailable. Changed entries have metadata differences. Matched entries still require behavior evidence. See [phase 4 results and blockers](Compatibility.md#stable-release-blockers).
+
+| First target | SDK change | Host declaration | Symbol |
+|---|---|---|---|
+| 3.1.0 | Changed | Changed | `javacard/framework/APDU.PROTOCOL_MEDIA_HCI_APDU_GATE:B` |
+| 3.1.0 | Changed | Changed | `javacard/framework/APDU.setOutgoing()S` |
+| 3.1.0 | Changed | Changed | `javacard/framework/APDU.setOutgoingNoChaining()S` |
+| 3.1.0 | Added | Matched | `javacard/framework/ISO7816.SW_AUTHENTICATION_METHOD_BLOCKED:S` |
+| 3.1.0 | Added | Matched | `javacard/framework/JCSystem.ATTR_READABLE_VIEW:S` |
+| 3.1.0 | Added | Matched | `javacard/framework/JCSystem.ATTR_WRITABLE_VIEW:S` |
+| 3.1.0 | Added | Matched | `javacard/framework/JCSystem.getAttributes(Ljava/lang/Object;)S` |
+| 3.1.0 | Added | Matched | `javacard/framework/JCSystem.isArrayView(Ljava/lang/Object;)Z` |
+| 3.1.0 | Added | Matched | `javacard/framework/JCSystem.makeArrayView(Ljava/lang/Object;SSSLjavacard/framework/Shareable;)Ljava/lang/Object;` |
+| 3.1.0 | Added | Matched | `javacard/framework/JCSystem.makeBooleanArrayView([ZSSSLjavacard/framework/Shareable;)[Z` |
+| 3.1.0 | Added | Matched | `javacard/framework/JCSystem.makeByteArrayView([BSSSLjavacard/framework/Shareable;)[B` |
+| 3.1.0 | Added | Matched | `javacard/framework/JCSystem.makeShortArrayView([SSSSLjavacard/framework/Shareable;)[S` |
+| 3.1.0 | Added | Matched | `javacard/framework/Resources` |
+| 3.1.0 | Added | Matched | `javacard/framework/Resources.getResources()Ljavacard/framework/Resources;` |
+| 3.1.0 | Added | Matched | `javacard/framework/Resources.getSize(S)S` |
+| 3.1.0 | Added | Matched | `javacard/framework/Resources.getView(S)[B` |
+| 3.1.0 | Added | Matched | `javacard/framework/Resources.getView(SSS)[B` |
+| 3.1.0 | Added | Missing | `javacard/framework/SerialComm` |
+| 3.1.0 | Added | Missing | `javacard/framework/SerialComm.getBuffer()[B` |
+| 3.1.0 | Added | Missing | `javacard/framework/SerialComm.getCurrState()B` |
+| 3.1.0 | Added | Missing | `javacard/framework/SerialComm.getIncomingLength(S)S` |
+| 3.1.0 | Added | Missing | `javacard/framework/SerialComm.getLogicalChannel()B` |
+| 3.1.0 | Added | Missing | `javacard/framework/SerialComm.getProtocol()B` |
+| 3.1.0 | Added | Missing | `javacard/framework/SerialComm.receiveBytes(S)S` |
+| 3.1.0 | Added | Missing | `javacard/framework/SerialComm.resetCurrState()V` |
+| 3.1.0 | Added | Missing | `javacard/framework/SerialComm.setCurrState(B)V` |
+| 3.1.0 | Added | Matched | `javacard/security/AlgorithmParameterSpec` |
+| 3.1.0 | Added | Matched | `javacard/security/GenericSecretKey` |
+| 3.1.0 | Added | Matched | `javacard/security/GenericSecretKey.getKey([BS)S` |
+| 3.1.0 | Added | Matched | `javacard/security/GenericSecretKey.setKey([BSS)V` |
+| 3.1.0 | Added | Missing | `javacard/security/KeyAgreement.ALG_SM2:B` |
+| 3.1.0 | Added | Matched | `javacard/security/KeyAgreement.ALG_XDH:B` |
+| 3.1.0 | Added | Matched | `javacard/security/KeyBuilder.ALG_TYPE_GENERIC_SECRET:B` |
+| 3.1.0 | Added | Missing | `javacard/security/KeyBuilder.ALG_TYPE_SM4:B` |
+| 3.1.0 | Added | Matched | `javacard/security/KeyBuilder.ATTR_PRIVATE:S` |
+| 3.1.0 | Added | Matched | `javacard/security/KeyBuilder.ATTR_PUBLIC:S` |
+| 3.1.0 | Added | Missing | `javacard/security/KeyBuilder.LENGTH_AES_512:S` |
+| 3.1.0 | Added | Missing | `javacard/security/KeyBuilder.LENGTH_SM4:S` |
+| 3.1.0 | Added | Missing | `javacard/security/KeyBuilder.TYPE_DH_PARAMETERS:B` |
+| 3.1.0 | Added | Missing | `javacard/security/KeyBuilder.TYPE_DSA_PARAMETERS:B` |
+| 3.1.0 | Added | Missing | `javacard/security/KeyBuilder.TYPE_EC_F2M_PARAMETERS:B` |
+| 3.1.0 | Added | Missing | `javacard/security/KeyBuilder.TYPE_EC_FP_PARAMETERS:B` |
+| 3.1.0 | Added | Matched | `javacard/security/KeyBuilder.TYPE_GENERIC_SECRET:B` |
+| 3.1.0 | Added | Missing | `javacard/security/KeyBuilder.TYPE_SM4:B` |
+| 3.1.0 | Added | Matched | `javacard/security/KeyBuilder.TYPE_XEC:B` |
+| 3.1.0 | Added | Matched | `javacard/security/KeyBuilder.buildXECKey(Ljavacard/security/NamedParameterSpec;SZ)Ljavacard/security/Key;` |
+| 3.1.0 | Added | Matched | `javacard/security/KeyBuilder.getMemoryType(Ljavacard/security/Key;)B` |
+| 3.1.0 | Added | Matched | `javacard/security/KeyPair.genKeyPair(Ljavacard/security/AlgorithmParameterSpec;)V` |
+| 3.1.0 | Added | Missing | `javacard/security/MessageDigest.ALG_SM3:B` |
+| 3.1.0 | Added | Missing | `javacard/security/MessageDigest.LENGTH_SM3:B` |
+| 3.1.0 | Added | Matched | `javacard/security/NamedParameterSpec` |
+| 3.1.0 | Added | Matched | `javacard/security/NamedParameterSpec.BRAINPOOLP192R1:S` |
+| 3.1.0 | Added | Matched | `javacard/security/NamedParameterSpec.BRAINPOOLP192T1:S` |
+| 3.1.0 | Added | Matched | `javacard/security/NamedParameterSpec.BRAINPOOLP224R1:S` |
+| 3.1.0 | Added | Matched | `javacard/security/NamedParameterSpec.BRAINPOOLP224T1:S` |
+| 3.1.0 | Added | Matched | `javacard/security/NamedParameterSpec.BRAINPOOLP256R1:S` |
+| 3.1.0 | Added | Matched | `javacard/security/NamedParameterSpec.BRAINPOOLP256T1:S` |
+| 3.1.0 | Added | Matched | `javacard/security/NamedParameterSpec.BRAINPOOLP320R1:S` |
+| 3.1.0 | Added | Matched | `javacard/security/NamedParameterSpec.BRAINPOOLP320T1:S` |
+| 3.1.0 | Added | Matched | `javacard/security/NamedParameterSpec.BRAINPOOLP384R1:S` |
+| 3.1.0 | Added | Matched | `javacard/security/NamedParameterSpec.BRAINPOOLP384T1:S` |
+| 3.1.0 | Added | Matched | `javacard/security/NamedParameterSpec.BRAINPOOLP512R1:S` |
+| 3.1.0 | Added | Matched | `javacard/security/NamedParameterSpec.BRAINPOOLP512T1:S` |
+| 3.1.0 | Added | Matched | `javacard/security/NamedParameterSpec.ED25519:S` |
+| 3.1.0 | Added | Matched | `javacard/security/NamedParameterSpec.ED448:S` |
+| 3.1.0 | Added | Matched | `javacard/security/NamedParameterSpec.FRP256V1:S` |
+| 3.1.0 | Added | Matched | `javacard/security/NamedParameterSpec.SECP192R1:S` |
+| 3.1.0 | Added | Matched | `javacard/security/NamedParameterSpec.SECP224R1:S` |
+| 3.1.0 | Added | Matched | `javacard/security/NamedParameterSpec.SECP256R1:S` |
+| 3.1.0 | Added | Matched | `javacard/security/NamedParameterSpec.SECP384R1:S` |
+| 3.1.0 | Added | Matched | `javacard/security/NamedParameterSpec.SECP521R1:S` |
+| 3.1.0 | Added | Matched | `javacard/security/NamedParameterSpec.SM2:S` |
+| 3.1.0 | Added | Matched | `javacard/security/NamedParameterSpec.X25519:S` |
+| 3.1.0 | Added | Matched | `javacard/security/NamedParameterSpec.X448:S` |
+| 3.1.0 | Added | Matched | `javacard/security/NamedParameterSpec.getInstance(S)Ljavacard/security/NamedParameterSpec;` |
+| 3.1.0 | Added | Matched | `javacard/security/NamedParameterSpec.getName()S` |
+| 3.1.0 | Added | Missing | `javacard/security/PrimalityTestParamSpec` |
+| 3.1.0 | Added | Missing | `javacard/security/PrimalityTestParamSpec.FERMAT_TEST:S` |
+| 3.1.0 | Added | Missing | `javacard/security/PrimalityTestParamSpec.MILLER_RABIN_TEST:S` |
+| 3.1.0 | Added | Missing | `javacard/security/PrimalityTestParamSpec.getRounds()S` |
+| 3.1.0 | Added | Missing | `javacard/security/PrimalityTestParamSpec.getType()S` |
+| 3.1.0 | Added | Missing | `javacard/security/SM4Key` |
+| 3.1.0 | Added | Missing | `javacard/security/SM4Key.getKey([BS)B` |
+| 3.1.0 | Added | Missing | `javacard/security/SM4Key.setKey([BS)V` |
+| 3.1.0 | Added | Matched | `javacard/security/Signature.SIG_CIPHER_EDDSA:B` |
+| 3.1.0 | Added | Matched | `javacard/security/Signature.SIG_CIPHER_EDDSAPH:B` |
+| 3.1.0 | Added | Missing | `javacard/security/Signature.SIG_CIPHER_SM2:B` |
+| 3.1.0 | Added | Missing | `javacard/security/Signature.SIG_CIPHER_SM4_MAC128:B` |
+| 3.1.0 | Added | Matched | `javacard/security/XECKey` |
+| 3.1.0 | Added | Matched | `javacard/security/XECKey.getEncoded([BS)S` |
+| 3.1.0 | Added | Matched | `javacard/security/XECKey.getEncodingLength()S` |
+| 3.1.0 | Added | Matched | `javacard/security/XECKey.getParams()Ljavacard/security/NamedParameterSpec;` |
+| 3.1.0 | Added | Matched | `javacard/security/XECKey.setEncoded([BSS)V` |
+| 3.1.0 | Added | Matched | `javacard/security/XECPrivateKey` |
+| 3.1.0 | Added | Matched | `javacard/security/XECPublicKey` |
+| 3.1.0 | Added | Missing | `javacardx/crypto/Cipher.ALG_AES_CFB:B` |
+| 3.1.0 | Added | Missing | `javacardx/crypto/Cipher.ALG_AES_XTS:B` |
+| 3.1.0 | Added | Missing | `javacardx/crypto/Cipher.CIPHER_AES_CFB:B` |
+| 3.1.0 | Added | Missing | `javacardx/crypto/Cipher.CIPHER_AES_CTR:B` |
+| 3.1.0 | Added | Missing | `javacardx/crypto/Cipher.CIPHER_AES_XTS:B` |
+| 3.1.0 | Added | Missing | `javacardx/crypto/Cipher.CIPHER_SM2:B` |
+| 3.1.0 | Added | Missing | `javacardx/crypto/Cipher.CIPHER_SM4_CBC:B` |
+| 3.1.0 | Added | Missing | `javacardx/crypto/Cipher.CIPHER_SM4_ECB:B` |
+| 3.1.0 | Added | Missing | `javacardx/crypto/Cipher.PAD_ISO9796_MR_SCHEME_2:B` |
+| 3.1.0 | Added | Missing | `javacardx/crypto/Cipher.PAD_ISO9796_MR_SCHEME_3:B` |
+| 3.1.0 | Added | Missing | `javacardx/framework/event/EventListener` |
+| 3.1.0 | Added | Missing | `javacardx/framework/event/EventRegistry` |
+| 3.1.0 | Added | Missing | `javacardx/framework/event/EventRegistry.getEventRegistry(Ljavacardx/framework/event/EventSource;)Ljavacardx/framework/event/EventRegistry;` |
+| 3.1.0 | Added | Missing | `javacardx/framework/event/EventRegistry.register(Ljavacardx/framework/event/EventListener;)V` |
+| 3.1.0 | Added | Missing | `javacardx/framework/event/EventRegistry.unregister(Ljavacardx/framework/event/EventListener;)V` |
+| 3.1.0 | Added | Missing | `javacardx/framework/event/EventSource` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/Buffer` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/Buffer.array()Ljava/lang/Object;` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/Buffer.arrayOffset()I` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/Buffer.capacity()I` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/Buffer.clear()Ljavacardx/framework/nio/Buffer;` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/Buffer.flip()Ljavacardx/framework/nio/Buffer;` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/Buffer.hasArray()Z` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/Buffer.hasRemaining()Z` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/Buffer.isDirect()Z` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/Buffer.isReadOnly()Z` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/Buffer.limit()I` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/Buffer.limit(I)Ljavacardx/framework/nio/Buffer;` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/Buffer.position()I` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/Buffer.position(I)Ljavacardx/framework/nio/Buffer;` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/Buffer.remaining()I` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/Buffer.rewind()Ljavacardx/framework/nio/Buffer;` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/Buffer.slice()Ljavacardx/framework/nio/Buffer;` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/BufferOverflowException` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/BufferOverflowException.<init>()V` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/BufferUnderflowException` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/BufferUnderflowException.<init>()V` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/ByteBuffer` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/ByteBuffer.allocateDirect(I)Ljavacardx/framework/nio/ByteBuffer;` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/ByteBuffer.array()Ljava/lang/Object;` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/ByteBuffer.array()[B` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/ByteBuffer.arrayOffset()I` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/ByteBuffer.asReadOnlyBuffer()Ljavacardx/framework/nio/ByteBuffer;` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/ByteBuffer.compact()Ljavacardx/framework/nio/ByteBuffer;` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/ByteBuffer.compareTo(Ljavacardx/framework/nio/ByteBuffer;)I` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/ByteBuffer.equals(Ljava/lang/Object;)Z` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/ByteBuffer.get()B` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/ByteBuffer.get(I)B` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/ByteBuffer.get([B)Ljavacardx/framework/nio/ByteBuffer;` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/ByteBuffer.get([BII)Ljavacardx/framework/nio/ByteBuffer;` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/ByteBuffer.getInt()I` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/ByteBuffer.getInt(I)I` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/ByteBuffer.getShort()S` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/ByteBuffer.getShort(I)S` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/ByteBuffer.hasArray()Z` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/ByteBuffer.isDirect()Z` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/ByteBuffer.order()Ljavacardx/framework/nio/ByteOrder;` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/ByteBuffer.order(Ljavacardx/framework/nio/ByteOrder;)Ljavacardx/framework/nio/ByteBuffer;` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/ByteBuffer.put(B)Ljavacardx/framework/nio/ByteBuffer;` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/ByteBuffer.put(IB)Ljavacardx/framework/nio/ByteBuffer;` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/ByteBuffer.put(Ljavacardx/framework/nio/ByteBuffer;)Ljavacardx/framework/nio/ByteBuffer;` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/ByteBuffer.put([B)Ljavacardx/framework/nio/ByteBuffer;` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/ByteBuffer.put([BII)Ljavacardx/framework/nio/ByteBuffer;` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/ByteBuffer.putInt(I)Ljavacardx/framework/nio/ByteBuffer;` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/ByteBuffer.putInt(II)Ljavacardx/framework/nio/ByteBuffer;` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/ByteBuffer.putShort(IS)Ljavacardx/framework/nio/ByteBuffer;` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/ByteBuffer.putShort(S)Ljavacardx/framework/nio/ByteBuffer;` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/ByteBuffer.slice()Ljavacardx/framework/nio/Buffer;` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/ByteBuffer.slice()Ljavacardx/framework/nio/ByteBuffer;` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/ByteBuffer.wrap([B)Ljavacardx/framework/nio/ByteBuffer;` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/ByteBuffer.wrap([BII)Ljavacardx/framework/nio/ByteBuffer;` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/ByteOrder` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/ByteOrder.BIG_ENDIAN:Ljavacardx/framework/nio/ByteOrder;` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/ByteOrder.LITTLE_ENDIAN:Ljavacardx/framework/nio/ByteOrder;` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/ReadOnlyBufferException` |
+| 3.1.0 | Added | Matched | `javacardx/framework/nio/ReadOnlyBufferException.<init>()V` |
+| 3.1.0 | Added | Matched | `javacardx/framework/time/DateTimeException` |
+| 3.1.0 | Added | Matched | `javacardx/framework/time/DateTimeException.<init>(S)V` |
+| 3.1.0 | Added | Matched | `javacardx/framework/time/DateTimeException.INVALID_UNIT:S` |
+| 3.1.0 | Added | Matched | `javacardx/framework/time/DateTimeException.INVALID_VALUE:S` |
+| 3.1.0 | Added | Matched | `javacardx/framework/time/DateTimeException.throwIt(S)V` |
+| 3.1.0 | Added | Matched | `javacardx/framework/time/SysTime` |
+| 3.1.0 | Added | Matched | `javacardx/framework/time/SysTime.uptime(Ljavacardx/framework/time/TimeDuration;)V` |
+| 3.1.0 | Added | Matched | `javacardx/framework/time/TimeDuration` |
+| 3.1.0 | Added | Matched | `javacardx/framework/time/TimeDuration.DAYS:S` |
+| 3.1.0 | Added | Matched | `javacardx/framework/time/TimeDuration.HOURS:S` |
+| 3.1.0 | Added | Matched | `javacardx/framework/time/TimeDuration.MICROS:S` |
+| 3.1.0 | Added | Matched | `javacardx/framework/time/TimeDuration.MILLIS:S` |
+| 3.1.0 | Added | Matched | `javacardx/framework/time/TimeDuration.MINUTES:S` |
+| 3.1.0 | Added | Matched | `javacardx/framework/time/TimeDuration.SECONDS:S` |
+| 3.1.0 | Added | Matched | `javacardx/framework/time/TimeDuration.abs()Ljavacardx/framework/time/TimeDuration;` |
+| 3.1.0 | Added | Matched | `javacardx/framework/time/TimeDuration.compareTo(Ljavacardx/framework/time/TimeDuration;)S` |
+| 3.1.0 | Added | Matched | `javacardx/framework/time/TimeDuration.compareTo(SS)S` |
+| 3.1.0 | Added | Matched | `javacardx/framework/time/TimeDuration.getByteLength(S)S` |
+| 3.1.0 | Added | Matched | `javacardx/framework/time/TimeDuration.getInstance(B)Ljavacardx/framework/time/TimeDuration;` |
+| 3.1.0 | Added | Matched | `javacardx/framework/time/TimeDuration.getInstance(BSS)Ljavacardx/framework/time/TimeDuration;` |
+| 3.1.0 | Added | Matched | `javacardx/framework/time/TimeDuration.getMemoryType()B` |
+| 3.1.0 | Added | Matched | `javacardx/framework/time/TimeDuration.isNegative()Z` |
+| 3.1.0 | Added | Matched | `javacardx/framework/time/TimeDuration.minus(Ljavacardx/framework/time/TimeDuration;)Ljavacardx/framework/time/TimeDuration;` |
+| 3.1.0 | Added | Matched | `javacardx/framework/time/TimeDuration.minus(SS)Ljavacardx/framework/time/TimeDuration;` |
+| 3.1.0 | Added | Matched | `javacardx/framework/time/TimeDuration.neg()Ljavacardx/framework/time/TimeDuration;` |
+| 3.1.0 | Added | Matched | `javacardx/framework/time/TimeDuration.plus(Ljavacardx/framework/time/TimeDuration;)Ljavacardx/framework/time/TimeDuration;` |
+| 3.1.0 | Added | Matched | `javacardx/framework/time/TimeDuration.plus(SS)Ljavacardx/framework/time/TimeDuration;` |
+| 3.1.0 | Added | Matched | `javacardx/framework/time/TimeDuration.reset()Ljavacardx/framework/time/TimeDuration;` |
+| 3.1.0 | Added | Matched | `javacardx/framework/time/TimeDuration.set([BSSS)Ljavacardx/framework/time/TimeDuration;` |
+| 3.1.0 | Added | Matched | `javacardx/framework/time/TimeDuration.toBytes([BSSS)S` |
+| 3.1.0 | Added | Matched | `javacardx/framework/util/intx/JCint.makeIntArrayView([ISSSLjavacard/framework/Shareable;)[I` |
+| 3.1.0 | Added | Matched | `javacardx/security/cert/Certificate` |
+| 3.1.0 | Added | Missing | `javacardx/security/cert/Certificate.getPublicKey()Ljavacard/security/PublicKey;` |
+| 3.1.0 | Added | Matched | `javacardx/security/cert/Certificate.getType()S` |
+| 3.1.0 | Added | Missing | `javacardx/security/cert/Certificate.verify(Ljavacard/security/PublicKey;)Z` |
+| 3.1.0 | Added | Matched | `javacardx/security/cert/CertificateException` |
+| 3.1.0 | Added | Matched | `javacardx/security/cert/CertificateException.<init>(S)V` |
+| 3.1.0 | Added | Matched | `javacardx/security/cert/CertificateException.INVALID_ENCODING:S` |
+| 3.1.0 | Added | Matched | `javacardx/security/cert/CertificateException.INVALID_PARAM:S` |
+| 3.1.0 | Added | Matched | `javacardx/security/cert/CertificateException.INVALID_SIGNATURE:S` |
+| 3.1.0 | Added | Matched | `javacardx/security/cert/CertificateException.MISSING_DATA:S` |
+| 3.1.0 | Added | Matched | `javacardx/security/cert/CertificateException.PARSER_HANDLER_EXCEPTION:S` |
+| 3.1.0 | Added | Matched | `javacardx/security/cert/CertificateException.PARSER_HANDLER_INVALID_KEY:S` |
+| 3.1.0 | Added | Matched | `javacardx/security/cert/CertificateException.throwIt(S)V` |
+| 3.1.0 | Added | Matched | `javacardx/security/cert/CertificateParser` |
+| 3.1.0 | Added | Missing | `javacardx/security/cert/CertificateParser$KeyHandler` |
+| 3.1.0 | Added | Missing | `javacardx/security/cert/CertificateParser$KeyHandler.onKey(BS)Ljavacard/security/PublicKey;` |
+| 3.1.0 | Added | Matched | `javacardx/security/cert/CertificateParser$ParserHandler` |
+| 3.1.0 | Added | Matched | `javacardx/security/cert/CertificateParser.TYPE_X509_DER:S` |
+| 3.1.0 | Added | Matched | `javacardx/security/cert/CertificateParser.buildCert([BSSLjavacardx/security/cert/CertificateParser$ParserHandler;)Ljavacardx/security/cert/Certificate;` |
+| 3.1.0 | Added | Missing | `javacardx/security/cert/CertificateParser.buildCert([BSSLjavacardx/security/cert/CertificateParser$ParserHandler;Ljavacard/security/PublicKey;)Ljavacardx/security/cert/Certificate;` |
+| 3.1.0 | Added | Matched | `javacardx/security/cert/CertificateParser.getInstance(S)Ljavacardx/security/cert/CertificateParser;` |
+| 3.1.0 | Added | Matched | `javacardx/security/cert/CertificateParser.parseCert([BSSLjavacardx/security/cert/CertificateParser$ParserHandler;)V` |
+| 3.1.0 | Added | Missing | `javacardx/security/cert/CertificateParser.parseCert([BSSLjavacardx/security/cert/CertificateParser$ParserHandler;Ljavacard/security/PublicKey;)Z` |
+| 3.1.0 | Added | Matched | `javacardx/security/cert/X509Certificate` |
+| 3.1.0 | Added | Matched | `javacardx/security/cert/X509Certificate$ExtensionHandler` |
+| 3.1.0 | Added | Matched | `javacardx/security/cert/X509Certificate$ExtensionHandler.onExtension([BZ[B)Z` |
+| 3.1.0 | Added | Matched | `javacardx/security/cert/X509Certificate$FieldHandler` |
+| 3.1.0 | Added | Matched | `javacardx/security/cert/X509Certificate$FieldHandler.onField(S[B)Z` |
+| 3.1.0 | Added | Matched | `javacardx/security/cert/X509Certificate.FIELD_CERTIFICATE_SIGNATURE:S` |
+| 3.1.0 | Added | Matched | `javacardx/security/cert/X509Certificate.FIELD_CERTIFICATE_SIGNATURE_ALG:S` |
+| 3.1.0 | Added | Matched | `javacardx/security/cert/X509Certificate.FIELD_CERTIFICATE_TBS:S` |
+| 3.1.0 | Added | Matched | `javacardx/security/cert/X509Certificate.FIELD_TBS_ISSUER:S` |
+| 3.1.0 | Added | Matched | `javacardx/security/cert/X509Certificate.FIELD_TBS_ISSUER_UID:S` |
+| 3.1.0 | Added | Matched | `javacardx/security/cert/X509Certificate.FIELD_TBS_NOT_AFTER:S` |
+| 3.1.0 | Added | Matched | `javacardx/security/cert/X509Certificate.FIELD_TBS_NOT_BEFORE:S` |
+| 3.1.0 | Added | Matched | `javacardx/security/cert/X509Certificate.FIELD_TBS_PUBLIC_KEY_INFO:S` |
+| 3.1.0 | Added | Matched | `javacardx/security/cert/X509Certificate.FIELD_TBS_SERIAL_NUMBER:S` |
+| 3.1.0 | Added | Matched | `javacardx/security/cert/X509Certificate.FIELD_TBS_SIGNATURE_ALG:S` |
+| 3.1.0 | Added | Matched | `javacardx/security/cert/X509Certificate.FIELD_TBS_SUBJECT:S` |
+| 3.1.0 | Added | Matched | `javacardx/security/cert/X509Certificate.FIELD_TBS_SUBJECT_UID:S` |
+| 3.1.0 | Added | Matched | `javacardx/security/cert/X509Certificate.FIELD_TBS_VERSION:S` |
+| 3.1.0 | Added | Matched | `javacardx/security/cert/X509Certificate.getExtension([BSS)[B` |
+| 3.1.0 | Added | Matched | `javacardx/security/cert/X509Certificate.getExtensions(Ljavacardx/security/cert/X509Certificate$ExtensionHandler;)V` |
+| 3.1.0 | Added | Matched | `javacardx/security/cert/X509Certificate.getField(S)[B` |
+| 3.1.0 | Added | Matched | `javacardx/security/cert/X509Certificate.getVersion()S` |
+| 3.1.0 | Added | Matched | `javacardx/security/derivation/DerivationFunction` |
+| 3.1.0 | Added | Matched | `javacardx/security/derivation/DerivationFunction$OneShot` |
+| 3.1.0 | Added | Matched | `javacardx/security/derivation/DerivationFunction$OneShot.close()V` |
+| 3.1.0 | Added | Matched | `javacardx/security/derivation/DerivationFunction$OneShot.getAlgorithm()S` |
+| 3.1.0 | Added | Matched | `javacardx/security/derivation/DerivationFunction$OneShot.init(Ljavacard/security/AlgorithmParameterSpec;)V` |
+| 3.1.0 | Added | Matched | `javacardx/security/derivation/DerivationFunction$OneShot.lastBytes(Ljavacard/security/SecretKey;)S` |
+| 3.1.0 | Added | Matched | `javacardx/security/derivation/DerivationFunction$OneShot.lastBytes([BSS)S` |
+| 3.1.0 | Added | Matched | `javacardx/security/derivation/DerivationFunction$OneShot.nextBytes(Ljavacard/security/SecretKey;)S` |
+| 3.1.0 | Added | Matched | `javacardx/security/derivation/DerivationFunction$OneShot.nextBytes([BSS)S` |
+| 3.1.0 | Added | Matched | `javacardx/security/derivation/DerivationFunction$OneShot.open(B)Ljavacardx/security/derivation/DerivationFunction$OneShot;` |
+| 3.1.0 | Added | Matched | `javacardx/security/derivation/DerivationFunction.<init>()V` |
+| 3.1.0 | Added | Matched | `javacardx/security/derivation/DerivationFunction.ALG_KDF_ANSI_X9_63:S` |
+| 3.1.0 | Added | Matched | `javacardx/security/derivation/DerivationFunction.ALG_KDF_COUNTER_MODE:S` |
+| 3.1.0 | Added | Matched | `javacardx/security/derivation/DerivationFunction.ALG_KDF_DPI_MODE:S` |
+| 3.1.0 | Added | Matched | `javacardx/security/derivation/DerivationFunction.ALG_KDF_FEEDBACK_MODE:S` |
+| 3.1.0 | Added | Matched | `javacardx/security/derivation/DerivationFunction.ALG_KDF_HKDF:S` |
+| 3.1.0 | Added | Matched | `javacardx/security/derivation/DerivationFunction.ALG_KDF_ICAO_MRTD:S` |
+| 3.1.0 | Added | Matched | `javacardx/security/derivation/DerivationFunction.ALG_KDF_IEEE_1363:S` |
+| 3.1.0 | Added | Matched | `javacardx/security/derivation/DerivationFunction.ALG_PRF_TLS11:S` |
+| 3.1.0 | Added | Matched | `javacardx/security/derivation/DerivationFunction.ALG_PRF_TLS12:S` |
+| 3.1.0 | Added | Matched | `javacardx/security/derivation/DerivationFunction.getAlgorithm()S` |
+| 3.1.0 | Added | Matched | `javacardx/security/derivation/DerivationFunction.getInstance(SZ)Ljavacardx/security/derivation/DerivationFunction;` |
+| 3.1.0 | Added | Matched | `javacardx/security/derivation/DerivationFunction.init(Ljavacard/security/AlgorithmParameterSpec;)V` |
+| 3.1.0 | Added | Matched | `javacardx/security/derivation/DerivationFunction.lastBytes(Ljavacard/security/SecretKey;)S` |
+| 3.1.0 | Added | Matched | `javacardx/security/derivation/DerivationFunction.lastBytes([BSS)S` |
+| 3.1.0 | Added | Matched | `javacardx/security/derivation/DerivationFunction.nextBytes(Ljavacard/security/SecretKey;)S` |
+| 3.1.0 | Added | Matched | `javacardx/security/derivation/DerivationFunction.nextBytes([BSS)S` |
+| 3.1.0 | Added | Missing | `javacardx/security/derivation/KDFAnsiX963Spec` |
+| 3.1.0 | Added | Missing | `javacardx/security/derivation/KDFAnsiX963Spec.getAlgorithm()B` |
+| 3.1.0 | Added | Missing | `javacardx/security/derivation/KDFAnsiX963Spec.getOutputLength()S` |
+| 3.1.0 | Added | Missing | `javacardx/security/derivation/KDFAnsiX963Spec.getSecret()[B` |
+| 3.1.0 | Added | Missing | `javacardx/security/derivation/KDFAnsiX963Spec.getSharedInfo()[B` |
+| 3.1.0 | Added | Matched | `javacardx/security/derivation/KDFCounterModeSpec` |
+| 3.1.0 | Added | Matched | `javacardx/security/derivation/KDFCounterModeSpec.getAlgorithm()B` |
+| 3.1.0 | Added | Matched | `javacardx/security/derivation/KDFCounterModeSpec.getCounterLength()S` |
+| 3.1.0 | Added | Matched | `javacardx/security/derivation/KDFCounterModeSpec.getInputDataAfterCounter()[B` |
+| 3.1.0 | Added | Matched | `javacardx/security/derivation/KDFCounterModeSpec.getInputDataBeforeCounter()[B` |
+| 3.1.0 | Added | Matched | `javacardx/security/derivation/KDFCounterModeSpec.getOutputLength()S` |
+| 3.1.0 | Added | Matched | `javacardx/security/derivation/KDFCounterModeSpec.getSecret()Ljavacard/security/SecretKey;` |
+| 3.1.0 | Added | Missing | `javacardx/security/derivation/KDFDoublePipelineIterationModeSpec` |
+| 3.1.0 | Added | Missing | `javacardx/security/derivation/KDFDoublePipelineIterationModeSpec.getAlgorithm()B` |
+| 3.1.0 | Added | Missing | `javacardx/security/derivation/KDFDoublePipelineIterationModeSpec.getCounterLength()S` |
+| 3.1.0 | Added | Missing | `javacardx/security/derivation/KDFDoublePipelineIterationModeSpec.getInputData()[B` |
+| 3.1.0 | Added | Missing | `javacardx/security/derivation/KDFDoublePipelineIterationModeSpec.getOutputLength()S` |
+| 3.1.0 | Added | Missing | `javacardx/security/derivation/KDFDoublePipelineIterationModeSpec.getSecret()Ljavacard/security/SecretKey;` |
+| 3.1.0 | Added | Missing | `javacardx/security/derivation/KDFFeedbackModeSpec` |
+| 3.1.0 | Added | Missing | `javacardx/security/derivation/KDFFeedbackModeSpec.getAlgorithm()B` |
+| 3.1.0 | Added | Missing | `javacardx/security/derivation/KDFFeedbackModeSpec.getCounterLength()S` |
+| 3.1.0 | Added | Missing | `javacardx/security/derivation/KDFFeedbackModeSpec.getIV()[B` |
+| 3.1.0 | Added | Missing | `javacardx/security/derivation/KDFFeedbackModeSpec.getInputData()[B` |
+| 3.1.0 | Added | Missing | `javacardx/security/derivation/KDFFeedbackModeSpec.getOutputLength()S` |
+| 3.1.0 | Added | Missing | `javacardx/security/derivation/KDFFeedbackModeSpec.getSecret()Ljavacard/security/SecretKey;` |
+| 3.1.0 | Added | Matched | `javacardx/security/derivation/KDFHmacSpec` |
+| 3.1.0 | Added | Matched | `javacardx/security/derivation/KDFHmacSpec.getAlgorithm()B` |
+| 3.1.0 | Added | Matched | `javacardx/security/derivation/KDFHmacSpec.getInfo()[B` |
+| 3.1.0 | Added | Matched | `javacardx/security/derivation/KDFHmacSpec.getOutputLength()S` |
+| 3.1.0 | Added | Matched | `javacardx/security/derivation/KDFHmacSpec.getSalt()[B` |
+| 3.1.0 | Added | Matched | `javacardx/security/derivation/KDFHmacSpec.getSecret()[B` |
+| 3.1.0 | Added | Missing | `javacardx/security/derivation/KDFIcaoMrtdSpec` |
+| 3.1.0 | Added | Missing | `javacardx/security/derivation/KDFIcaoMrtdSpec.getAlgorithm()B` |
+| 3.1.0 | Added | Missing | `javacardx/security/derivation/KDFIcaoMrtdSpec.getCounter()[B` |
+| 3.1.0 | Added | Missing | `javacardx/security/derivation/KDFIcaoMrtdSpec.getSecret()[B` |
+| 3.1.0 | Added | Missing | `javacardx/security/derivation/KDFIeee1363Spec` |
+| 3.1.0 | Added | Missing | `javacardx/security/derivation/KDFIeee1363Spec.getAlgorithm()B` |
+| 3.1.0 | Added | Missing | `javacardx/security/derivation/KDFIeee1363Spec.getParameters()[B` |
+| 3.1.0 | Added | Missing | `javacardx/security/derivation/KDFIeee1363Spec.getSecret()[B` |
+| 3.1.0 | Added | Missing | `javacardx/security/derivation/TLSPseudoRandomFunctionSpec` |
+| 3.1.0 | Added | Missing | `javacardx/security/derivation/TLSPseudoRandomFunctionSpec.getSecret()Ljavacard/security/SecretKey;` |
+| 3.1.0 | Added | Missing | `javacardx/security/derivation/TLSPseudoRandomFunctionSpec.getSeed()[B` |
+| 3.1.0 | Added | Matched | `javacardx/security/util/MonotonicCounter` |
+| 3.1.0 | Added | Matched | `javacardx/security/util/MonotonicCounter.compareTo(Ljavacardx/security/util/MonotonicCounter;)S` |
+| 3.1.0 | Added | Matched | `javacardx/security/util/MonotonicCounter.compareTo([BSS)S` |
+| 3.1.0 | Added | Matched | `javacardx/security/util/MonotonicCounter.equalsMax()Z` |
+| 3.1.0 | Added | Matched | `javacardx/security/util/MonotonicCounter.get([BS)S` |
+| 3.1.0 | Added | Matched | `javacardx/security/util/MonotonicCounter.getInstance(SB)Ljavacardx/security/util/MonotonicCounter;` |
+| 3.1.0 | Added | Matched | `javacardx/security/util/MonotonicCounter.getMemoryType()B` |
+| 3.1.0 | Added | Matched | `javacardx/security/util/MonotonicCounter.getSize()S` |
+| 3.1.0 | Added | Matched | `javacardx/security/util/MonotonicCounter.incrementBy(S)S` |
+| 3.1.0 | Added | Matched | `javacardx/security/util/MonotonicCounter.setValue([BSS)S` |
+| 3.2.0 | Added | Matched | `javacard/framework/APDU.LC_ENCODING_NO:B` |
+| 3.2.0 | Added | Matched | `javacard/framework/APDU.LC_ENCODING_TYPE_4:B` |
+| 3.2.0 | Added | Matched | `javacard/framework/APDU.LC_ENCODING_TYPE_4_TYPE_16:B` |
+| 3.2.0 | Added | Matched | `javacard/framework/APDU.getLogicalChannelEncoding()B` |
+| 3.2.0 | Added | Matched | `javacard/framework/JCSystem.getAvailableMemory([BSB)V` |
+| 3.2.0 | Added | Matched | `javacard/security/InitializedMessageDigest$OneShot.doIntermediateMessageDigest([BS)S` |
+| 3.2.0 | Changed | Changed | `javacard/security/KeyAgreement.ALG_EC_SVDP_DH:B` |
+| 3.2.0 | Changed | Changed | `javacard/security/KeyAgreement.ALG_EC_SVDP_DHC:B` |
+| 3.2.0 | Added | Missing | `javacard/security/KeyAgreement.ALG_SM2_WITH_CONFIRMATION:B` |
+| 3.2.0 | Added | Missing | `javacard/security/KeyAgreement.init(Ljavacard/security/PrivateKey;Ljavacard/security/AlgorithmParameterSpec;)V` |
+| 3.2.0 | Added | Matched | `javacard/security/MessageDigest$OneShot.doIntermediateMessageDigest([BS)S` |
+| 3.2.0 | Added | Matched | `javacard/security/MessageDigest.doIntermediateMessageDigest([BS)S` |
+| 3.2.0 | Added | Matched | `javacard/security/MessageDigest.isIntermediateMessageDigestSupported(B)Z` |
+| 3.2.0 | Changed | Changed | `javacard/security/RandomData.getInstance(B)Ljavacard/security/RandomData;` |
+| 3.2.0 | Added | Matched | `javacard/security/RandomData.getInstance(BZ)Ljavacard/security/RandomData;` |
+| 3.2.0 | Added | Missing | `javacard/security/SM2KeyAgreementParameterSpec` |
+| 3.2.0 | Added | Missing | `javacard/security/SM2KeyAgreementParameterSpec.getConfirmationValue()[B` |
+| 3.2.0 | Added | Missing | `javacard/security/SM2KeyAgreementParameterSpec.getEphemeralPrivateKey()Ljavacard/security/XECPrivateKey;` |
+| 3.2.0 | Added | Missing | `javacard/security/SM2KeyAgreementParameterSpec.getEphemeralPublicKey()[B` |
+| 3.2.0 | Added | Missing | `javacard/security/SM2KeyAgreementParameterSpec.getInitiatorID()[B` |
+| 3.2.0 | Added | Missing | `javacard/security/SM2KeyAgreementParameterSpec.getLength()S` |
+| 3.2.0 | Added | Missing | `javacard/security/SM2KeyAgreementParameterSpec.getResponderID()[B` |
+| 3.2.0 | Added | Missing | `javacard/security/SM2KeyAgreementParameterSpec.isInitiator()Z` |
+| 3.2.0 | Added | Matched | `javacard/security/Signature.SIG_CIPHER_EDDSAPH_ED25519:B` |
+| 3.2.0 | Added | Matched | `javacard/security/Signature.SIG_CIPHER_EDDSAPH_ED448:B` |
+| 3.2.0 | Added | Matched | `javacard/security/Signature.SIG_CIPHER_EDDSA_ED25519:B` |
+| 3.2.0 | Added | Matched | `javacard/security/Signature.SIG_CIPHER_EDDSA_ED448:B` |
+| 3.2.0 | Added | Missing | `javacardx/biometry/OwnerBioTemplate.clear()V` |
+| 3.2.0 | Added | Missing | `javacardx/biometry1toN/OwnerBioTemplateData.clear()V` |
+| 3.2.0 | Added | Missing | `javacardx/crypto/Cipher.PAD_ISO9796_MR_SCHEME_1_OPT_2:B` |
+| 3.2.0 | Added | Missing | `javacardx/crypto/Cipher.PAD_ISO9796_MR_SCHEME_2_OPT_2:B` |
+| 3.2.0 | Added | Missing | `javacardx/crypto/Cipher.PAD_ISO9796_MR_SCHEME_3_OPT_2:B` |
+| 3.2.0 | Added | Matched | `javacardx/crypto/Cipher.PAD_PKCS1_OAEP_EXT_PARAMETERS:B` |
+| 3.2.0 | Added | Matched | `javacardx/crypto/Cipher.PAD_PKCS1_PSS_EXT_PARAMETERS:B` |
+| 3.2.0 | Added | Matched | `javacardx/security/derivation/DerivationFunction.ALG_HKDF_EXPAND_LABEL_TLS13:S` |
+| 3.2.0 | Added | Matched | `javacardx/security/derivation/TLSKDFExpandLabelSpec` |
+| 3.2.0 | Added | Matched | `javacardx/security/derivation/TLSKDFExpandLabelSpec.LABEL_PREFIX_DTLS13:S` |
+| 3.2.0 | Added | Matched | `javacardx/security/derivation/TLSKDFExpandLabelSpec.LABEL_PREFIX_TLS13:S` |
+| 3.2.0 | Added | Matched | `javacardx/security/derivation/TLSKDFExpandLabelSpec.getAlgorithm()B` |
+| 3.2.0 | Added | Matched | `javacardx/security/derivation/TLSKDFExpandLabelSpec.getContext()[B` |
+| 3.2.0 | Added | Matched | `javacardx/security/derivation/TLSKDFExpandLabelSpec.getLabel()[B` |
+| 3.2.0 | Added | Matched | `javacardx/security/derivation/TLSKDFExpandLabelSpec.getLabelPrefix()S` |
+| 3.2.0 | Added | Matched | `javacardx/security/derivation/TLSKDFExpandLabelSpec.getOutputLength()S` |
+| 3.2.0 | Added | Matched | `javacardx/security/derivation/TLSKDFExpandLabelSpec.getSecret()[B` |
 
 ## SDK revision differences
 
@@ -127,26 +504,26 @@ The symbol links point to the corresponding Oracle class. For older and preview 
 |---|---|---|---|---|---|---|
 | `javacard/framework/AID.hashCode()I` | host | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
 | `javacard/framework/AID.toString()Ljava/lang/String;` | host | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacard/framework/APDU.LC_ENCODING_NO:B`][javacard/framework/APDU] | 3.2.0 | missing | `25 0 null` | `-` | both SDKs 3.2.0, preview-final, preview | Open |
-| [`javacard/framework/APDU.LC_ENCODING_TYPE_4:B`][javacard/framework/APDU] | 3.2.0 | missing | `25 1 null` | `-` | both SDKs 3.2.0, preview-final, preview | Open |
-| [`javacard/framework/APDU.LC_ENCODING_TYPE_4_TYPE_16:B`][javacard/framework/APDU] | 3.2.0 | missing | `25 2 null` | `-` | both SDKs 3.2.0, preview-final, preview | Open |
+| [`javacard/framework/APDU.LC_ENCODING_NO:B`][javacard/framework/APDU] | 3.2.0 | host only | `-` | `25 0 null` | both SDKs 3.0.4, 3.0.5, 3.1.0 | Open |
+| [`javacard/framework/APDU.LC_ENCODING_TYPE_4:B`][javacard/framework/APDU] | 3.2.0 | host only | `-` | `25 1 null` | both SDKs 3.0.4, 3.0.5, 3.1.0 | Open |
+| [`javacard/framework/APDU.LC_ENCODING_TYPE_4_TYPE_16:B`][javacard/framework/APDU] | 3.2.0 | host only | `-` | `25 2 null` | both SDKs 3.0.4, 3.0.5, 3.1.0 | Open |
 | [`javacard/framework/APDU.PROTOCOL_MEDIA_CONTACTLESS_TYPE_F:B`][javacard/framework/APDU] | 3.0.5 | host only | `-` | `25 -80 null` | both SDKs 3.0.4 | Open |
 | [`javacard/framework/APDU.PROTOCOL_MEDIA_HCI_APDU_GATE:B`][javacard/framework/APDU] | 3.0.5 | changed | `131097 -80 null` | `25 -80 null` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
 | [`javacard/framework/APDU.PROTOCOL_MEDIA_HCI_APDU_GATE:B`][javacard/framework/APDU] | 3.0.5 | host only | `-` | `25 -80 null` | both SDKs 3.0.4 | Open |
 | [`javacard/framework/APDU.getLogicalChannelEncoding()B`][javacard/framework/APDU] | 3.2.0 | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0 | Channel |
 | [`javacard/framework/APDU.setOutgoing()S`][javacard/framework/APDU] | 3.0.4 | changed | `1 [javacard/framework/APDUException] null` | `1 [javacard/framework/APDUException, javacard/framework/ISOException] null` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
 | [`javacard/framework/APDU.setOutgoingNoChaining()S`][javacard/framework/APDU] | 3.0.4 | changed | `1 [javacard/framework/APDUException] null` | `1 [javacard/framework/APDUException, javacard/framework/ISOException] null` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacard/framework/ISO7816.SW_AUTHENTICATION_METHOD_BLOCKED:S`][javacard/framework/ISO7816] | 3.1.0 | missing | `25 27011 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
+| [`javacard/framework/ISO7816.SW_AUTHENTICATION_METHOD_BLOCKED:S`][javacard/framework/ISO7816] | 3.1.0 | host only | `-` | `25 27011 null` | both SDKs 3.0.4, 3.0.5 | Open |
 | [`javacard/framework/JCSystem.ATTR_READABLE_VIEW:S`][javacard/framework/JCSystem] | 3.1.0 | host only | `-` | `25 1 null` | both SDKs 3.0.4, 3.0.5 | Open |
 | [`javacard/framework/JCSystem.ATTR_WRITABLE_VIEW:S`][javacard/framework/JCSystem] | 3.1.0 | host only | `-` | `25 2 null` | both SDKs 3.0.4, 3.0.5 | Open |
-| [`javacard/framework/JCSystem.getAttributes(Ljava/lang/Object;)S`][javacard/framework/JCSystem] | 3.1.0 | missing | `9 [javacard/framework/SystemException] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
+| [`javacard/framework/JCSystem.getAttributes(Ljava/lang/Object;)S`][javacard/framework/JCSystem] | 3.1.0 | host only | `-` | `9 [javacard/framework/SystemException] null` | both SDKs 3.0.4, 3.0.5 | View |
 | [`javacard/framework/JCSystem.getAvailableMemory([BSB)V`][javacard/framework/JCSystem] | 3.2.0 | host only | `-` | `9 [javacard/framework/SystemException] null` | both SDKs 3.0.4, 3.0.5, 3.1.0 | Memory |
 | [`javacard/framework/JCSystem.isArrayView(Ljava/lang/Object;)Z`][javacard/framework/JCSystem] | 3.1.0 | host only | `-` | `9 [] null` | both SDKs 3.0.4, 3.0.5 | View |
 | [`javacard/framework/JCSystem.makeArrayView(Ljava/lang/Object;SSSLjavacard/framework/Shareable;)Ljava/lang/Object;`][javacard/framework/JCSystem] | 3.1.0 | host only | `-` | `9 [] null` | both SDKs 3.0.4, 3.0.5 | View |
-| [`javacard/framework/JCSystem.makeBooleanArrayView([ZSSSLjavacard/framework/Shareable;)[Z`][javacard/framework/JCSystem] | 3.1.0 | missing | `9 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
+| [`javacard/framework/JCSystem.makeBooleanArrayView([ZSSSLjavacard/framework/Shareable;)[Z`][javacard/framework/JCSystem] | 3.1.0 | host only | `-` | `9 [] null` | both SDKs 3.0.4, 3.0.5 | View |
 | [`javacard/framework/JCSystem.makeByteArrayView([BSSSLjavacard/framework/Shareable;)[B`][javacard/framework/JCSystem] | 3.1.0 | host only | `-` | `9 [] null` | both SDKs 3.0.4, 3.0.5 | View |
 | [`javacard/framework/JCSystem.makeGlobalArray(BS)Ljava/lang/Object;`][javacard/framework/JCSystem] | 3.0.4 | changed | `9 [java/lang/NegativeArraySizeException, javacard/framework/SystemException] null` | `9 [] null` | both SDKs 3.0.4 | Open |
-| [`javacard/framework/JCSystem.makeShortArrayView([SSSSLjavacard/framework/Shareable;)[S`][javacard/framework/JCSystem] | 3.1.0 | missing | `9 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
+| [`javacard/framework/JCSystem.makeShortArrayView([SSSSLjavacard/framework/Shareable;)[S`][javacard/framework/JCSystem] | 3.1.0 | host only | `-` | `9 [] null` | both SDKs 3.0.4, 3.0.5 | View |
 | [`javacard/framework/OwnerPINBuilder`][javacard/framework/OwnerPINBuilder] | 3.0.5 | host only | `-` | `33 java/lang/Object [] null` | both SDKs 3.0.4 | Open |
 | [`javacard/framework/OwnerPINBuilder.OWNER_PIN:B`][javacard/framework/OwnerPINBuilder] | 3.0.5 | host only | `-` | `25 1 null` | both SDKs 3.0.4 | Open |
 | [`javacard/framework/OwnerPINBuilder.OWNER_PIN_X:B`][javacard/framework/OwnerPINBuilder] | 3.0.5 | host only | `-` | `25 2 null` | both SDKs 3.0.4 | Open |
@@ -161,11 +538,11 @@ The symbol links point to the corresponding Oracle class. For older and preview 
 | [`javacard/framework/OwnerPINxWithPredecrement.check([BSB)Z`][javacard/framework/OwnerPINxWithPredecrement] | 3.0.5 | host only | `-` | `1025 [javacard/framework/PINException, java/lang/ArrayIndexOutOfBoundsException, java/lang/NullPointerException] null` | both SDKs 3.0.4 | Open |
 | [`javacard/framework/OwnerPINxWithPredecrement.decrementTriesRemaining()B`][javacard/framework/OwnerPINxWithPredecrement] | 3.0.5 | host only | `-` | `1025 [] null` | both SDKs 3.0.4 | Open |
 | [`javacard/framework/PINException.ILLEGAL_STATE:S`][javacard/framework/PINException] | 3.0.5 | host only | `-` | `25 2 null` | both SDKs 3.0.4 | Open |
-| [`javacard/framework/Resources`][javacard/framework/Resources] | 3.1.0 | missing | `49 java/lang/Object [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacard/framework/Resources.getResources()Ljavacard/framework/Resources;`][javacard/framework/Resources] | 3.1.0 | missing | `9 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacard/framework/Resources.getSize(S)S`][javacard/framework/Resources] | 3.1.0 | missing | `1 [java/io/IOException] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacard/framework/Resources.getView(S)[B`][javacard/framework/Resources] | 3.1.0 | missing | `1 [java/io/IOException] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacard/framework/Resources.getView(SSS)[B`][javacard/framework/Resources] | 3.1.0 | missing | `1 [java/io/IOException] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
+| [`javacard/framework/Resources`][javacard/framework/Resources] | 3.1.0 | host only | `-` | `49 java/lang/Object [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacard/framework/Resources.getResources()Ljavacard/framework/Resources;`][javacard/framework/Resources] | 3.1.0 | host only | `-` | `9 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacard/framework/Resources.getSize(S)S`][javacard/framework/Resources] | 3.1.0 | host only | `-` | `1 [java/io/IOException] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacard/framework/Resources.getView(S)[B`][javacard/framework/Resources] | 3.1.0 | host only | `-` | `1 [java/io/IOException] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacard/framework/Resources.getView(SSS)[B`][javacard/framework/Resources] | 3.1.0 | host only | `-` | `1 [java/io/IOException] null` | both SDKs 3.0.4, 3.0.5 | Open |
 | [`javacard/framework/SensitiveArrays`][javacard/framework/SensitiveArrays] | 3.0.5 | host only | `-` | `33 java/lang/Object [] null` | both SDKs 3.0.4 | Open |
 | [`javacard/framework/SensitiveArrays.assertIntegrity(Ljava/lang/Object;)V`][javacard/framework/SensitiveArrays] | 3.0.5 | host only | `-` | `9 [] null` | both SDKs 3.0.4 | Open |
 | [`javacard/framework/SensitiveArrays.clearArray(Ljava/lang/Object;)S`][javacard/framework/SensitiveArrays] | 3.0.5 | host only | `-` | `9 [javacard/framework/TransactionException] null` | both SDKs 3.0.4 | Open |
@@ -254,13 +631,13 @@ The symbol links point to the corresponding Oracle class. For older and preview 
 | [`javacard/security/DHPublicKey.getY([BS)S`][javacard/security/DHPublicKey] | 3.0.5 | host only | `-` | `1025 [] null` | both SDKs 3.0.4 | Open |
 | [`javacard/security/DHPublicKey.setY([BSS)V`][javacard/security/DHPublicKey] | 3.0.5 | host only | `-` | `1025 [javacard/security/CryptoException] null` | both SDKs 3.0.4 | Open |
 | [`javacard/security/ECKey.copyDomainParametersFrom(Ljavacard/security/ECKey;)V`][javacard/security/ECKey] | 3.0.5 | host only | `-` | `1025 [javacard/security/CryptoException] null` | both SDKs 3.0.4 | Open |
-| [`javacard/security/GenericSecretKey`][javacard/security/GenericSecretKey] | 3.1.0 | missing | `1537 java/lang/Object [javacard/security/SecretKey] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacard/security/GenericSecretKey.getKey([BS)S`][javacard/security/GenericSecretKey] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacard/security/GenericSecretKey.setKey([BSS)V`][javacard/security/GenericSecretKey] | 3.1.0 | missing | `1025 [javacard/security/CryptoException, java/lang/NullPointerException, java/lang/ArrayIndexOutOfBoundsException] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
+| [`javacard/security/GenericSecretKey`][javacard/security/GenericSecretKey] | 3.1.0 | host only | `-` | `1537 java/lang/Object [javacard/security/SecretKey] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacard/security/GenericSecretKey.getKey([BS)S`][javacard/security/GenericSecretKey] | 3.1.0 | host only | `-` | `1025 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacard/security/GenericSecretKey.setKey([BSS)V`][javacard/security/GenericSecretKey] | 3.1.0 | host only | `-` | `1025 [javacard/security/CryptoException, java/lang/NullPointerException, java/lang/ArrayIndexOutOfBoundsException] null` | both SDKs 3.0.4, 3.0.5 | Open |
 | [`javacard/security/InitializedMessageDigest$OneShot`][javacard/security/InitializedMessageDigest.OneShot] | 3.0.5 | host only | `-` | `49 javacard/security/InitializedMessageDigest [] null` | both SDKs 3.0.4 | Open |
 | [`javacard/security/InitializedMessageDigest$OneShot.close()V`][javacard/security/InitializedMessageDigest.OneShot] | 3.0.5 | host only | `-` | `1 [] null` | both SDKs 3.0.4 | Open |
 | [`javacard/security/InitializedMessageDigest$OneShot.doFinal([BSS[BS)S`][javacard/security/InitializedMessageDigest.OneShot] | 3.0.5 | host only | `-` | `1 [javacard/security/CryptoException] null` | both SDKs 3.0.4 | Open |
-| [`javacard/security/InitializedMessageDigest$OneShot.doIntermediateMessageDigest([BS)S`][javacard/security/InitializedMessageDigest.OneShot] | 3.2.0 | missing | `1 [javacard/security/CryptoException] null` | `-` | both SDKs 3.2.0, preview-final, preview | Open |
+| [`javacard/security/InitializedMessageDigest$OneShot.doIntermediateMessageDigest([BS)S`][javacard/security/InitializedMessageDigest.OneShot] | 3.2.0 | host only | `-` | `1 [javacard/security/CryptoException] null` | both SDKs 3.0.4, 3.0.5, 3.1.0 | Open |
 | [`javacard/security/InitializedMessageDigest$OneShot.getAlgorithm()B`][javacard/security/InitializedMessageDigest.OneShot] | 3.0.5 | host only | `-` | `1 [] null` | both SDKs 3.0.4 | Open |
 | [`javacard/security/InitializedMessageDigest$OneShot.getLength()B`][javacard/security/InitializedMessageDigest.OneShot] | 3.0.5 | host only | `-` | `1 [] null` | both SDKs 3.0.4 | Open |
 | [`javacard/security/InitializedMessageDigest$OneShot.open(B)Ljavacard/security/InitializedMessageDigest$OneShot;`][javacard/security/InitializedMessageDigest.OneShot] | 3.0.5 | host only | `-` | `25 [javacard/security/CryptoException] null` | both SDKs 3.0.4 | Open |
@@ -275,7 +652,7 @@ The symbol links point to the corresponding Oracle class. For older and preview 
 | [`javacard/security/KeyAgreement.ALG_EC_SVDP_DH_PLAIN_XY:B`][javacard/security/KeyAgreement] | 3.0.5 | host only | `-` | `25 6 null` | both SDKs 3.0.4 | Open |
 | [`javacard/security/KeyAgreement.ALG_SM2:B`][javacard/security/KeyAgreement] | 3.1.0 | missing | `25 9 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
 | [`javacard/security/KeyAgreement.ALG_SM2_WITH_CONFIRMATION:B`][javacard/security/KeyAgreement] | 3.2.0 | missing | `25 10 null` | `-` | both SDKs 3.2.0, preview-final, preview | Open |
-| [`javacard/security/KeyAgreement.ALG_XDH:B`][javacard/security/KeyAgreement] | 3.1.0 | missing | `25 8 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
+| [`javacard/security/KeyAgreement.ALG_XDH:B`][javacard/security/KeyAgreement] | 3.1.0 | host only | `-` | `25 8 null` | both SDKs 3.0.4, 3.0.5 | Open |
 | [`javacard/security/KeyAgreement.init(Ljavacard/security/PrivateKey;Ljavacard/security/AlgorithmParameterSpec;)V`][javacard/security/KeyAgreement] | 3.2.0 | missing | `1025 [javacard/security/CryptoException] null` | `-` | both SDKs 3.2.0, preview-final, preview | Open |
 | [`javacard/security/KeyBuilder.ALG_TYPE_DH_PARAMETERS:B`][javacard/security/KeyBuilder] | 3.0.5 | host only | `-` | `25 19 null` | both SDKs 3.0.4 | Open |
 | [`javacard/security/KeyBuilder.ALG_TYPE_DH_PRIVATE:B`][javacard/security/KeyBuilder] | 3.0.5 | host only | `-` | `25 15 null` | both SDKs 3.0.4 | Open |
@@ -283,7 +660,7 @@ The symbol links point to the corresponding Oracle class. For older and preview 
 | [`javacard/security/KeyBuilder.ALG_TYPE_DSA_PARAMETERS:B`][javacard/security/KeyBuilder] | 3.0.5 | host only | `-` | `25 18 null` | both SDKs 3.0.4 | Open |
 | [`javacard/security/KeyBuilder.ALG_TYPE_EC_F2M_PARAMETERS:B`][javacard/security/KeyBuilder] | 3.0.5 | host only | `-` | `25 16 null` | both SDKs 3.0.4 | Open |
 | [`javacard/security/KeyBuilder.ALG_TYPE_EC_FP_PARAMETERS:B`][javacard/security/KeyBuilder] | 3.0.5 | host only | `-` | `25 17 null` | both SDKs 3.0.4 | Open |
-| [`javacard/security/KeyBuilder.ALG_TYPE_GENERIC_SECRET:B`][javacard/security/KeyBuilder] | 3.1.0 | missing | `25 20 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
+| [`javacard/security/KeyBuilder.ALG_TYPE_GENERIC_SECRET:B`][javacard/security/KeyBuilder] | 3.1.0 | host only | `-` | `25 20 null` | both SDKs 3.0.4, 3.0.5 | Open |
 | [`javacard/security/KeyBuilder.ALG_TYPE_SM4:B`][javacard/security/KeyBuilder] | 3.1.0 | missing | `25 21 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
 | [`javacard/security/KeyBuilder.ATTR_PRIVATE:S`][javacard/security/KeyBuilder] | 3.1.0 | host only | `-` | `25 -32768 null` | both SDKs 3.0.4, 3.0.5 | Open |
 | [`javacard/security/KeyBuilder.ATTR_PUBLIC:S`][javacard/security/KeyBuilder] | 3.1.0 | host only | `-` | `25 0 null` | both SDKs 3.0.4, 3.0.5 | Open |
@@ -302,20 +679,20 @@ The symbol links point to the corresponding Oracle class. For older and preview 
 | [`javacard/security/KeyBuilder.TYPE_DSA_PARAMETERS:B`][javacard/security/KeyBuilder] | 3.1.0 | missing | `25 39 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
 | [`javacard/security/KeyBuilder.TYPE_EC_F2M_PARAMETERS:B`][javacard/security/KeyBuilder] | 3.1.0 | missing | `25 40 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
 | [`javacard/security/KeyBuilder.TYPE_EC_FP_PARAMETERS:B`][javacard/security/KeyBuilder] | 3.1.0 | missing | `25 41 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacard/security/KeyBuilder.TYPE_GENERIC_SECRET:B`][javacard/security/KeyBuilder] | 3.1.0 | missing | `25 42 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
+| [`javacard/security/KeyBuilder.TYPE_GENERIC_SECRET:B`][javacard/security/KeyBuilder] | 3.1.0 | host only | `-` | `25 42 null` | both SDKs 3.0.4, 3.0.5 | Open |
 | [`javacard/security/KeyBuilder.TYPE_ML_DSA:B`][javacard/security/KeyBuilder] | preview | host only | `-` | `25 45 null` | 26.0/3.0.4, 26.0/3.0.5, 26.0/3.1.0, 26.0/3.2.0, 26.0/preview-final, 26.0/preview, 26.1/3.0.4, 26.1/3.0.5, 26.1/3.1.0, 26.1/3.2.0, 26.1/preview-final | Open |
 | [`javacard/security/KeyBuilder.TYPE_ML_KEM:B`][javacard/security/KeyBuilder] | preview | host only | `-` | `25 44 null` | 26.0/3.0.4, 26.0/3.0.5, 26.0/3.1.0, 26.0/3.2.0, 26.0/preview-final, 26.0/preview, 26.1/3.0.4, 26.1/3.0.5, 26.1/3.1.0, 26.1/3.2.0, 26.1/preview-final | Open |
 | [`javacard/security/KeyBuilder.TYPE_SM4:B`][javacard/security/KeyBuilder] | 3.1.0 | missing | `25 43 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacard/security/KeyBuilder.TYPE_XEC:B`][javacard/security/KeyBuilder] | 3.1.0 | missing | `25 -1 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
+| [`javacard/security/KeyBuilder.TYPE_XEC:B`][javacard/security/KeyBuilder] | 3.1.0 | host only | `-` | `25 -1 null` | both SDKs 3.0.4, 3.0.5 | Open |
 | [`javacard/security/KeyBuilder.buildKeyWithSharedDomain(BBLjavacard/security/Key;Z)Ljavacard/security/Key;`][javacard/security/KeyBuilder] | 3.0.5 | host only | `-` | `9 [javacard/security/CryptoException] null` | both SDKs 3.0.4 | Open |
-| [`javacard/security/KeyBuilder.buildXECKey(Ljavacard/security/NamedParameterSpec;SZ)Ljavacard/security/Key;`][javacard/security/KeyBuilder] | 3.1.0 | missing | `9 [javacard/security/CryptoException] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
+| [`javacard/security/KeyBuilder.buildXECKey(Ljavacard/security/NamedParameterSpec;SZ)Ljavacard/security/Key;`][javacard/security/KeyBuilder] | 3.1.0 | host only | `-` | `9 [javacard/security/CryptoException] null` | both SDKs 3.0.4, 3.0.5 | Open |
 | [`javacard/security/KeyBuilder.getMemoryType(Ljavacard/security/Key;)B`][javacard/security/KeyBuilder] | 3.1.0 | host only | `-` | `9 [] null` | both SDKs 3.0.4, 3.0.5 | Key |
 | [`javacard/security/KeyPair.ALG_DH:B`][javacard/security/KeyPair] | 3.0.5 | host only | `-` | `25 6 null` | both SDKs 3.0.4 | Open |
-| [`javacard/security/KeyPair.genKeyPair(Ljavacard/security/AlgorithmParameterSpec;)V`][javacard/security/KeyPair] | 3.1.0 | missing | `17 [javacard/security/CryptoException] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
+| [`javacard/security/KeyPair.genKeyPair(Ljavacard/security/AlgorithmParameterSpec;)V`][javacard/security/KeyPair] | 3.1.0 | host only | `-` | `17 [javacard/security/CryptoException] null` | both SDKs 3.0.4, 3.0.5 | Open |
 | [`javacard/security/MessageDigest$OneShot`][javacard/security/MessageDigest.OneShot] | 3.0.5 | host only | `-` | `49 javacard/security/MessageDigest [] null` | both SDKs 3.0.4 | Open |
 | [`javacard/security/MessageDigest$OneShot.close()V`][javacard/security/MessageDigest.OneShot] | 3.0.5 | host only | `-` | `1 [] null` | both SDKs 3.0.4 | Open |
 | [`javacard/security/MessageDigest$OneShot.doFinal([BSS[BS)S`][javacard/security/MessageDigest.OneShot] | 3.0.5 | host only | `-` | `1 [javacard/security/CryptoException] null` | both SDKs 3.0.4 | Open |
-| [`javacard/security/MessageDigest$OneShot.doIntermediateMessageDigest([BS)S`][javacard/security/MessageDigest.OneShot] | 3.2.0 | missing | `1 [javacard/security/CryptoException] null` | `-` | both SDKs 3.2.0, preview-final, preview | Open |
+| [`javacard/security/MessageDigest$OneShot.doIntermediateMessageDigest([BS)S`][javacard/security/MessageDigest.OneShot] | 3.2.0 | host only | `-` | `1 [javacard/security/CryptoException] null` | both SDKs 3.0.4, 3.0.5, 3.1.0 | Open |
 | [`javacard/security/MessageDigest$OneShot.getAlgorithm()B`][javacard/security/MessageDigest.OneShot] | 3.0.5 | host only | `-` | `1 [] null` | both SDKs 3.0.4 | Open |
 | [`javacard/security/MessageDigest$OneShot.getLength()B`][javacard/security/MessageDigest.OneShot] | 3.0.5 | host only | `-` | `1 [] null` | both SDKs 3.0.4 | Open |
 | [`javacard/security/MessageDigest$OneShot.open(B)Ljavacard/security/MessageDigest$OneShot;`][javacard/security/MessageDigest.OneShot] | 3.0.5 | host only | `-` | `25 [javacard/security/CryptoException] null` | both SDKs 3.0.4 | Open |
@@ -331,38 +708,38 @@ The symbol links point to the corresponding Oracle class. For older and preview 
 | [`javacard/security/MessageDigest.LENGTH_SHA3_384:B`][javacard/security/MessageDigest] | 3.0.5 | host only | `-` | `25 48 null` | both SDKs 3.0.4 | Open |
 | [`javacard/security/MessageDigest.LENGTH_SHA3_512:B`][javacard/security/MessageDigest] | 3.0.5 | host only | `-` | `25 64 null` | both SDKs 3.0.4 | Open |
 | [`javacard/security/MessageDigest.LENGTH_SM3:B`][javacard/security/MessageDigest] | 3.1.0 | missing | `25 32 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacard/security/MessageDigest.doIntermediateMessageDigest([BS)S`][javacard/security/MessageDigest] | 3.2.0 | missing | `1025 [javacard/security/CryptoException] null` | `-` | both SDKs 3.2.0, preview-final, preview | Open |
+| [`javacard/security/MessageDigest.doIntermediateMessageDigest([BS)S`][javacard/security/MessageDigest] | 3.2.0 | host only | `-` | `1025 [javacard/security/CryptoException] null` | both SDKs 3.0.4, 3.0.5, 3.1.0 | Intermediate |
 | [`javacard/security/MessageDigest.isIntermediateMessageDigestSupported(B)Z`][javacard/security/MessageDigest] | 3.2.0 | host only | `-` | `25 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0 | Intermediate |
 | [`javacard/security/NamedParameterSpec`][javacard/security/NamedParameterSpec] | 3.1.0 | host only | `-` | `33 java/lang/Object [javacard/security/AlgorithmParameterSpec] null` | both SDKs 3.0.4, 3.0.5 | Open |
-| [`javacard/security/NamedParameterSpec.BRAINPOOLP192R1:S`][javacard/security/NamedParameterSpec] | 3.1.0 | missing | `25 8195 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacard/security/NamedParameterSpec.BRAINPOOLP192T1:S`][javacard/security/NamedParameterSpec] | 3.1.0 | missing | `25 8196 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacard/security/NamedParameterSpec.BRAINPOOLP224R1:S`][javacard/security/NamedParameterSpec] | 3.1.0 | missing | `25 8197 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacard/security/NamedParameterSpec.BRAINPOOLP224T1:S`][javacard/security/NamedParameterSpec] | 3.1.0 | missing | `25 8198 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacard/security/NamedParameterSpec.BRAINPOOLP256R1:S`][javacard/security/NamedParameterSpec] | 3.1.0 | missing | `25 8199 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacard/security/NamedParameterSpec.BRAINPOOLP256T1:S`][javacard/security/NamedParameterSpec] | 3.1.0 | missing | `25 8200 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacard/security/NamedParameterSpec.BRAINPOOLP320R1:S`][javacard/security/NamedParameterSpec] | 3.1.0 | missing | `25 8201 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacard/security/NamedParameterSpec.BRAINPOOLP320T1:S`][javacard/security/NamedParameterSpec] | 3.1.0 | missing | `25 8202 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacard/security/NamedParameterSpec.BRAINPOOLP384R1:S`][javacard/security/NamedParameterSpec] | 3.1.0 | missing | `25 8203 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacard/security/NamedParameterSpec.BRAINPOOLP384T1:S`][javacard/security/NamedParameterSpec] | 3.1.0 | missing | `25 8204 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacard/security/NamedParameterSpec.BRAINPOOLP512R1:S`][javacard/security/NamedParameterSpec] | 3.1.0 | missing | `25 8205 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacard/security/NamedParameterSpec.BRAINPOOLP512T1:S`][javacard/security/NamedParameterSpec] | 3.1.0 | missing | `25 8206 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacard/security/NamedParameterSpec.ED25519:S`][javacard/security/NamedParameterSpec] | 3.1.0 | missing | `25 257 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacard/security/NamedParameterSpec.ED448:S`][javacard/security/NamedParameterSpec] | 3.1.0 | missing | `25 514 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacard/security/NamedParameterSpec.FRP256V1:S`][javacard/security/NamedParameterSpec] | 3.1.0 | missing | `25 1025 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
+| [`javacard/security/NamedParameterSpec.BRAINPOOLP192R1:S`][javacard/security/NamedParameterSpec] | 3.1.0 | host only | `-` | `25 8195 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacard/security/NamedParameterSpec.BRAINPOOLP192T1:S`][javacard/security/NamedParameterSpec] | 3.1.0 | host only | `-` | `25 8196 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacard/security/NamedParameterSpec.BRAINPOOLP224R1:S`][javacard/security/NamedParameterSpec] | 3.1.0 | host only | `-` | `25 8197 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacard/security/NamedParameterSpec.BRAINPOOLP224T1:S`][javacard/security/NamedParameterSpec] | 3.1.0 | host only | `-` | `25 8198 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacard/security/NamedParameterSpec.BRAINPOOLP256R1:S`][javacard/security/NamedParameterSpec] | 3.1.0 | host only | `-` | `25 8199 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacard/security/NamedParameterSpec.BRAINPOOLP256T1:S`][javacard/security/NamedParameterSpec] | 3.1.0 | host only | `-` | `25 8200 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacard/security/NamedParameterSpec.BRAINPOOLP320R1:S`][javacard/security/NamedParameterSpec] | 3.1.0 | host only | `-` | `25 8201 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacard/security/NamedParameterSpec.BRAINPOOLP320T1:S`][javacard/security/NamedParameterSpec] | 3.1.0 | host only | `-` | `25 8202 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacard/security/NamedParameterSpec.BRAINPOOLP384R1:S`][javacard/security/NamedParameterSpec] | 3.1.0 | host only | `-` | `25 8203 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacard/security/NamedParameterSpec.BRAINPOOLP384T1:S`][javacard/security/NamedParameterSpec] | 3.1.0 | host only | `-` | `25 8204 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacard/security/NamedParameterSpec.BRAINPOOLP512R1:S`][javacard/security/NamedParameterSpec] | 3.1.0 | host only | `-` | `25 8205 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacard/security/NamedParameterSpec.BRAINPOOLP512T1:S`][javacard/security/NamedParameterSpec] | 3.1.0 | host only | `-` | `25 8206 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacard/security/NamedParameterSpec.ED25519:S`][javacard/security/NamedParameterSpec] | 3.1.0 | host only | `-` | `25 257 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacard/security/NamedParameterSpec.ED448:S`][javacard/security/NamedParameterSpec] | 3.1.0 | host only | `-` | `25 514 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacard/security/NamedParameterSpec.FRP256V1:S`][javacard/security/NamedParameterSpec] | 3.1.0 | host only | `-` | `25 1025 null` | both SDKs 3.0.4, 3.0.5 | Open |
 | [`javacard/security/NamedParameterSpec.ML_DSA_44:S`][javacard/security/NamedParameterSpec] | preview | host only | `-` | `25 1793 null` | 26.0/3.0.4, 26.0/3.0.5, 26.0/3.1.0, 26.0/3.2.0, 26.0/preview-final, 26.0/preview, 26.1/3.0.4, 26.1/3.0.5, 26.1/3.1.0, 26.1/3.2.0, 26.1/preview-final | Open |
 | [`javacard/security/NamedParameterSpec.ML_DSA_65:S`][javacard/security/NamedParameterSpec] | preview | host only | `-` | `25 1794 null` | 26.0/3.0.4, 26.0/3.0.5, 26.0/3.1.0, 26.0/3.2.0, 26.0/preview-final, 26.0/preview, 26.1/3.0.4, 26.1/3.0.5, 26.1/3.1.0, 26.1/3.2.0, 26.1/preview-final | Open |
 | [`javacard/security/NamedParameterSpec.ML_DSA_87:S`][javacard/security/NamedParameterSpec] | preview | host only | `-` | `25 1795 null` | 26.0/3.0.4, 26.0/3.0.5, 26.0/3.1.0, 26.0/3.2.0, 26.0/preview-final, 26.0/preview, 26.1/3.0.4, 26.1/3.0.5, 26.1/3.1.0, 26.1/3.2.0, 26.1/preview-final | Open |
 | [`javacard/security/NamedParameterSpec.ML_KEM_1024:S`][javacard/security/NamedParameterSpec] | preview | host only | `-` | `25 1283 null` | 26.0/3.0.4, 26.0/3.0.5, 26.0/3.1.0, 26.0/3.2.0, 26.0/preview-final, 26.0/preview, 26.1/3.0.4, 26.1/3.0.5, 26.1/3.1.0, 26.1/3.2.0, 26.1/preview-final | Open |
 | [`javacard/security/NamedParameterSpec.ML_KEM_512:S`][javacard/security/NamedParameterSpec] | preview | host only | `-` | `25 1281 null` | 26.0/3.0.4, 26.0/3.0.5, 26.0/3.1.0, 26.0/3.2.0, 26.0/preview-final, 26.0/preview, 26.1/3.0.4, 26.1/3.0.5, 26.1/3.1.0, 26.1/3.2.0, 26.1/preview-final | Open |
 | [`javacard/security/NamedParameterSpec.ML_KEM_768:S`][javacard/security/NamedParameterSpec] | preview | host only | `-` | `25 1282 null` | 26.0/3.0.4, 26.0/3.0.5, 26.0/3.1.0, 26.0/3.2.0, 26.0/preview-final, 26.0/preview, 26.1/3.0.4, 26.1/3.0.5, 26.1/3.1.0, 26.1/3.2.0, 26.1/preview-final | Open |
-| [`javacard/security/NamedParameterSpec.SECP192R1:S`][javacard/security/NamedParameterSpec] | 3.1.0 | missing | `25 4097 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacard/security/NamedParameterSpec.SECP224R1:S`][javacard/security/NamedParameterSpec] | 3.1.0 | missing | `25 4098 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacard/security/NamedParameterSpec.SECP256R1:S`][javacard/security/NamedParameterSpec] | 3.1.0 | missing | `25 4099 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacard/security/NamedParameterSpec.SECP384R1:S`][javacard/security/NamedParameterSpec] | 3.1.0 | missing | `25 4100 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacard/security/NamedParameterSpec.SECP521R1:S`][javacard/security/NamedParameterSpec] | 3.1.0 | missing | `25 4101 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacard/security/NamedParameterSpec.SM2:S`][javacard/security/NamedParameterSpec] | 3.1.0 | missing | `25 768 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacard/security/NamedParameterSpec.X25519:S`][javacard/security/NamedParameterSpec] | 3.1.0 | missing | `25 259 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacard/security/NamedParameterSpec.X448:S`][javacard/security/NamedParameterSpec] | 3.1.0 | missing | `25 516 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
+| [`javacard/security/NamedParameterSpec.SECP192R1:S`][javacard/security/NamedParameterSpec] | 3.1.0 | host only | `-` | `25 4097 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacard/security/NamedParameterSpec.SECP224R1:S`][javacard/security/NamedParameterSpec] | 3.1.0 | host only | `-` | `25 4098 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacard/security/NamedParameterSpec.SECP256R1:S`][javacard/security/NamedParameterSpec] | 3.1.0 | host only | `-` | `25 4099 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacard/security/NamedParameterSpec.SECP384R1:S`][javacard/security/NamedParameterSpec] | 3.1.0 | host only | `-` | `25 4100 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacard/security/NamedParameterSpec.SECP521R1:S`][javacard/security/NamedParameterSpec] | 3.1.0 | host only | `-` | `25 4101 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacard/security/NamedParameterSpec.SM2:S`][javacard/security/NamedParameterSpec] | 3.1.0 | host only | `-` | `25 768 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacard/security/NamedParameterSpec.X25519:S`][javacard/security/NamedParameterSpec] | 3.1.0 | host only | `-` | `25 259 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacard/security/NamedParameterSpec.X448:S`][javacard/security/NamedParameterSpec] | 3.1.0 | host only | `-` | `25 516 null` | both SDKs 3.0.4, 3.0.5 | Open |
 | [`javacard/security/NamedParameterSpec.getInstance(S)Ljavacard/security/NamedParameterSpec;`][javacard/security/NamedParameterSpec] | 3.1.0 | host only | `-` | `25 [javacard/security/CryptoException] null` | both SDKs 3.0.4, 3.0.5 | Open |
 | [`javacard/security/NamedParameterSpec.getName()S`][javacard/security/NamedParameterSpec] | 3.1.0 | host only | `-` | `17 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
 | [`javacard/security/PrimalityTestParamSpec`][javacard/security/PrimalityTestParamSpec] | 3.1.0 | missing | `1537 java/lang/Object [javacard/security/AlgorithmParameterSpec] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
@@ -386,7 +763,7 @@ The symbol links point to the corresponding Oracle class. For older and preview 
 | [`javacard/security/RandomData.generateData([BSS)V`][javacard/security/RandomData] | 3.0.4 | changed | `1025 [javacard/security/CryptoException] null` | `132097 [javacard/security/CryptoException] null` | both SDKs 3.0.4 | Open |
 | [`javacard/security/RandomData.getAlgorithm()B`][javacard/security/RandomData] | 3.0.5 | host only | `-` | `1025 [] null` | both SDKs 3.0.4 | Open |
 | [`javacard/security/RandomData.getInstance(B)Ljavacard/security/RandomData;`][javacard/security/RandomData] | 3.0.4 | changed | `131097 [javacard/security/CryptoException] null` | `25 [javacard/security/CryptoException] null` | both SDKs 3.2.0, preview-final, preview | Open |
-| [`javacard/security/RandomData.getInstance(BZ)Ljavacard/security/RandomData;`][javacard/security/RandomData] | 3.2.0 | missing | `25 [javacard/security/CryptoException] null` | `-` | both SDKs 3.2.0, preview-final, preview | Open |
+| [`javacard/security/RandomData.getInstance(BZ)Ljavacard/security/RandomData;`][javacard/security/RandomData] | 3.2.0 | host only | `-` | `25 [javacard/security/CryptoException] null` | both SDKs 3.0.4, 3.0.5, 3.1.0 | Open |
 | [`javacard/security/RandomData.nextBytes([BSS)S`][javacard/security/RandomData] | 3.0.5 | host only | `-` | `1025 [javacard/security/CryptoException] null` | both SDKs 3.0.4 | Open |
 | [`javacard/security/SM2KeyAgreementParameterSpec`][javacard/security/SM2KeyAgreementParameterSpec] | 3.2.0 | missing | `1537 java/lang/Object [javacard/security/AlgorithmParameterSpec] null` | `-` | both SDKs 3.2.0, preview-final, preview | Open |
 | [`javacard/security/SM2KeyAgreementParameterSpec.getConfirmationValue()[B`][javacard/security/SM2KeyAgreementParameterSpec] | 3.2.0 | missing | `1025 [] null` | `-` | both SDKs 3.2.0, preview-final, preview | Open |
@@ -420,12 +797,12 @@ The symbol links point to the corresponding Oracle class. For older and preview 
 | [`javacard/security/Signature.SIG_CIPHER_ECDSA_PLAIN:B`][javacard/security/Signature] | 3.0.5 | host only | `-` | `25 9 null` | both SDKs 3.0.4 | Open |
 | [`javacard/security/Signature.SIG_CIPHER_ECSDSA:B`][javacard/security/Signature] | preview-final | missing | `25 19 null` | `-` | both SDKs preview-final, preview | Open |
 | [`javacard/security/Signature.SIG_CIPHER_ECSDSA_OPTIMIZED:B`][javacard/security/Signature] | preview-final | missing | `25 20 null` | `-` | both SDKs preview-final, preview | Open |
-| [`javacard/security/Signature.SIG_CIPHER_EDDSA:B`][javacard/security/Signature] | 3.1.0 | missing | `25 13 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacard/security/Signature.SIG_CIPHER_EDDSAPH:B`][javacard/security/Signature] | 3.1.0 | missing | `25 14 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacard/security/Signature.SIG_CIPHER_EDDSAPH_ED25519:B`][javacard/security/Signature] | 3.2.0 | missing | `25 17 null` | `-` | both SDKs 3.2.0, preview-final, preview | Open |
-| [`javacard/security/Signature.SIG_CIPHER_EDDSAPH_ED448:B`][javacard/security/Signature] | 3.2.0 | missing | `25 18 null` | `-` | both SDKs 3.2.0, preview-final, preview | Open |
-| [`javacard/security/Signature.SIG_CIPHER_EDDSA_ED25519:B`][javacard/security/Signature] | 3.2.0 | missing | `25 15 null` | `-` | both SDKs 3.2.0, preview-final, preview | Open |
-| [`javacard/security/Signature.SIG_CIPHER_EDDSA_ED448:B`][javacard/security/Signature] | 3.2.0 | missing | `25 16 null` | `-` | both SDKs 3.2.0, preview-final, preview | Open |
+| [`javacard/security/Signature.SIG_CIPHER_EDDSA:B`][javacard/security/Signature] | 3.1.0 | host only | `-` | `25 13 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacard/security/Signature.SIG_CIPHER_EDDSAPH:B`][javacard/security/Signature] | 3.1.0 | host only | `-` | `25 14 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacard/security/Signature.SIG_CIPHER_EDDSAPH_ED25519:B`][javacard/security/Signature] | 3.2.0 | host only | `-` | `25 17 null` | both SDKs 3.0.4, 3.0.5, 3.1.0 | Open |
+| [`javacard/security/Signature.SIG_CIPHER_EDDSAPH_ED448:B`][javacard/security/Signature] | 3.2.0 | host only | `-` | `25 18 null` | both SDKs 3.0.4, 3.0.5, 3.1.0 | Open |
+| [`javacard/security/Signature.SIG_CIPHER_EDDSA_ED25519:B`][javacard/security/Signature] | 3.2.0 | host only | `-` | `25 15 null` | both SDKs 3.0.4, 3.0.5, 3.1.0 | Open |
+| [`javacard/security/Signature.SIG_CIPHER_EDDSA_ED448:B`][javacard/security/Signature] | 3.2.0 | host only | `-` | `25 16 null` | both SDKs 3.0.4, 3.0.5, 3.1.0 | Open |
 | [`javacard/security/Signature.SIG_CIPHER_ML_DSA:B`][javacard/security/Signature] | preview | host only | `-` | `25 21 null` | 26.0/3.0.4, 26.0/3.0.5, 26.0/3.1.0, 26.0/3.2.0, 26.0/preview-final, 26.0/preview, 26.1/3.0.4, 26.1/3.0.5, 26.1/3.1.0, 26.1/3.2.0, 26.1/preview-final | Open |
 | [`javacard/security/Signature.SIG_CIPHER_ML_DSA_EXPAND_SEED:B`][javacard/security/Signature] | preview | host only | `-` | `25 23 null` | 26.0/3.0.4, 26.0/3.0.5, 26.0/3.1.0, 26.0/3.2.0, 26.0/preview-final, 26.0/preview, 26.1/3.0.4, 26.1/3.0.5, 26.1/3.1.0, 26.1/3.2.0, 26.1/preview-final | Open |
 | [`javacard/security/Signature.SIG_CIPHER_ML_DSA_EXTERNAL_MU:B`][javacard/security/Signature] | preview | host only | `-` | `25 22 null` | 26.0/3.0.4, 26.0/3.0.5, 26.0/3.1.0, 26.0/3.2.0, 26.0/preview-final, 26.0/preview, 26.1/3.0.4, 26.1/3.0.5, 26.1/3.1.0, 26.1/3.2.0, 26.1/preview-final | Open |
@@ -436,13 +813,13 @@ The symbol links point to the corresponding Oracle class. For older and preview 
 | [`javacard/security/Signature.getMessageDigestAlgorithm()B`][javacard/security/Signature] | 3.0.5 | host only | `-` | `1025 [] null` | both SDKs 3.0.4 | Open |
 | [`javacard/security/Signature.getPaddingAlgorithm()B`][javacard/security/Signature] | 3.0.5 | host only | `-` | `1025 [] null` | both SDKs 3.0.4 | Open |
 | [`javacard/security/Signature.verifyPreComputedHash([BSS[BSS)Z`][javacard/security/Signature] | 3.0.5 | host only | `-` | `1025 [javacard/security/CryptoException] null` | both SDKs 3.0.4 | Open |
-| [`javacard/security/XECKey`][javacard/security/XECKey] | 3.1.0 | missing | `1537 java/lang/Object [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacard/security/XECKey.getEncoded([BS)S`][javacard/security/XECKey] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacard/security/XECKey.getEncodingLength()S`][javacard/security/XECKey] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacard/security/XECKey.getParams()Ljavacard/security/NamedParameterSpec;`][javacard/security/XECKey] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacard/security/XECKey.setEncoded([BSS)V`][javacard/security/XECKey] | 3.1.0 | missing | `1025 [javacard/security/CryptoException] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacard/security/XECPrivateKey`][javacard/security/XECPrivateKey] | 3.1.0 | missing | `1537 java/lang/Object [javacard/security/XECKey, javacard/security/PrivateKey] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacard/security/XECPublicKey`][javacard/security/XECPublicKey] | 3.1.0 | missing | `1537 java/lang/Object [javacard/security/XECKey, javacard/security/PublicKey] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
+| [`javacard/security/XECKey`][javacard/security/XECKey] | 3.1.0 | host only | `-` | `1537 java/lang/Object [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacard/security/XECKey.getEncoded([BS)S`][javacard/security/XECKey] | 3.1.0 | host only | `-` | `1025 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacard/security/XECKey.getEncodingLength()S`][javacard/security/XECKey] | 3.1.0 | host only | `-` | `1025 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacard/security/XECKey.getParams()Ljavacard/security/NamedParameterSpec;`][javacard/security/XECKey] | 3.1.0 | host only | `-` | `1025 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacard/security/XECKey.setEncoded([BSS)V`][javacard/security/XECKey] | 3.1.0 | host only | `-` | `1025 [javacard/security/CryptoException] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacard/security/XECPrivateKey`][javacard/security/XECPrivateKey] | 3.1.0 | host only | `-` | `1537 java/lang/Object [javacard/security/XECKey, javacard/security/PrivateKey] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacard/security/XECPublicKey`][javacard/security/XECPublicKey] | 3.1.0 | host only | `-` | `1537 java/lang/Object [javacard/security/XECKey, javacard/security/PublicKey] null` | both SDKs 3.0.4, 3.0.5 | Open |
 | [`javacardx/apdu/util/APDUUtil`][javacardx/apdu/util/APDUUtil] | 3.0.5 | gated | `33 java/lang/Object [] null` | `33 java/lang/Object [] null` | both SDKs 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
 | [`javacardx/apdu/util/APDUUtil`][javacardx/apdu/util/APDUUtil] | 3.0.5 | host only | `-` | `33 java/lang/Object [] null` | both SDKs 3.0.4 | Open |
 | [`javacardx/apdu/util/APDUUtil.getCLAChannel(B)B`][javacardx/apdu/util/APDUUtil] | 3.0.5 | gated | `9 [] null` | `9 [] null` | both SDKs 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
@@ -655,7 +1032,7 @@ The symbol links point to the corresponding Oracle class. For older and preview 
 | [`javacardx/crypto/Cipher.PAD_ISO9796_MR_SCHEME_2_OPT_2:B`][javacardx/crypto/Cipher] | 3.2.0 | missing | `25 26 null` | `-` | both SDKs 3.2.0, preview-final, preview | Open |
 | [`javacardx/crypto/Cipher.PAD_ISO9796_MR_SCHEME_3:B`][javacardx/crypto/Cipher] | 3.1.0 | missing | `25 22 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
 | [`javacardx/crypto/Cipher.PAD_ISO9796_MR_SCHEME_3_OPT_2:B`][javacardx/crypto/Cipher] | 3.2.0 | missing | `25 27 null` | `-` | both SDKs 3.2.0, preview-final, preview | Open |
-| [`javacardx/crypto/Cipher.PAD_PKCS1_OAEP_EXT_PARAMETERS:B`][javacardx/crypto/Cipher] | 3.2.0 | missing | `25 24 null` | `-` | both SDKs 3.2.0, preview-final, preview | Open |
+| [`javacardx/crypto/Cipher.PAD_PKCS1_OAEP_EXT_PARAMETERS:B`][javacardx/crypto/Cipher] | 3.2.0 | host only | `-` | `25 24 null` | both SDKs 3.0.4, 3.0.5, 3.1.0 | Open |
 | [`javacardx/crypto/Cipher.PAD_PKCS1_OAEP_SHA224:B`][javacardx/crypto/Cipher] | 3.0.5 | host only | `-` | `25 13 null` | both SDKs 3.0.4 | Open |
 | [`javacardx/crypto/Cipher.PAD_PKCS1_OAEP_SHA256:B`][javacardx/crypto/Cipher] | 3.0.5 | host only | `-` | `25 14 null` | both SDKs 3.0.4 | Open |
 | [`javacardx/crypto/Cipher.PAD_PKCS1_OAEP_SHA384:B`][javacardx/crypto/Cipher] | 3.0.5 | host only | `-` | `25 15 null` | both SDKs 3.0.4 | Open |
@@ -664,7 +1041,7 @@ The symbol links point to the corresponding Oracle class. For older and preview 
 | [`javacardx/crypto/Cipher.PAD_PKCS1_OAEP_SHA3_384:B`][javacardx/crypto/Cipher] | 3.0.5 | host only | `-` | `25 19 null` | both SDKs 3.0.4 | Open |
 | [`javacardx/crypto/Cipher.PAD_PKCS1_OAEP_SHA3_512:B`][javacardx/crypto/Cipher] | 3.0.5 | host only | `-` | `25 20 null` | both SDKs 3.0.4 | Open |
 | [`javacardx/crypto/Cipher.PAD_PKCS1_OAEP_SHA512:B`][javacardx/crypto/Cipher] | 3.0.5 | host only | `-` | `25 16 null` | both SDKs 3.0.4 | Open |
-| [`javacardx/crypto/Cipher.PAD_PKCS1_PSS_EXT_PARAMETERS:B`][javacardx/crypto/Cipher] | 3.2.0 | missing | `25 23 null` | `-` | both SDKs 3.2.0, preview-final, preview | Open |
+| [`javacardx/crypto/Cipher.PAD_PKCS1_PSS_EXT_PARAMETERS:B`][javacardx/crypto/Cipher] | 3.2.0 | host only | `-` | `25 23 null` | both SDKs 3.0.4, 3.0.5, 3.1.0 | Open |
 | [`javacardx/crypto/Cipher.getCipherAlgorithm()B`][javacardx/crypto/Cipher] | 3.0.5 | host only | `-` | `1025 [] null` | both SDKs 3.0.4 | Open |
 | [`javacardx/crypto/Cipher.getPaddingAlgorithm()B`][javacardx/crypto/Cipher] | 3.0.5 | host only | `-` | `1025 [] null` | both SDKs 3.0.4 | Open |
 | [`javacardx/crypto/kem/KEM$Decapsulator`][javacardx/crypto/kem/KEM.Decapsulator] | preview | host only | `-` | `1537 java/lang/Object [] null` | 26.0/3.0.4, 26.0/3.0.5, 26.0/3.1.0, 26.0/3.2.0, 26.0/preview-final, 26.0/preview, 26.1/3.0.4, 26.1/3.0.5, 26.1/3.1.0, 26.1/3.2.0, 26.1/preview-final | Open |
@@ -728,66 +1105,87 @@ The symbol links point to the corresponding Oracle class. For older and preview 
 | [`javacardx/framework/math/ParityBit`][javacardx/framework/math/ParityBit] | 3.0.4 | gated | `49 java/lang/Object [] null` | `49 java/lang/Object [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
 | [`javacardx/framework/math/ParityBit.<init>()V`][javacardx/framework/math/ParityBit] | 3.0.4 | gated | `1 [] null` | `1 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
 | [`javacardx/framework/math/ParityBit.set([BSSZ)V`][javacardx/framework/math/ParityBit] | 3.0.4 | gated | `9 [] null` | `9 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/Buffer`][javacardx/framework/nio/Buffer] | 3.1.0 | missing | `1057 java/lang/Object [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/Buffer.array()Ljava/lang/Object;`][javacardx/framework/nio/Buffer] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/Buffer.arrayOffset()I`][javacardx/framework/nio/Buffer] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/Buffer.capacity()I`][javacardx/framework/nio/Buffer] | 3.1.0 | missing | `17 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/Buffer.clear()Ljavacardx/framework/nio/Buffer;`][javacardx/framework/nio/Buffer] | 3.1.0 | missing | `17 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/Buffer.flip()Ljavacardx/framework/nio/Buffer;`][javacardx/framework/nio/Buffer] | 3.1.0 | missing | `17 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/Buffer.hasArray()Z`][javacardx/framework/nio/Buffer] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/Buffer.hasRemaining()Z`][javacardx/framework/nio/Buffer] | 3.1.0 | missing | `17 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/Buffer.isDirect()Z`][javacardx/framework/nio/Buffer] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/Buffer.isReadOnly()Z`][javacardx/framework/nio/Buffer] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/Buffer.limit()I`][javacardx/framework/nio/Buffer] | 3.1.0 | missing | `17 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/Buffer.limit(I)Ljavacardx/framework/nio/Buffer;`][javacardx/framework/nio/Buffer] | 3.1.0 | missing | `17 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/Buffer.position()I`][javacardx/framework/nio/Buffer] | 3.1.0 | missing | `17 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/Buffer.position(I)Ljavacardx/framework/nio/Buffer;`][javacardx/framework/nio/Buffer] | 3.1.0 | missing | `17 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/Buffer.remaining()I`][javacardx/framework/nio/Buffer] | 3.1.0 | missing | `17 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/Buffer.rewind()Ljavacardx/framework/nio/Buffer;`][javacardx/framework/nio/Buffer] | 3.1.0 | missing | `17 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/Buffer.slice()Ljavacardx/framework/nio/Buffer;`][javacardx/framework/nio/Buffer] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/BufferOverflowException`][javacardx/framework/nio/BufferOverflowException] | 3.1.0 | missing | `33 java/lang/RuntimeException [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/BufferOverflowException.<init>()V`][javacardx/framework/nio/BufferOverflowException] | 3.1.0 | missing | `1 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/BufferUnderflowException`][javacardx/framework/nio/BufferUnderflowException] | 3.1.0 | missing | `33 java/lang/RuntimeException [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/BufferUnderflowException.<init>()V`][javacardx/framework/nio/BufferUnderflowException] | 3.1.0 | missing | `1 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/ByteBuffer`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | missing | `1057 javacardx/framework/nio/Buffer [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/ByteBuffer.allocateDirect(I)Ljavacardx/framework/nio/ByteBuffer;`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | missing | `9 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/ByteBuffer.array()Ljava/lang/Object;`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | missing | `4161 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/ByteBuffer.array()[B`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | missing | `17 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/ByteBuffer.arrayOffset()I`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | missing | `17 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/ByteBuffer.asReadOnlyBuffer()Ljavacardx/framework/nio/ByteBuffer;`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/ByteBuffer.compact()Ljavacardx/framework/nio/ByteBuffer;`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/ByteBuffer.compareTo(Ljavacardx/framework/nio/ByteBuffer;)I`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | missing | `1 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/ByteBuffer.equals(Ljava/lang/Object;)Z`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | missing | `1 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/ByteBuffer.get()B`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/ByteBuffer.get(I)B`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/ByteBuffer.get([B)Ljavacardx/framework/nio/ByteBuffer;`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | missing | `1 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/ByteBuffer.get([BII)Ljavacardx/framework/nio/ByteBuffer;`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | missing | `1 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/ByteBuffer.getInt()I`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/ByteBuffer.getInt(I)I`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/ByteBuffer.getShort()S`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/ByteBuffer.getShort(I)S`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/ByteBuffer.hasArray()Z`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | missing | `17 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/ByteBuffer.isDirect()Z`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/ByteBuffer.order()Ljavacardx/framework/nio/ByteOrder;`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | missing | `17 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/ByteBuffer.order(Ljavacardx/framework/nio/ByteOrder;)Ljavacardx/framework/nio/ByteBuffer;`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | missing | `17 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/ByteBuffer.put(B)Ljavacardx/framework/nio/ByteBuffer;`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/ByteBuffer.put(IB)Ljavacardx/framework/nio/ByteBuffer;`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/ByteBuffer.put(Ljavacardx/framework/nio/ByteBuffer;)Ljavacardx/framework/nio/ByteBuffer;`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | missing | `1 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/ByteBuffer.put([B)Ljavacardx/framework/nio/ByteBuffer;`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | missing | `1 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/ByteBuffer.put([BII)Ljavacardx/framework/nio/ByteBuffer;`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | missing | `1 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/ByteBuffer.putInt(I)Ljavacardx/framework/nio/ByteBuffer;`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/ByteBuffer.putInt(II)Ljavacardx/framework/nio/ByteBuffer;`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/ByteBuffer.putShort(IS)Ljavacardx/framework/nio/ByteBuffer;`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/ByteBuffer.putShort(S)Ljavacardx/framework/nio/ByteBuffer;`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/ByteBuffer.slice()Ljavacardx/framework/nio/Buffer;`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | missing | `4161 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/ByteBuffer.slice()Ljavacardx/framework/nio/ByteBuffer;`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/ByteBuffer.wrap([B)Ljavacardx/framework/nio/ByteBuffer;`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | missing | `9 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/ByteBuffer.wrap([BII)Ljavacardx/framework/nio/ByteBuffer;`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | missing | `9 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/ByteOrder`][javacardx/framework/nio/ByteOrder] | 3.1.0 | missing | `49 java/lang/Object [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/ByteOrder.BIG_ENDIAN:Ljavacardx/framework/nio/ByteOrder;`][javacardx/framework/nio/ByteOrder] | 3.1.0 | missing | `25 null null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/ByteOrder.LITTLE_ENDIAN:Ljavacardx/framework/nio/ByteOrder;`][javacardx/framework/nio/ByteOrder] | 3.1.0 | missing | `25 null null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/ReadOnlyBufferException`][javacardx/framework/nio/ReadOnlyBufferException] | 3.1.0 | missing | `33 java/lang/RuntimeException [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/nio/ReadOnlyBufferException.<init>()V`][javacardx/framework/nio/ReadOnlyBufferException] | 3.1.0 | missing | `1 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
+| [`javacardx/framework/nio/Buffer`][javacardx/framework/nio/Buffer] | 3.1.0 | host only | `-` | `1057 java/lang/Object [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/Buffer.array()Ljava/lang/Object;`][javacardx/framework/nio/Buffer] | 3.1.0 | host only | `-` | `1025 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/Buffer.arrayOffset()I`][javacardx/framework/nio/Buffer] | 3.1.0 | host only | `-` | `1025 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/Buffer.capacity()I`][javacardx/framework/nio/Buffer] | 3.1.0 | host only | `-` | `17 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/Buffer.clear()Ljavacardx/framework/nio/Buffer;`][javacardx/framework/nio/Buffer] | 3.1.0 | host only | `-` | `17 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/Buffer.flip()Ljavacardx/framework/nio/Buffer;`][javacardx/framework/nio/Buffer] | 3.1.0 | host only | `-` | `17 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/Buffer.hasArray()Z`][javacardx/framework/nio/Buffer] | 3.1.0 | host only | `-` | `1025 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/Buffer.hasRemaining()Z`][javacardx/framework/nio/Buffer] | 3.1.0 | host only | `-` | `17 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/Buffer.isDirect()Z`][javacardx/framework/nio/Buffer] | 3.1.0 | host only | `-` | `1025 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/Buffer.isReadOnly()Z`][javacardx/framework/nio/Buffer] | 3.1.0 | host only | `-` | `1025 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/Buffer.limit()I`][javacardx/framework/nio/Buffer] | 3.1.0 | host only | `-` | `17 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/Buffer.limit(I)Ljavacardx/framework/nio/Buffer;`][javacardx/framework/nio/Buffer] | 3.1.0 | host only | `-` | `17 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/Buffer.position()I`][javacardx/framework/nio/Buffer] | 3.1.0 | host only | `-` | `17 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/Buffer.position(I)Ljavacardx/framework/nio/Buffer;`][javacardx/framework/nio/Buffer] | 3.1.0 | host only | `-` | `17 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/Buffer.remaining()I`][javacardx/framework/nio/Buffer] | 3.1.0 | host only | `-` | `17 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/Buffer.rewind()Ljavacardx/framework/nio/Buffer;`][javacardx/framework/nio/Buffer] | 3.1.0 | host only | `-` | `17 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/Buffer.slice()Ljavacardx/framework/nio/Buffer;`][javacardx/framework/nio/Buffer] | 3.1.0 | host only | `-` | `1025 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/BufferOverflowException`][javacardx/framework/nio/BufferOverflowException] | 3.1.0 | host only | `-` | `33 java/lang/RuntimeException [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/BufferOverflowException.<init>()V`][javacardx/framework/nio/BufferOverflowException] | 3.1.0 | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/BufferUnderflowException`][javacardx/framework/nio/BufferUnderflowException] | 3.1.0 | host only | `-` | `33 java/lang/RuntimeException [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/BufferUnderflowException.<init>()V`][javacardx/framework/nio/BufferUnderflowException] | 3.1.0 | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| `javacardx/framework/nio/ByteBuffer$Storage` | host | host only | `-` | `48 javacardx/framework/nio/ByteBuffer [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
+| `javacardx/framework/nio/ByteBuffer$Storage.array()Ljava/lang/Object;` | host | host only | `-` | `4161 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
+| `javacardx/framework/nio/ByteBuffer$Storage.asReadOnlyBuffer()Ljavacardx/framework/nio/ByteBuffer;` | host | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
+| `javacardx/framework/nio/ByteBuffer$Storage.compact()Ljavacardx/framework/nio/ByteBuffer;` | host | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
+| `javacardx/framework/nio/ByteBuffer$Storage.get()B` | host | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
+| `javacardx/framework/nio/ByteBuffer$Storage.get(I)B` | host | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
+| `javacardx/framework/nio/ByteBuffer$Storage.getInt()I` | host | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
+| `javacardx/framework/nio/ByteBuffer$Storage.getInt(I)I` | host | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
+| `javacardx/framework/nio/ByteBuffer$Storage.getShort()S` | host | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
+| `javacardx/framework/nio/ByteBuffer$Storage.getShort(I)S` | host | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
+| `javacardx/framework/nio/ByteBuffer$Storage.isDirect()Z` | host | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
+| `javacardx/framework/nio/ByteBuffer$Storage.isReadOnly()Z` | host | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
+| `javacardx/framework/nio/ByteBuffer$Storage.put(B)Ljavacardx/framework/nio/ByteBuffer;` | host | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
+| `javacardx/framework/nio/ByteBuffer$Storage.put(IB)Ljavacardx/framework/nio/ByteBuffer;` | host | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
+| `javacardx/framework/nio/ByteBuffer$Storage.putInt(I)Ljavacardx/framework/nio/ByteBuffer;` | host | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
+| `javacardx/framework/nio/ByteBuffer$Storage.putInt(II)Ljavacardx/framework/nio/ByteBuffer;` | host | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
+| `javacardx/framework/nio/ByteBuffer$Storage.putShort(IS)Ljavacardx/framework/nio/ByteBuffer;` | host | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
+| `javacardx/framework/nio/ByteBuffer$Storage.putShort(S)Ljavacardx/framework/nio/ByteBuffer;` | host | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
+| `javacardx/framework/nio/ByteBuffer$Storage.slice()Ljavacardx/framework/nio/Buffer;` | host | host only | `-` | `4161 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
+| `javacardx/framework/nio/ByteBuffer$Storage.slice()Ljavacardx/framework/nio/ByteBuffer;` | host | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
+| [`javacardx/framework/nio/ByteBuffer`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | host only | `-` | `1057 javacardx/framework/nio/Buffer [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/ByteBuffer.allocateDirect(I)Ljavacardx/framework/nio/ByteBuffer;`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | host only | `-` | `9 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/ByteBuffer.array()Ljava/lang/Object;`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | host only | `-` | `4161 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/ByteBuffer.array()[B`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | host only | `-` | `17 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/ByteBuffer.arrayOffset()I`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | host only | `-` | `17 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/ByteBuffer.asReadOnlyBuffer()Ljavacardx/framework/nio/ByteBuffer;`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | host only | `-` | `1025 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/ByteBuffer.compact()Ljavacardx/framework/nio/ByteBuffer;`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | host only | `-` | `1025 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/ByteBuffer.compareTo(Ljavacardx/framework/nio/ByteBuffer;)I`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/ByteBuffer.equals(Ljava/lang/Object;)Z`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/ByteBuffer.get()B`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | host only | `-` | `1025 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/ByteBuffer.get(I)B`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | host only | `-` | `1025 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/ByteBuffer.get([B)Ljavacardx/framework/nio/ByteBuffer;`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/ByteBuffer.get([BII)Ljavacardx/framework/nio/ByteBuffer;`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/ByteBuffer.getInt()I`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | host only | `-` | `1025 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/ByteBuffer.getInt(I)I`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | host only | `-` | `1025 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/ByteBuffer.getShort()S`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | host only | `-` | `1025 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/ByteBuffer.getShort(I)S`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | host only | `-` | `1025 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/ByteBuffer.hasArray()Z`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | host only | `-` | `17 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| `javacardx/framework/nio/ByteBuffer.hashCode()I` | host | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
+| [`javacardx/framework/nio/ByteBuffer.isDirect()Z`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | host only | `-` | `1025 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/ByteBuffer.order()Ljavacardx/framework/nio/ByteOrder;`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | host only | `-` | `17 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/ByteBuffer.order(Ljavacardx/framework/nio/ByteOrder;)Ljavacardx/framework/nio/ByteBuffer;`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | host only | `-` | `17 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/ByteBuffer.put(B)Ljavacardx/framework/nio/ByteBuffer;`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | host only | `-` | `1025 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/ByteBuffer.put(IB)Ljavacardx/framework/nio/ByteBuffer;`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | host only | `-` | `1025 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/ByteBuffer.put(Ljavacardx/framework/nio/ByteBuffer;)Ljavacardx/framework/nio/ByteBuffer;`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/ByteBuffer.put([B)Ljavacardx/framework/nio/ByteBuffer;`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/ByteBuffer.put([BII)Ljavacardx/framework/nio/ByteBuffer;`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/ByteBuffer.putInt(I)Ljavacardx/framework/nio/ByteBuffer;`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | host only | `-` | `1025 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/ByteBuffer.putInt(II)Ljavacardx/framework/nio/ByteBuffer;`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | host only | `-` | `1025 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/ByteBuffer.putShort(IS)Ljavacardx/framework/nio/ByteBuffer;`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | host only | `-` | `1025 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/ByteBuffer.putShort(S)Ljavacardx/framework/nio/ByteBuffer;`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | host only | `-` | `1025 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/ByteBuffer.slice()Ljavacardx/framework/nio/Buffer;`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | host only | `-` | `4161 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/ByteBuffer.slice()Ljavacardx/framework/nio/ByteBuffer;`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | host only | `-` | `1025 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/ByteBuffer.wrap([B)Ljavacardx/framework/nio/ByteBuffer;`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | host only | `-` | `9 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/ByteBuffer.wrap([BII)Ljavacardx/framework/nio/ByteBuffer;`][javacardx/framework/nio/ByteBuffer] | 3.1.0 | host only | `-` | `9 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/ByteOrder`][javacardx/framework/nio/ByteOrder] | 3.1.0 | host only | `-` | `49 java/lang/Object [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/ByteOrder.BIG_ENDIAN:Ljavacardx/framework/nio/ByteOrder;`][javacardx/framework/nio/ByteOrder] | 3.1.0 | host only | `-` | `25 null null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/ByteOrder.LITTLE_ENDIAN:Ljavacardx/framework/nio/ByteOrder;`][javacardx/framework/nio/ByteOrder] | 3.1.0 | host only | `-` | `25 null null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/ReadOnlyBufferException`][javacardx/framework/nio/ReadOnlyBufferException] | 3.1.0 | host only | `-` | `33 java/lang/RuntimeException [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/nio/ReadOnlyBufferException.<init>()V`][javacardx/framework/nio/ReadOnlyBufferException] | 3.1.0 | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
 | [`javacardx/framework/string/StringUtil`][javacardx/framework/string/StringUtil] | 3.0.4 | gated | `49 java/lang/Object [] null` | `49 java/lang/Object [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
 | [`javacardx/framework/string/StringUtil.GSM_7:B`][javacardx/framework/string/StringUtil] | 3.0.4 | gated | `25 6 null` | `25 6 null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
 | [`javacardx/framework/string/StringUtil.ISO_8859_1:B`][javacardx/framework/string/StringUtil] | 3.0.4 | gated | `25 7 null` | `25 7 null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
@@ -819,36 +1217,36 @@ The symbol links point to the corresponding Oracle class. For older and preview 
 | [`javacardx/framework/string/StringUtil.valueOf(S[BS)S`][javacardx/framework/string/StringUtil] | 3.0.4 | gated | `9 [] null` | `9 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
 | [`javacardx/framework/string/StringUtil.valueOf(Z[BS)S`][javacardx/framework/string/StringUtil] | 3.0.4 | gated | `9 [] null` | `9 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
 | [`javacardx/framework/string/StringUtil.valueOf([S[BS)S`][javacardx/framework/string/StringUtil] | 3.0.4 | gated | `9 [] null` | `9 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/time/DateTimeException`][javacardx/framework/time/DateTimeException] | 3.1.0 | missing | `33 javacard/framework/CardRuntimeException [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/time/DateTimeException.<init>(S)V`][javacardx/framework/time/DateTimeException] | 3.1.0 | missing | `1 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/time/DateTimeException.INVALID_UNIT:S`][javacardx/framework/time/DateTimeException] | 3.1.0 | missing | `25 2 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/time/DateTimeException.INVALID_VALUE:S`][javacardx/framework/time/DateTimeException] | 3.1.0 | missing | `25 1 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/time/DateTimeException.throwIt(S)V`][javacardx/framework/time/DateTimeException] | 3.1.0 | missing | `9 [javacardx/framework/time/DateTimeException] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/time/SysTime`][javacardx/framework/time/SysTime] | 3.1.0 | missing | `49 java/lang/Object [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/time/SysTime.uptime(Ljavacardx/framework/time/TimeDuration;)V`][javacardx/framework/time/SysTime] | 3.1.0 | missing | `9 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/time/TimeDuration`][javacardx/framework/time/TimeDuration] | 3.1.0 | missing | `49 java/lang/Object [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/time/TimeDuration.DAYS:S`][javacardx/framework/time/TimeDuration] | 3.1.0 | missing | `25 7 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/time/TimeDuration.HOURS:S`][javacardx/framework/time/TimeDuration] | 3.1.0 | missing | `25 6 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/time/TimeDuration.MICROS:S`][javacardx/framework/time/TimeDuration] | 3.1.0 | missing | `25 2 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/time/TimeDuration.MILLIS:S`][javacardx/framework/time/TimeDuration] | 3.1.0 | missing | `25 3 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/time/TimeDuration.MINUTES:S`][javacardx/framework/time/TimeDuration] | 3.1.0 | missing | `25 5 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/time/TimeDuration.SECONDS:S`][javacardx/framework/time/TimeDuration] | 3.1.0 | missing | `25 4 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/time/TimeDuration.abs()Ljavacardx/framework/time/TimeDuration;`][javacardx/framework/time/TimeDuration] | 3.1.0 | missing | `1 [java/lang/ArithmeticException] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/time/TimeDuration.compareTo(Ljavacardx/framework/time/TimeDuration;)S`][javacardx/framework/time/TimeDuration] | 3.1.0 | missing | `1 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/time/TimeDuration.compareTo(SS)S`][javacardx/framework/time/TimeDuration] | 3.1.0 | missing | `1 [javacardx/framework/time/DateTimeException] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/time/TimeDuration.getByteLength(S)S`][javacardx/framework/time/TimeDuration] | 3.1.0 | missing | `1 [javacardx/framework/time/DateTimeException] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/time/TimeDuration.getInstance(B)Ljavacardx/framework/time/TimeDuration;`][javacardx/framework/time/TimeDuration] | 3.1.0 | missing | `9 [javacard/framework/SystemException] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/time/TimeDuration.getInstance(BSS)Ljavacardx/framework/time/TimeDuration;`][javacardx/framework/time/TimeDuration] | 3.1.0 | missing | `9 [javacardx/framework/time/DateTimeException] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/time/TimeDuration.getMemoryType()B`][javacardx/framework/time/TimeDuration] | 3.1.0 | missing | `1 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/time/TimeDuration.isNegative()Z`][javacardx/framework/time/TimeDuration] | 3.1.0 | missing | `1 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/time/TimeDuration.minus(Ljavacardx/framework/time/TimeDuration;)Ljavacardx/framework/time/TimeDuration;`][javacardx/framework/time/TimeDuration] | 3.1.0 | missing | `1 [java/lang/ArithmeticException] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/time/TimeDuration.minus(SS)Ljavacardx/framework/time/TimeDuration;`][javacardx/framework/time/TimeDuration] | 3.1.0 | missing | `1 [javacardx/framework/time/DateTimeException, java/lang/ArithmeticException] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/time/TimeDuration.neg()Ljavacardx/framework/time/TimeDuration;`][javacardx/framework/time/TimeDuration] | 3.1.0 | missing | `1 [java/lang/ArithmeticException] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/time/TimeDuration.plus(Ljavacardx/framework/time/TimeDuration;)Ljavacardx/framework/time/TimeDuration;`][javacardx/framework/time/TimeDuration] | 3.1.0 | missing | `1 [java/lang/ArithmeticException] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/time/TimeDuration.plus(SS)Ljavacardx/framework/time/TimeDuration;`][javacardx/framework/time/TimeDuration] | 3.1.0 | missing | `1 [javacardx/framework/time/DateTimeException, java/lang/ArithmeticException] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/time/TimeDuration.reset()Ljavacardx/framework/time/TimeDuration;`][javacardx/framework/time/TimeDuration] | 3.1.0 | missing | `1 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/time/TimeDuration.set([BSSS)Ljavacardx/framework/time/TimeDuration;`][javacardx/framework/time/TimeDuration] | 3.1.0 | missing | `1 [javacardx/framework/time/DateTimeException, java/lang/ArithmeticException] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/time/TimeDuration.toBytes([BSSS)S`][javacardx/framework/time/TimeDuration] | 3.1.0 | missing | `1 [javacardx/framework/time/DateTimeException] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
+| [`javacardx/framework/time/DateTimeException`][javacardx/framework/time/DateTimeException] | 3.1.0 | host only | `-` | `33 javacard/framework/CardRuntimeException [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/time/DateTimeException.<init>(S)V`][javacardx/framework/time/DateTimeException] | 3.1.0 | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/time/DateTimeException.INVALID_UNIT:S`][javacardx/framework/time/DateTimeException] | 3.1.0 | host only | `-` | `25 2 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/time/DateTimeException.INVALID_VALUE:S`][javacardx/framework/time/DateTimeException] | 3.1.0 | host only | `-` | `25 1 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/time/DateTimeException.throwIt(S)V`][javacardx/framework/time/DateTimeException] | 3.1.0 | host only | `-` | `9 [javacardx/framework/time/DateTimeException] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/time/SysTime`][javacardx/framework/time/SysTime] | 3.1.0 | host only | `-` | `49 java/lang/Object [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/time/SysTime.uptime(Ljavacardx/framework/time/TimeDuration;)V`][javacardx/framework/time/SysTime] | 3.1.0 | host only | `-` | `9 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/time/TimeDuration`][javacardx/framework/time/TimeDuration] | 3.1.0 | host only | `-` | `49 java/lang/Object [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/time/TimeDuration.DAYS:S`][javacardx/framework/time/TimeDuration] | 3.1.0 | host only | `-` | `25 7 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/time/TimeDuration.HOURS:S`][javacardx/framework/time/TimeDuration] | 3.1.0 | host only | `-` | `25 6 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/time/TimeDuration.MICROS:S`][javacardx/framework/time/TimeDuration] | 3.1.0 | host only | `-` | `25 2 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/time/TimeDuration.MILLIS:S`][javacardx/framework/time/TimeDuration] | 3.1.0 | host only | `-` | `25 3 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/time/TimeDuration.MINUTES:S`][javacardx/framework/time/TimeDuration] | 3.1.0 | host only | `-` | `25 5 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/time/TimeDuration.SECONDS:S`][javacardx/framework/time/TimeDuration] | 3.1.0 | host only | `-` | `25 4 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/time/TimeDuration.abs()Ljavacardx/framework/time/TimeDuration;`][javacardx/framework/time/TimeDuration] | 3.1.0 | host only | `-` | `1 [java/lang/ArithmeticException] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/time/TimeDuration.compareTo(Ljavacardx/framework/time/TimeDuration;)S`][javacardx/framework/time/TimeDuration] | 3.1.0 | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/time/TimeDuration.compareTo(SS)S`][javacardx/framework/time/TimeDuration] | 3.1.0 | host only | `-` | `1 [javacardx/framework/time/DateTimeException] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/time/TimeDuration.getByteLength(S)S`][javacardx/framework/time/TimeDuration] | 3.1.0 | host only | `-` | `1 [javacardx/framework/time/DateTimeException] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/time/TimeDuration.getInstance(B)Ljavacardx/framework/time/TimeDuration;`][javacardx/framework/time/TimeDuration] | 3.1.0 | host only | `-` | `9 [javacard/framework/SystemException] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/time/TimeDuration.getInstance(BSS)Ljavacardx/framework/time/TimeDuration;`][javacardx/framework/time/TimeDuration] | 3.1.0 | host only | `-` | `9 [javacardx/framework/time/DateTimeException] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/time/TimeDuration.getMemoryType()B`][javacardx/framework/time/TimeDuration] | 3.1.0 | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/time/TimeDuration.isNegative()Z`][javacardx/framework/time/TimeDuration] | 3.1.0 | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/time/TimeDuration.minus(Ljavacardx/framework/time/TimeDuration;)Ljavacardx/framework/time/TimeDuration;`][javacardx/framework/time/TimeDuration] | 3.1.0 | host only | `-` | `1 [java/lang/ArithmeticException] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/time/TimeDuration.minus(SS)Ljavacardx/framework/time/TimeDuration;`][javacardx/framework/time/TimeDuration] | 3.1.0 | host only | `-` | `1 [javacardx/framework/time/DateTimeException, java/lang/ArithmeticException] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/time/TimeDuration.neg()Ljavacardx/framework/time/TimeDuration;`][javacardx/framework/time/TimeDuration] | 3.1.0 | host only | `-` | `1 [java/lang/ArithmeticException] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/time/TimeDuration.plus(Ljavacardx/framework/time/TimeDuration;)Ljavacardx/framework/time/TimeDuration;`][javacardx/framework/time/TimeDuration] | 3.1.0 | host only | `-` | `1 [java/lang/ArithmeticException] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/time/TimeDuration.plus(SS)Ljavacardx/framework/time/TimeDuration;`][javacardx/framework/time/TimeDuration] | 3.1.0 | host only | `-` | `1 [javacardx/framework/time/DateTimeException, java/lang/ArithmeticException] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/time/TimeDuration.reset()Ljavacardx/framework/time/TimeDuration;`][javacardx/framework/time/TimeDuration] | 3.1.0 | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/time/TimeDuration.set([BSSS)Ljavacardx/framework/time/TimeDuration;`][javacardx/framework/time/TimeDuration] | 3.1.0 | host only | `-` | `1 [javacardx/framework/time/DateTimeException, java/lang/ArithmeticException] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/framework/time/TimeDuration.toBytes([BSSS)S`][javacardx/framework/time/TimeDuration] | 3.1.0 | host only | `-` | `1 [javacardx/framework/time/DateTimeException] null` | both SDKs 3.0.4, 3.0.5 | Open |
 | [`javacardx/framework/tlv/BERTLV`][javacardx/framework/tlv/BERTLV] | 3.0.4 | gated | `1057 java/lang/Object [] null` | `1057 java/lang/Object [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
 | [`javacardx/framework/tlv/BERTLV.<init>()V`][javacardx/framework/tlv/BERTLV] | 3.0.4 | gated | `4 [] null` | `4 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
 | [`javacardx/framework/tlv/BERTLV.getInstance([BSS)Ljavacardx/framework/tlv/BERTLV;`][javacardx/framework/tlv/BERTLV] | 3.0.4 | gated | `9 [javacardx/framework/tlv/TLVException] null` | `9 [javacardx/framework/tlv/TLVException] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
@@ -924,13 +1322,7 @@ The symbol links point to the corresponding Oracle class. For older and preview 
 | [`javacardx/framework/util/ArrayLogic.arrayFillGenericNonAtomic(Ljava/lang/Object;SSLjava/lang/Object;S)S`][javacardx/framework/util/ArrayLogic] | 3.0.4 | changed | `25 [java/lang/ArrayIndexOutOfBoundsException, java/lang/NullPointerException, javacardx/framework/util/UtilException] null` | `25 [java/lang/ArrayIndexOutOfBoundsException, java/lang/NullPointerException, javacardx/framework/util/UtilException, javacard/framework/SystemException] null` | both SDKs 3.0.4 | Open |
 | [`javacardx/framework/util/ArrayLogic.arrayFillGenericNonAtomic(Ljava/lang/Object;SSLjava/lang/Object;S)S`][javacardx/framework/util/ArrayLogic] | 3.0.4 | gated | `25 [java/lang/ArrayIndexOutOfBoundsException, java/lang/NullPointerException, javacardx/framework/util/UtilException, javacard/framework/SystemException] null` | `25 [java/lang/ArrayIndexOutOfBoundsException, java/lang/NullPointerException, javacardx/framework/util/UtilException, javacard/framework/SystemException] null` | both SDKs 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
 | [`javacardx/framework/util/ArrayLogic.arrayFindGeneric(Ljava/lang/Object;S[BS)S`][javacardx/framework/util/ArrayLogic] | 3.0.4 | gated | `25 [java/lang/ArrayIndexOutOfBoundsException, java/lang/NullPointerException, javacardx/framework/util/UtilException] null` | `25 [java/lang/ArrayIndexOutOfBoundsException, java/lang/NullPointerException, javacardx/framework/util/UtilException] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/util/intx/JCint`][javacardx/framework/util/intx/JCint] | 3.0.4 | gated | `49 java/lang/Object [] null` | `49 java/lang/Object [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/util/intx/JCint.getInt([BS)I`][javacardx/framework/util/intx/JCint] | 3.0.4 | gated | `25 [java/lang/NullPointerException, java/lang/ArrayIndexOutOfBoundsException] null` | `25 [java/lang/NullPointerException, java/lang/ArrayIndexOutOfBoundsException] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/util/intx/JCint.makeInt(BBBB)I`][javacardx/framework/util/intx/JCint] | 3.0.4 | gated | `25 [] null` | `25 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/util/intx/JCint.makeInt(SS)I`][javacardx/framework/util/intx/JCint] | 3.0.4 | gated | `25 [] null` | `25 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/util/intx/JCint.makeIntArrayView([ISSSLjavacard/framework/Shareable;)[I`][javacardx/framework/util/intx/JCint] | 3.1.0 | missing | `9 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/util/intx/JCint.makeTransientIntArray(SB)[I`][javacardx/framework/util/intx/JCint] | 3.0.4 | gated | `9 [java/lang/NegativeArraySizeException, javacard/framework/SystemException] null` | `9 [java/lang/NegativeArraySizeException, javacard/framework/SystemException] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/framework/util/intx/JCint.setInt([BSI)S`][javacardx/framework/util/intx/JCint] | 3.0.4 | gated | `25 [javacard/framework/TransactionException, java/lang/NullPointerException, java/lang/ArrayIndexOutOfBoundsException] null` | `25 [javacard/framework/TransactionException, java/lang/NullPointerException, java/lang/ArrayIndexOutOfBoundsException] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
+| [`javacardx/framework/util/intx/JCint.makeIntArrayView([ISSSLjavacard/framework/Shareable;)[I`][javacardx/framework/util/intx/JCint] | 3.1.0 | host only | `-` | `9 [] null` | both SDKs 3.0.4, 3.0.5 | View |
 | [`javacardx/security/SensitiveResult`][javacardx/security/SensitiveResult] | 3.0.5 | host only | `-` | `49 java/lang/Object [] null` | both SDKs 3.0.4 | Open |
 | [`javacardx/security/SensitiveResult.assertEquals(Ljava/lang/Object;)V`][javacardx/security/SensitiveResult] | 3.0.5 | host only | `-` | `9 [java/lang/SecurityException] null` | both SDKs 3.0.4 | Open |
 | [`javacardx/security/SensitiveResult.assertEquals(S)V`][javacardx/security/SensitiveResult] | 3.0.5 | host only | `-` | `9 [java/lang/SecurityException] null` | both SDKs 3.0.4 | Open |
@@ -944,91 +1336,100 @@ The symbol links point to the corresponding Oracle class. For older and preview 
 | [`javacardx/security/SensitiveResult.reset()V`][javacardx/security/SensitiveResult] | 3.0.5 | host only | `-` | `9 [] null` | both SDKs 3.0.4 | Open |
 | [`javacardx/security/bdh/BDHKeyAgreement`][javacardx/security/bdh/BDHKeyAgreement] | preview-final | missing | `1537 java/lang/Object [] null` | `-` | both SDKs preview-final, preview | Open |
 | [`javacardx/security/bdh/BDHKeyAgreement.generateSecret([BSS[BS[BS[BS)S`][javacardx/security/bdh/BDHKeyAgreement] | preview-final | missing | `1025 [] null` | `-` | both SDKs preview-final, preview | Open |
-| [`javacardx/security/cert/Certificate`][javacardx/security/cert/Certificate] | 3.1.0 | missing | `1537 java/lang/Object [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
+| [`javacardx/security/cert/Certificate`][javacardx/security/cert/Certificate] | 3.1.0 | host only | `-` | `1537 java/lang/Object [] null` | both SDKs 3.0.4, 3.0.5 | Open |
 | [`javacardx/security/cert/Certificate.getPublicKey()Ljavacard/security/PublicKey;`][javacardx/security/cert/Certificate] | 3.1.0 | missing | `1025 [javacard/security/CryptoException] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/cert/Certificate.getType()S`][javacardx/security/cert/Certificate] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
+| [`javacardx/security/cert/Certificate.getType()S`][javacardx/security/cert/Certificate] | 3.1.0 | host only | `-` | `1025 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
 | [`javacardx/security/cert/Certificate.verify(Ljavacard/security/PublicKey;)Z`][javacardx/security/cert/Certificate] | 3.1.0 | missing | `1025 [javacard/security/CryptoException, javacardx/security/cert/CertificateException] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/cert/CertificateException`][javacardx/security/cert/CertificateException] | 3.1.0 | missing | `33 javacard/framework/CardRuntimeException [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/cert/CertificateException.<init>(S)V`][javacardx/security/cert/CertificateException] | 3.1.0 | missing | `1 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/cert/CertificateException.INVALID_ENCODING:S`][javacardx/security/cert/CertificateException] | 3.1.0 | missing | `25 1 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/cert/CertificateException.INVALID_PARAM:S`][javacardx/security/cert/CertificateException] | 3.1.0 | missing | `25 2 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/cert/CertificateException.INVALID_SIGNATURE:S`][javacardx/security/cert/CertificateException] | 3.1.0 | missing | `25 4 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/cert/CertificateException.MISSING_DATA:S`][javacardx/security/cert/CertificateException] | 3.1.0 | missing | `25 3 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/cert/CertificateException.PARSER_HANDLER_EXCEPTION:S`][javacardx/security/cert/CertificateException] | 3.1.0 | missing | `25 5 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/cert/CertificateException.PARSER_HANDLER_INVALID_KEY:S`][javacardx/security/cert/CertificateException] | 3.1.0 | missing | `25 6 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/cert/CertificateException.throwIt(S)V`][javacardx/security/cert/CertificateException] | 3.1.0 | missing | `9 [javacardx/security/cert/CertificateException] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
+| [`javacardx/security/cert/CertificateException`][javacardx/security/cert/CertificateException] | 3.1.0 | host only | `-` | `33 javacard/framework/CardRuntimeException [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/cert/CertificateException.<init>(S)V`][javacardx/security/cert/CertificateException] | 3.1.0 | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/cert/CertificateException.INVALID_ENCODING:S`][javacardx/security/cert/CertificateException] | 3.1.0 | host only | `-` | `25 1 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/cert/CertificateException.INVALID_PARAM:S`][javacardx/security/cert/CertificateException] | 3.1.0 | host only | `-` | `25 2 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/cert/CertificateException.INVALID_SIGNATURE:S`][javacardx/security/cert/CertificateException] | 3.1.0 | host only | `-` | `25 4 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/cert/CertificateException.MISSING_DATA:S`][javacardx/security/cert/CertificateException] | 3.1.0 | host only | `-` | `25 3 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/cert/CertificateException.PARSER_HANDLER_EXCEPTION:S`][javacardx/security/cert/CertificateException] | 3.1.0 | host only | `-` | `25 5 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/cert/CertificateException.PARSER_HANDLER_INVALID_KEY:S`][javacardx/security/cert/CertificateException] | 3.1.0 | host only | `-` | `25 6 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/cert/CertificateException.throwIt(S)V`][javacardx/security/cert/CertificateException] | 3.1.0 | host only | `-` | `9 [javacardx/security/cert/CertificateException] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| `javacardx/security/cert/CertificateParser$DerParser` | host | host only | `-` | `48 javacardx/security/cert/CertificateParser [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
+| `javacardx/security/cert/CertificateParser$DerParser.buildCert([BSSLjavacardx/security/cert/CertificateParser$ParserHandler;)Ljavacardx/security/cert/Certificate;` | host | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
+| `javacardx/security/cert/CertificateParser$DerParser.parseCert([BSSLjavacardx/security/cert/CertificateParser$ParserHandler;)V` | host | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
 | [`javacardx/security/cert/CertificateParser$KeyHandler`][javacardx/security/cert/CertificateParser.KeyHandler] | 3.1.0 | missing | `1537 java/lang/Object [javacardx/security/cert/CertificateParser$ParserHandler] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
 | [`javacardx/security/cert/CertificateParser$KeyHandler.onKey(BS)Ljavacard/security/PublicKey;`][javacardx/security/cert/CertificateParser.KeyHandler] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/cert/CertificateParser$ParserHandler`][javacardx/security/cert/CertificateParser.ParserHandler] | 3.1.0 | missing | `1537 java/lang/Object [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/cert/CertificateParser`][javacardx/security/cert/CertificateParser] | 3.1.0 | missing | `1057 java/lang/Object [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/cert/CertificateParser.TYPE_X509_DER:S`][javacardx/security/cert/CertificateParser] | 3.1.0 | missing | `25 1 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/cert/CertificateParser.buildCert([BSSLjavacardx/security/cert/CertificateParser$ParserHandler;)Ljavacardx/security/cert/Certificate;`][javacardx/security/cert/CertificateParser] | 3.1.0 | missing | `1025 [javacardx/security/cert/CertificateException] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
+| `javacardx/security/cert/CertificateParser$Parsed` | host | host only | `-` | `48 java/lang/Object [javacardx/security/cert/X509Certificate] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
+| `javacardx/security/cert/CertificateParser$Parsed.getExtension([BSS)[B` | host | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
+| `javacardx/security/cert/CertificateParser$Parsed.getExtensions(Ljavacardx/security/cert/X509Certificate$ExtensionHandler;)V` | host | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
+| `javacardx/security/cert/CertificateParser$Parsed.getField(S)[B` | host | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
+| `javacardx/security/cert/CertificateParser$Parsed.getType()S` | host | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
+| `javacardx/security/cert/CertificateParser$Parsed.getVersion()S` | host | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
+| [`javacardx/security/cert/CertificateParser$ParserHandler`][javacardx/security/cert/CertificateParser.ParserHandler] | 3.1.0 | host only | `-` | `1537 java/lang/Object [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/cert/CertificateParser`][javacardx/security/cert/CertificateParser] | 3.1.0 | host only | `-` | `1057 java/lang/Object [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/cert/CertificateParser.TYPE_X509_DER:S`][javacardx/security/cert/CertificateParser] | 3.1.0 | host only | `-` | `25 1 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/cert/CertificateParser.buildCert([BSSLjavacardx/security/cert/CertificateParser$ParserHandler;)Ljavacardx/security/cert/Certificate;`][javacardx/security/cert/CertificateParser] | 3.1.0 | host only | `-` | `1025 [javacardx/security/cert/CertificateException] null` | both SDKs 3.0.4, 3.0.5 | Open |
 | [`javacardx/security/cert/CertificateParser.buildCert([BSSLjavacardx/security/cert/CertificateParser$ParserHandler;Ljavacard/security/PublicKey;)Ljavacardx/security/cert/Certificate;`][javacardx/security/cert/CertificateParser] | 3.1.0 | missing | `1025 [javacard/security/CryptoException, javacardx/security/cert/CertificateException] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/cert/CertificateParser.getInstance(S)Ljavacardx/security/cert/CertificateParser;`][javacardx/security/cert/CertificateParser] | 3.1.0 | missing | `9 [javacardx/security/cert/CertificateException] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/cert/CertificateParser.parseCert([BSSLjavacardx/security/cert/CertificateParser$ParserHandler;)V`][javacardx/security/cert/CertificateParser] | 3.1.0 | missing | `1025 [javacardx/security/cert/CertificateException] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
+| [`javacardx/security/cert/CertificateParser.getInstance(S)Ljavacardx/security/cert/CertificateParser;`][javacardx/security/cert/CertificateParser] | 3.1.0 | host only | `-` | `9 [javacardx/security/cert/CertificateException] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/cert/CertificateParser.parseCert([BSSLjavacardx/security/cert/CertificateParser$ParserHandler;)V`][javacardx/security/cert/CertificateParser] | 3.1.0 | host only | `-` | `1025 [javacardx/security/cert/CertificateException] null` | both SDKs 3.0.4, 3.0.5 | Open |
 | [`javacardx/security/cert/CertificateParser.parseCert([BSSLjavacardx/security/cert/CertificateParser$ParserHandler;Ljavacard/security/PublicKey;)Z`][javacardx/security/cert/CertificateParser] | 3.1.0 | missing | `1025 [javacard/security/CryptoException, javacardx/security/cert/CertificateException] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/cert/X509Certificate$ExtensionHandler`][javacardx/security/cert/X509Certificate.ExtensionHandler] | 3.1.0 | missing | `1537 java/lang/Object [javacardx/security/cert/CertificateParser$ParserHandler] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/cert/X509Certificate$ExtensionHandler.onExtension([BZ[B)Z`][javacardx/security/cert/X509Certificate.ExtensionHandler] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/cert/X509Certificate$FieldHandler`][javacardx/security/cert/X509Certificate.FieldHandler] | 3.1.0 | missing | `1537 java/lang/Object [javacardx/security/cert/CertificateParser$ParserHandler] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/cert/X509Certificate$FieldHandler.onField(S[B)Z`][javacardx/security/cert/X509Certificate.FieldHandler] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/cert/X509Certificate`][javacardx/security/cert/X509Certificate] | 3.1.0 | missing | `1537 java/lang/Object [javacardx/security/cert/Certificate] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/cert/X509Certificate.FIELD_CERTIFICATE_SIGNATURE:S`][javacardx/security/cert/X509Certificate] | 3.1.0 | missing | `25 4096 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/cert/X509Certificate.FIELD_CERTIFICATE_SIGNATURE_ALG:S`][javacardx/security/cert/X509Certificate] | 3.1.0 | missing | `25 2048 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/cert/X509Certificate.FIELD_CERTIFICATE_TBS:S`][javacardx/security/cert/X509Certificate] | 3.1.0 | missing | `25 1024 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/cert/X509Certificate.FIELD_TBS_ISSUER:S`][javacardx/security/cert/X509Certificate] | 3.1.0 | missing | `25 8 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/cert/X509Certificate.FIELD_TBS_ISSUER_UID:S`][javacardx/security/cert/X509Certificate] | 3.1.0 | missing | `25 256 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/cert/X509Certificate.FIELD_TBS_NOT_AFTER:S`][javacardx/security/cert/X509Certificate] | 3.1.0 | missing | `25 16 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/cert/X509Certificate.FIELD_TBS_NOT_BEFORE:S`][javacardx/security/cert/X509Certificate] | 3.1.0 | missing | `25 32 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/cert/X509Certificate.FIELD_TBS_PUBLIC_KEY_INFO:S`][javacardx/security/cert/X509Certificate] | 3.1.0 | missing | `25 128 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/cert/X509Certificate.FIELD_TBS_SERIAL_NUMBER:S`][javacardx/security/cert/X509Certificate] | 3.1.0 | missing | `25 2 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/cert/X509Certificate.FIELD_TBS_SIGNATURE_ALG:S`][javacardx/security/cert/X509Certificate] | 3.1.0 | missing | `25 4 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/cert/X509Certificate.FIELD_TBS_SUBJECT:S`][javacardx/security/cert/X509Certificate] | 3.1.0 | missing | `25 64 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/cert/X509Certificate.FIELD_TBS_SUBJECT_UID:S`][javacardx/security/cert/X509Certificate] | 3.1.0 | missing | `25 512 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/cert/X509Certificate.FIELD_TBS_VERSION:S`][javacardx/security/cert/X509Certificate] | 3.1.0 | missing | `25 1 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/cert/X509Certificate.getExtension([BSS)[B`][javacardx/security/cert/X509Certificate] | 3.1.0 | missing | `1025 [javacardx/security/cert/CertificateException] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/cert/X509Certificate.getExtensions(Ljavacardx/security/cert/X509Certificate$ExtensionHandler;)V`][javacardx/security/cert/X509Certificate] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/cert/X509Certificate.getField(S)[B`][javacardx/security/cert/X509Certificate] | 3.1.0 | missing | `1025 [javacardx/security/cert/CertificateException] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/cert/X509Certificate.getVersion()S`][javacardx/security/cert/X509Certificate] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/derivation/DerivationFunction$OneShot`][javacardx/security/derivation/DerivationFunction.OneShot] | 3.1.0 | missing | `49 javacardx/security/derivation/DerivationFunction [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/derivation/DerivationFunction$OneShot.close()V`][javacardx/security/derivation/DerivationFunction.OneShot] | 3.1.0 | missing | `1 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/derivation/DerivationFunction$OneShot.getAlgorithm()S`][javacardx/security/derivation/DerivationFunction.OneShot] | 3.1.0 | missing | `1 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/derivation/DerivationFunction$OneShot.init(Ljavacard/security/AlgorithmParameterSpec;)V`][javacardx/security/derivation/DerivationFunction.OneShot] | 3.1.0 | missing | `1 [javacard/security/CryptoException] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/derivation/DerivationFunction$OneShot.lastBytes(Ljavacard/security/SecretKey;)S`][javacardx/security/derivation/DerivationFunction.OneShot] | 3.1.0 | missing | `1 [javacard/security/CryptoException] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/derivation/DerivationFunction$OneShot.lastBytes([BSS)S`][javacardx/security/derivation/DerivationFunction.OneShot] | 3.1.0 | missing | `1 [javacard/security/CryptoException] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/derivation/DerivationFunction$OneShot.nextBytes(Ljavacard/security/SecretKey;)S`][javacardx/security/derivation/DerivationFunction.OneShot] | 3.1.0 | missing | `1 [javacard/security/CryptoException] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/derivation/DerivationFunction$OneShot.nextBytes([BSS)S`][javacardx/security/derivation/DerivationFunction.OneShot] | 3.1.0 | missing | `1 [javacard/security/CryptoException] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/derivation/DerivationFunction$OneShot.open(B)Ljavacardx/security/derivation/DerivationFunction$OneShot;`][javacardx/security/derivation/DerivationFunction.OneShot] | 3.1.0 | missing | `25 [javacard/security/CryptoException] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/derivation/DerivationFunction`][javacardx/security/derivation/DerivationFunction] | 3.1.0 | missing | `1057 java/lang/Object [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/derivation/DerivationFunction.<init>()V`][javacardx/security/derivation/DerivationFunction] | 3.1.0 | missing | `4 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/derivation/DerivationFunction.ALG_HKDF_EXPAND_LABEL_TLS13:S`][javacardx/security/derivation/DerivationFunction] | 3.2.0 | missing | `25 10 null` | `-` | both SDKs 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/derivation/DerivationFunction.ALG_KDF_ANSI_X9_63:S`][javacardx/security/derivation/DerivationFunction] | 3.1.0 | missing | `25 8 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/derivation/DerivationFunction.ALG_KDF_COUNTER_MODE:S`][javacardx/security/derivation/DerivationFunction] | 3.1.0 | missing | `25 1 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/derivation/DerivationFunction.ALG_KDF_DPI_MODE:S`][javacardx/security/derivation/DerivationFunction] | 3.1.0 | missing | `25 2 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/derivation/DerivationFunction.ALG_KDF_FEEDBACK_MODE:S`][javacardx/security/derivation/DerivationFunction] | 3.1.0 | missing | `25 3 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/derivation/DerivationFunction.ALG_KDF_HKDF:S`][javacardx/security/derivation/DerivationFunction] | 3.1.0 | missing | `25 9 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/derivation/DerivationFunction.ALG_KDF_ICAO_MRTD:S`][javacardx/security/derivation/DerivationFunction] | 3.1.0 | missing | `25 7 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/derivation/DerivationFunction.ALG_KDF_IEEE_1363:S`][javacardx/security/derivation/DerivationFunction] | 3.1.0 | missing | `25 6 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/derivation/DerivationFunction.ALG_PRF_TLS11:S`][javacardx/security/derivation/DerivationFunction] | 3.1.0 | missing | `25 4 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/derivation/DerivationFunction.ALG_PRF_TLS12:S`][javacardx/security/derivation/DerivationFunction] | 3.1.0 | missing | `25 5 null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/derivation/DerivationFunction.getAlgorithm()S`][javacardx/security/derivation/DerivationFunction] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/derivation/DerivationFunction.getInstance(SZ)Ljavacardx/security/derivation/DerivationFunction;`][javacardx/security/derivation/DerivationFunction] | 3.1.0 | missing | `9 [javacard/security/CryptoException] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/derivation/DerivationFunction.init(Ljavacard/security/AlgorithmParameterSpec;)V`][javacardx/security/derivation/DerivationFunction] | 3.1.0 | missing | `1025 [javacard/security/CryptoException] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/derivation/DerivationFunction.lastBytes(Ljavacard/security/SecretKey;)S`][javacardx/security/derivation/DerivationFunction] | 3.1.0 | missing | `1025 [javacard/security/CryptoException] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/derivation/DerivationFunction.lastBytes([BSS)S`][javacardx/security/derivation/DerivationFunction] | 3.1.0 | missing | `1025 [javacard/security/CryptoException] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/derivation/DerivationFunction.nextBytes(Ljavacard/security/SecretKey;)S`][javacardx/security/derivation/DerivationFunction] | 3.1.0 | missing | `1025 [javacard/security/CryptoException] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/derivation/DerivationFunction.nextBytes([BSS)S`][javacardx/security/derivation/DerivationFunction] | 3.1.0 | missing | `1025 [javacard/security/CryptoException] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
+| [`javacardx/security/cert/X509Certificate$ExtensionHandler`][javacardx/security/cert/X509Certificate.ExtensionHandler] | 3.1.0 | host only | `-` | `1537 java/lang/Object [javacardx/security/cert/CertificateParser$ParserHandler] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/cert/X509Certificate$ExtensionHandler.onExtension([BZ[B)Z`][javacardx/security/cert/X509Certificate.ExtensionHandler] | 3.1.0 | host only | `-` | `1025 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/cert/X509Certificate$FieldHandler`][javacardx/security/cert/X509Certificate.FieldHandler] | 3.1.0 | host only | `-` | `1537 java/lang/Object [javacardx/security/cert/CertificateParser$ParserHandler] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/cert/X509Certificate$FieldHandler.onField(S[B)Z`][javacardx/security/cert/X509Certificate.FieldHandler] | 3.1.0 | host only | `-` | `1025 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/cert/X509Certificate`][javacardx/security/cert/X509Certificate] | 3.1.0 | host only | `-` | `1537 java/lang/Object [javacardx/security/cert/Certificate] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/cert/X509Certificate.FIELD_CERTIFICATE_SIGNATURE:S`][javacardx/security/cert/X509Certificate] | 3.1.0 | host only | `-` | `25 4096 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/cert/X509Certificate.FIELD_CERTIFICATE_SIGNATURE_ALG:S`][javacardx/security/cert/X509Certificate] | 3.1.0 | host only | `-` | `25 2048 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/cert/X509Certificate.FIELD_CERTIFICATE_TBS:S`][javacardx/security/cert/X509Certificate] | 3.1.0 | host only | `-` | `25 1024 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/cert/X509Certificate.FIELD_TBS_ISSUER:S`][javacardx/security/cert/X509Certificate] | 3.1.0 | host only | `-` | `25 8 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/cert/X509Certificate.FIELD_TBS_ISSUER_UID:S`][javacardx/security/cert/X509Certificate] | 3.1.0 | host only | `-` | `25 256 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/cert/X509Certificate.FIELD_TBS_NOT_AFTER:S`][javacardx/security/cert/X509Certificate] | 3.1.0 | host only | `-` | `25 16 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/cert/X509Certificate.FIELD_TBS_NOT_BEFORE:S`][javacardx/security/cert/X509Certificate] | 3.1.0 | host only | `-` | `25 32 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/cert/X509Certificate.FIELD_TBS_PUBLIC_KEY_INFO:S`][javacardx/security/cert/X509Certificate] | 3.1.0 | host only | `-` | `25 128 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/cert/X509Certificate.FIELD_TBS_SERIAL_NUMBER:S`][javacardx/security/cert/X509Certificate] | 3.1.0 | host only | `-` | `25 2 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/cert/X509Certificate.FIELD_TBS_SIGNATURE_ALG:S`][javacardx/security/cert/X509Certificate] | 3.1.0 | host only | `-` | `25 4 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/cert/X509Certificate.FIELD_TBS_SUBJECT:S`][javacardx/security/cert/X509Certificate] | 3.1.0 | host only | `-` | `25 64 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/cert/X509Certificate.FIELD_TBS_SUBJECT_UID:S`][javacardx/security/cert/X509Certificate] | 3.1.0 | host only | `-` | `25 512 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/cert/X509Certificate.FIELD_TBS_VERSION:S`][javacardx/security/cert/X509Certificate] | 3.1.0 | host only | `-` | `25 1 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/cert/X509Certificate.getExtension([BSS)[B`][javacardx/security/cert/X509Certificate] | 3.1.0 | host only | `-` | `1025 [javacardx/security/cert/CertificateException] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/cert/X509Certificate.getExtensions(Ljavacardx/security/cert/X509Certificate$ExtensionHandler;)V`][javacardx/security/cert/X509Certificate] | 3.1.0 | host only | `-` | `1025 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/cert/X509Certificate.getField(S)[B`][javacardx/security/cert/X509Certificate] | 3.1.0 | host only | `-` | `1025 [javacardx/security/cert/CertificateException] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/cert/X509Certificate.getVersion()S`][javacardx/security/cert/X509Certificate] | 3.1.0 | host only | `-` | `1025 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/derivation/DerivationFunction$OneShot`][javacardx/security/derivation/DerivationFunction.OneShot] | 3.1.0 | host only | `-` | `49 javacardx/security/derivation/DerivationFunction [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/derivation/DerivationFunction$OneShot.close()V`][javacardx/security/derivation/DerivationFunction.OneShot] | 3.1.0 | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/derivation/DerivationFunction$OneShot.getAlgorithm()S`][javacardx/security/derivation/DerivationFunction.OneShot] | 3.1.0 | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/derivation/DerivationFunction$OneShot.init(Ljavacard/security/AlgorithmParameterSpec;)V`][javacardx/security/derivation/DerivationFunction.OneShot] | 3.1.0 | host only | `-` | `1 [javacard/security/CryptoException] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/derivation/DerivationFunction$OneShot.lastBytes(Ljavacard/security/SecretKey;)S`][javacardx/security/derivation/DerivationFunction.OneShot] | 3.1.0 | host only | `-` | `1 [javacard/security/CryptoException] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/derivation/DerivationFunction$OneShot.lastBytes([BSS)S`][javacardx/security/derivation/DerivationFunction.OneShot] | 3.1.0 | host only | `-` | `1 [javacard/security/CryptoException] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/derivation/DerivationFunction$OneShot.nextBytes(Ljavacard/security/SecretKey;)S`][javacardx/security/derivation/DerivationFunction.OneShot] | 3.1.0 | host only | `-` | `1 [javacard/security/CryptoException] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/derivation/DerivationFunction$OneShot.nextBytes([BSS)S`][javacardx/security/derivation/DerivationFunction.OneShot] | 3.1.0 | host only | `-` | `1 [javacard/security/CryptoException] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/derivation/DerivationFunction$OneShot.open(B)Ljavacardx/security/derivation/DerivationFunction$OneShot;`][javacardx/security/derivation/DerivationFunction.OneShot] | 3.1.0 | host only | `-` | `25 [javacard/security/CryptoException] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/derivation/DerivationFunction`][javacardx/security/derivation/DerivationFunction] | 3.1.0 | host only | `-` | `1057 java/lang/Object [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/derivation/DerivationFunction.<init>()V`][javacardx/security/derivation/DerivationFunction] | 3.1.0 | host only | `-` | `4 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/derivation/DerivationFunction.ALG_HKDF_EXPAND_LABEL_TLS13:S`][javacardx/security/derivation/DerivationFunction] | 3.2.0 | host only | `-` | `25 10 null` | both SDKs 3.0.4, 3.0.5, 3.1.0 | Open |
+| [`javacardx/security/derivation/DerivationFunction.ALG_KDF_ANSI_X9_63:S`][javacardx/security/derivation/DerivationFunction] | 3.1.0 | host only | `-` | `25 8 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/derivation/DerivationFunction.ALG_KDF_COUNTER_MODE:S`][javacardx/security/derivation/DerivationFunction] | 3.1.0 | host only | `-` | `25 1 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/derivation/DerivationFunction.ALG_KDF_DPI_MODE:S`][javacardx/security/derivation/DerivationFunction] | 3.1.0 | host only | `-` | `25 2 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/derivation/DerivationFunction.ALG_KDF_FEEDBACK_MODE:S`][javacardx/security/derivation/DerivationFunction] | 3.1.0 | host only | `-` | `25 3 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/derivation/DerivationFunction.ALG_KDF_HKDF:S`][javacardx/security/derivation/DerivationFunction] | 3.1.0 | host only | `-` | `25 9 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/derivation/DerivationFunction.ALG_KDF_ICAO_MRTD:S`][javacardx/security/derivation/DerivationFunction] | 3.1.0 | host only | `-` | `25 7 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/derivation/DerivationFunction.ALG_KDF_IEEE_1363:S`][javacardx/security/derivation/DerivationFunction] | 3.1.0 | host only | `-` | `25 6 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/derivation/DerivationFunction.ALG_PRF_TLS11:S`][javacardx/security/derivation/DerivationFunction] | 3.1.0 | host only | `-` | `25 4 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/derivation/DerivationFunction.ALG_PRF_TLS12:S`][javacardx/security/derivation/DerivationFunction] | 3.1.0 | host only | `-` | `25 5 null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/derivation/DerivationFunction.getAlgorithm()S`][javacardx/security/derivation/DerivationFunction] | 3.1.0 | host only | `-` | `1025 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/derivation/DerivationFunction.getInstance(SZ)Ljavacardx/security/derivation/DerivationFunction;`][javacardx/security/derivation/DerivationFunction] | 3.1.0 | host only | `-` | `9 [javacard/security/CryptoException] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/derivation/DerivationFunction.init(Ljavacard/security/AlgorithmParameterSpec;)V`][javacardx/security/derivation/DerivationFunction] | 3.1.0 | host only | `-` | `1025 [javacard/security/CryptoException] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/derivation/DerivationFunction.lastBytes(Ljavacard/security/SecretKey;)S`][javacardx/security/derivation/DerivationFunction] | 3.1.0 | host only | `-` | `1025 [javacard/security/CryptoException] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/derivation/DerivationFunction.lastBytes([BSS)S`][javacardx/security/derivation/DerivationFunction] | 3.1.0 | host only | `-` | `1025 [javacard/security/CryptoException] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/derivation/DerivationFunction.nextBytes(Ljavacard/security/SecretKey;)S`][javacardx/security/derivation/DerivationFunction] | 3.1.0 | host only | `-` | `1025 [javacard/security/CryptoException] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/derivation/DerivationFunction.nextBytes([BSS)S`][javacardx/security/derivation/DerivationFunction] | 3.1.0 | host only | `-` | `1025 [javacard/security/CryptoException] null` | both SDKs 3.0.4, 3.0.5 | Open |
 | [`javacardx/security/derivation/KDFAnsiX963Spec`][javacardx/security/derivation/KDFAnsiX963Spec] | 3.1.0 | missing | `1537 java/lang/Object [javacard/security/AlgorithmParameterSpec] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
 | [`javacardx/security/derivation/KDFAnsiX963Spec.getAlgorithm()B`][javacardx/security/derivation/KDFAnsiX963Spec] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
 | [`javacardx/security/derivation/KDFAnsiX963Spec.getOutputLength()S`][javacardx/security/derivation/KDFAnsiX963Spec] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
 | [`javacardx/security/derivation/KDFAnsiX963Spec.getSecret()[B`][javacardx/security/derivation/KDFAnsiX963Spec] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
 | [`javacardx/security/derivation/KDFAnsiX963Spec.getSharedInfo()[B`][javacardx/security/derivation/KDFAnsiX963Spec] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/derivation/KDFCounterModeSpec`][javacardx/security/derivation/KDFCounterModeSpec] | 3.1.0 | missing | `1537 java/lang/Object [javacard/security/AlgorithmParameterSpec] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/derivation/KDFCounterModeSpec.getAlgorithm()B`][javacardx/security/derivation/KDFCounterModeSpec] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/derivation/KDFCounterModeSpec.getCounterLength()S`][javacardx/security/derivation/KDFCounterModeSpec] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/derivation/KDFCounterModeSpec.getInputDataAfterCounter()[B`][javacardx/security/derivation/KDFCounterModeSpec] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/derivation/KDFCounterModeSpec.getInputDataBeforeCounter()[B`][javacardx/security/derivation/KDFCounterModeSpec] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/derivation/KDFCounterModeSpec.getOutputLength()S`][javacardx/security/derivation/KDFCounterModeSpec] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/derivation/KDFCounterModeSpec.getSecret()Ljavacard/security/SecretKey;`][javacardx/security/derivation/KDFCounterModeSpec] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
+| [`javacardx/security/derivation/KDFCounterModeSpec`][javacardx/security/derivation/KDFCounterModeSpec] | 3.1.0 | host only | `-` | `1537 java/lang/Object [javacard/security/AlgorithmParameterSpec] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/derivation/KDFCounterModeSpec.getAlgorithm()B`][javacardx/security/derivation/KDFCounterModeSpec] | 3.1.0 | host only | `-` | `1025 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/derivation/KDFCounterModeSpec.getCounterLength()S`][javacardx/security/derivation/KDFCounterModeSpec] | 3.1.0 | host only | `-` | `1025 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/derivation/KDFCounterModeSpec.getInputDataAfterCounter()[B`][javacardx/security/derivation/KDFCounterModeSpec] | 3.1.0 | host only | `-` | `1025 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/derivation/KDFCounterModeSpec.getInputDataBeforeCounter()[B`][javacardx/security/derivation/KDFCounterModeSpec] | 3.1.0 | host only | `-` | `1025 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/derivation/KDFCounterModeSpec.getOutputLength()S`][javacardx/security/derivation/KDFCounterModeSpec] | 3.1.0 | host only | `-` | `1025 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/derivation/KDFCounterModeSpec.getSecret()Ljavacard/security/SecretKey;`][javacardx/security/derivation/KDFCounterModeSpec] | 3.1.0 | host only | `-` | `1025 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
 | [`javacardx/security/derivation/KDFDoublePipelineIterationModeSpec`][javacardx/security/derivation/KDFDoublePipelineIterationModeSpec] | 3.1.0 | missing | `1537 java/lang/Object [javacard/security/AlgorithmParameterSpec] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
 | [`javacardx/security/derivation/KDFDoublePipelineIterationModeSpec.getAlgorithm()B`][javacardx/security/derivation/KDFDoublePipelineIterationModeSpec] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
 | [`javacardx/security/derivation/KDFDoublePipelineIterationModeSpec.getCounterLength()S`][javacardx/security/derivation/KDFDoublePipelineIterationModeSpec] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
@@ -1042,12 +1443,12 @@ The symbol links point to the corresponding Oracle class. For older and preview 
 | [`javacardx/security/derivation/KDFFeedbackModeSpec.getInputData()[B`][javacardx/security/derivation/KDFFeedbackModeSpec] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
 | [`javacardx/security/derivation/KDFFeedbackModeSpec.getOutputLength()S`][javacardx/security/derivation/KDFFeedbackModeSpec] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
 | [`javacardx/security/derivation/KDFFeedbackModeSpec.getSecret()Ljavacard/security/SecretKey;`][javacardx/security/derivation/KDFFeedbackModeSpec] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/derivation/KDFHmacSpec`][javacardx/security/derivation/KDFHmacSpec] | 3.1.0 | missing | `1537 java/lang/Object [javacard/security/AlgorithmParameterSpec] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/derivation/KDFHmacSpec.getAlgorithm()B`][javacardx/security/derivation/KDFHmacSpec] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/derivation/KDFHmacSpec.getInfo()[B`][javacardx/security/derivation/KDFHmacSpec] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/derivation/KDFHmacSpec.getOutputLength()S`][javacardx/security/derivation/KDFHmacSpec] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/derivation/KDFHmacSpec.getSalt()[B`][javacardx/security/derivation/KDFHmacSpec] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/derivation/KDFHmacSpec.getSecret()[B`][javacardx/security/derivation/KDFHmacSpec] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
+| [`javacardx/security/derivation/KDFHmacSpec`][javacardx/security/derivation/KDFHmacSpec] | 3.1.0 | host only | `-` | `1537 java/lang/Object [javacard/security/AlgorithmParameterSpec] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/derivation/KDFHmacSpec.getAlgorithm()B`][javacardx/security/derivation/KDFHmacSpec] | 3.1.0 | host only | `-` | `1025 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/derivation/KDFHmacSpec.getInfo()[B`][javacardx/security/derivation/KDFHmacSpec] | 3.1.0 | host only | `-` | `1025 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/derivation/KDFHmacSpec.getOutputLength()S`][javacardx/security/derivation/KDFHmacSpec] | 3.1.0 | host only | `-` | `1025 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/derivation/KDFHmacSpec.getSalt()[B`][javacardx/security/derivation/KDFHmacSpec] | 3.1.0 | host only | `-` | `1025 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/derivation/KDFHmacSpec.getSecret()[B`][javacardx/security/derivation/KDFHmacSpec] | 3.1.0 | host only | `-` | `1025 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
 | [`javacardx/security/derivation/KDFIcaoMrtdSpec`][javacardx/security/derivation/KDFIcaoMrtdSpec] | 3.1.0 | missing | `1537 java/lang/Object [javacard/security/AlgorithmParameterSpec] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
 | [`javacardx/security/derivation/KDFIcaoMrtdSpec.getAlgorithm()B`][javacardx/security/derivation/KDFIcaoMrtdSpec] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
 | [`javacardx/security/derivation/KDFIcaoMrtdSpec.getCounter()[B`][javacardx/security/derivation/KDFIcaoMrtdSpec] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
@@ -1056,15 +1457,15 @@ The symbol links point to the corresponding Oracle class. For older and preview 
 | [`javacardx/security/derivation/KDFIeee1363Spec.getAlgorithm()B`][javacardx/security/derivation/KDFIeee1363Spec] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
 | [`javacardx/security/derivation/KDFIeee1363Spec.getParameters()[B`][javacardx/security/derivation/KDFIeee1363Spec] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
 | [`javacardx/security/derivation/KDFIeee1363Spec.getSecret()[B`][javacardx/security/derivation/KDFIeee1363Spec] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/derivation/TLSKDFExpandLabelSpec`][javacardx/security/derivation/TLSKDFExpandLabelSpec] | 3.2.0 | missing | `1537 java/lang/Object [javacard/security/AlgorithmParameterSpec] null` | `-` | both SDKs 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/derivation/TLSKDFExpandLabelSpec.LABEL_PREFIX_DTLS13:S`][javacardx/security/derivation/TLSKDFExpandLabelSpec] | 3.2.0 | missing | `25 2 null` | `-` | both SDKs 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/derivation/TLSKDFExpandLabelSpec.LABEL_PREFIX_TLS13:S`][javacardx/security/derivation/TLSKDFExpandLabelSpec] | 3.2.0 | missing | `25 1 null` | `-` | both SDKs 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/derivation/TLSKDFExpandLabelSpec.getAlgorithm()B`][javacardx/security/derivation/TLSKDFExpandLabelSpec] | 3.2.0 | missing | `1025 [] null` | `-` | both SDKs 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/derivation/TLSKDFExpandLabelSpec.getContext()[B`][javacardx/security/derivation/TLSKDFExpandLabelSpec] | 3.2.0 | missing | `1025 [] null` | `-` | both SDKs 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/derivation/TLSKDFExpandLabelSpec.getLabel()[B`][javacardx/security/derivation/TLSKDFExpandLabelSpec] | 3.2.0 | missing | `1025 [] null` | `-` | both SDKs 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/derivation/TLSKDFExpandLabelSpec.getLabelPrefix()S`][javacardx/security/derivation/TLSKDFExpandLabelSpec] | 3.2.0 | missing | `1025 [] null` | `-` | both SDKs 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/derivation/TLSKDFExpandLabelSpec.getOutputLength()S`][javacardx/security/derivation/TLSKDFExpandLabelSpec] | 3.2.0 | missing | `1025 [] null` | `-` | both SDKs 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/derivation/TLSKDFExpandLabelSpec.getSecret()[B`][javacardx/security/derivation/TLSKDFExpandLabelSpec] | 3.2.0 | missing | `1025 [] null` | `-` | both SDKs 3.2.0, preview-final, preview | Open |
+| [`javacardx/security/derivation/TLSKDFExpandLabelSpec`][javacardx/security/derivation/TLSKDFExpandLabelSpec] | 3.2.0 | host only | `-` | `1537 java/lang/Object [javacard/security/AlgorithmParameterSpec] null` | both SDKs 3.0.4, 3.0.5, 3.1.0 | Open |
+| [`javacardx/security/derivation/TLSKDFExpandLabelSpec.LABEL_PREFIX_DTLS13:S`][javacardx/security/derivation/TLSKDFExpandLabelSpec] | 3.2.0 | host only | `-` | `25 2 null` | both SDKs 3.0.4, 3.0.5, 3.1.0 | Open |
+| [`javacardx/security/derivation/TLSKDFExpandLabelSpec.LABEL_PREFIX_TLS13:S`][javacardx/security/derivation/TLSKDFExpandLabelSpec] | 3.2.0 | host only | `-` | `25 1 null` | both SDKs 3.0.4, 3.0.5, 3.1.0 | Open |
+| [`javacardx/security/derivation/TLSKDFExpandLabelSpec.getAlgorithm()B`][javacardx/security/derivation/TLSKDFExpandLabelSpec] | 3.2.0 | host only | `-` | `1025 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0 | Open |
+| [`javacardx/security/derivation/TLSKDFExpandLabelSpec.getContext()[B`][javacardx/security/derivation/TLSKDFExpandLabelSpec] | 3.2.0 | host only | `-` | `1025 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0 | Open |
+| [`javacardx/security/derivation/TLSKDFExpandLabelSpec.getLabel()[B`][javacardx/security/derivation/TLSKDFExpandLabelSpec] | 3.2.0 | host only | `-` | `1025 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0 | Open |
+| [`javacardx/security/derivation/TLSKDFExpandLabelSpec.getLabelPrefix()S`][javacardx/security/derivation/TLSKDFExpandLabelSpec] | 3.2.0 | host only | `-` | `1025 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0 | Open |
+| [`javacardx/security/derivation/TLSKDFExpandLabelSpec.getOutputLength()S`][javacardx/security/derivation/TLSKDFExpandLabelSpec] | 3.2.0 | host only | `-` | `1025 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0 | Open |
+| [`javacardx/security/derivation/TLSKDFExpandLabelSpec.getSecret()[B`][javacardx/security/derivation/TLSKDFExpandLabelSpec] | 3.2.0 | host only | `-` | `1025 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0 | Open |
 | [`javacardx/security/derivation/TLSPseudoRandomFunctionSpec`][javacardx/security/derivation/TLSPseudoRandomFunctionSpec] | 3.1.0 | missing | `1537 java/lang/Object [javacard/security/AlgorithmParameterSpec] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
 | [`javacardx/security/derivation/TLSPseudoRandomFunctionSpec.getSecret()Ljavacard/security/SecretKey;`][javacardx/security/derivation/TLSPseudoRandomFunctionSpec] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
 | [`javacardx/security/derivation/TLSPseudoRandomFunctionSpec.getSeed()[B`][javacardx/security/derivation/TLSPseudoRandomFunctionSpec] | 3.1.0 | missing | `1025 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
@@ -1084,16 +1485,16 @@ The symbol links point to the corresponding Oracle class. For older and preview 
 | [`javacardx/security/pqc/PQCKeyFactory.buildKey(SS)Ljavacard/security/Key;`][javacardx/security/pqc/PQCKeyFactory] | preview | host only | `-` | `9 [javacard/security/CryptoException] null` | 26.0/3.0.4, 26.0/3.0.5, 26.0/3.1.0, 26.0/3.2.0, 26.0/preview-final, 26.0/preview, 26.1/3.0.4, 26.1/3.0.5, 26.1/3.1.0, 26.1/3.2.0, 26.1/preview-final | Open |
 | [`javacardx/security/pqc/PQCKeyFactory.generateKeyPair(Ljavacard/security/PrivateKey;Ljavacard/security/PublicKey;Ljavacard/security/PrivateKey;)V`][javacardx/security/pqc/PQCKeyFactory] | preview | host only | `-` | `9 [javacard/security/CryptoException] null` | 26.0/3.0.4, 26.0/3.0.5, 26.0/3.1.0, 26.0/3.2.0, 26.0/preview-final, 26.0/preview, 26.1/3.0.4, 26.1/3.0.5, 26.1/3.1.0, 26.1/3.2.0, 26.1/preview-final | Open |
 | [`javacardx/security/pqc/PQCKeyFactory.generateKeyPair(Ljavacard/security/PublicKey;Ljavacard/security/PrivateKey;)V`][javacardx/security/pqc/PQCKeyFactory] | preview | host only | `-` | `9 [javacard/security/CryptoException] null` | 26.0/3.0.4, 26.0/3.0.5, 26.0/3.1.0, 26.0/3.2.0, 26.0/preview-final, 26.0/preview, 26.1/3.0.4, 26.1/3.0.5, 26.1/3.1.0, 26.1/3.2.0, 26.1/preview-final | Open |
-| [`javacardx/security/util/MonotonicCounter`][javacardx/security/util/MonotonicCounter] | 3.1.0 | missing | `49 java/lang/Object [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/util/MonotonicCounter.compareTo(Ljavacardx/security/util/MonotonicCounter;)S`][javacardx/security/util/MonotonicCounter] | 3.1.0 | missing | `1 [java/lang/NullPointerException] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/util/MonotonicCounter.compareTo([BSS)S`][javacardx/security/util/MonotonicCounter] | 3.1.0 | missing | `1 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/util/MonotonicCounter.equalsMax()Z`][javacardx/security/util/MonotonicCounter] | 3.1.0 | missing | `1 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/util/MonotonicCounter.get([BS)S`][javacardx/security/util/MonotonicCounter] | 3.1.0 | missing | `1 [java/lang/ArrayIndexOutOfBoundsException] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/util/MonotonicCounter.getInstance(SB)Ljavacardx/security/util/MonotonicCounter;`][javacardx/security/util/MonotonicCounter] | 3.1.0 | missing | `25 [javacard/framework/SystemException] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/util/MonotonicCounter.getMemoryType()B`][javacardx/security/util/MonotonicCounter] | 3.1.0 | missing | `1 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/util/MonotonicCounter.getSize()S`][javacardx/security/util/MonotonicCounter] | 3.1.0 | missing | `1 [] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/util/MonotonicCounter.incrementBy(S)S`][javacardx/security/util/MonotonicCounter] | 3.1.0 | missing | `1 [java/lang/ArithmeticException] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
-| [`javacardx/security/util/MonotonicCounter.setValue([BSS)S`][javacardx/security/util/MonotonicCounter] | 3.1.0 | missing | `1 [java/lang/ArithmeticException, java/lang/ArrayIndexOutOfBoundsException] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
+| [`javacardx/security/util/MonotonicCounter`][javacardx/security/util/MonotonicCounter] | 3.1.0 | host only | `-` | `49 java/lang/Object [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/util/MonotonicCounter.compareTo(Ljavacardx/security/util/MonotonicCounter;)S`][javacardx/security/util/MonotonicCounter] | 3.1.0 | host only | `-` | `1 [java/lang/NullPointerException] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/util/MonotonicCounter.compareTo([BSS)S`][javacardx/security/util/MonotonicCounter] | 3.1.0 | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/util/MonotonicCounter.equalsMax()Z`][javacardx/security/util/MonotonicCounter] | 3.1.0 | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/util/MonotonicCounter.get([BS)S`][javacardx/security/util/MonotonicCounter] | 3.1.0 | host only | `-` | `1 [java/lang/ArrayIndexOutOfBoundsException] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/util/MonotonicCounter.getInstance(SB)Ljavacardx/security/util/MonotonicCounter;`][javacardx/security/util/MonotonicCounter] | 3.1.0 | host only | `-` | `25 [javacard/framework/SystemException] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/util/MonotonicCounter.getMemoryType()B`][javacardx/security/util/MonotonicCounter] | 3.1.0 | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/util/MonotonicCounter.getSize()S`][javacardx/security/util/MonotonicCounter] | 3.1.0 | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/util/MonotonicCounter.incrementBy(S)S`][javacardx/security/util/MonotonicCounter] | 3.1.0 | host only | `-` | `1 [java/lang/ArithmeticException] null` | both SDKs 3.0.4, 3.0.5 | Open |
+| [`javacardx/security/util/MonotonicCounter.setValue([BSS)S`][javacardx/security/util/MonotonicCounter] | 3.1.0 | host only | `-` | `1 [java/lang/ArithmeticException, java/lang/ArrayIndexOutOfBoundsException] null` | both SDKs 3.0.4, 3.0.5 | Open |
 
 [javacard/framework/AID]: https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacard/framework/AID.html
 [javacard/framework/APDU]: https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacard/framework/APDU.html
@@ -1169,6 +1570,7 @@ The symbol links point to the corresponding Oracle class. For older and preview 
 [javacardx/framework/nio/BufferOverflowException]: https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacardx/framework/nio/BufferOverflowException.html
 [javacardx/framework/nio/BufferUnderflowException]: https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacardx/framework/nio/BufferUnderflowException.html
 [javacardx/framework/nio/ByteBuffer]: https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacardx/framework/nio/ByteBuffer.html
+[javacardx/framework/nio/ByteBuffer.Storage]: https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacardx/framework/nio/ByteBuffer.Storage.html
 [javacardx/framework/nio/ByteOrder]: https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacardx/framework/nio/ByteOrder.html
 [javacardx/framework/nio/ReadOnlyBufferException]: https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacardx/framework/nio/ReadOnlyBufferException.html
 [javacardx/framework/string/StringUtil]: https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacardx/framework/string/StringUtil.html
@@ -1188,7 +1590,9 @@ The symbol links point to the corresponding Oracle class. For older and preview 
 [javacardx/security/cert/Certificate]: https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacardx/security/cert/Certificate.html
 [javacardx/security/cert/CertificateException]: https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacardx/security/cert/CertificateException.html
 [javacardx/security/cert/CertificateParser]: https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacardx/security/cert/CertificateParser.html
+[javacardx/security/cert/CertificateParser.DerParser]: https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacardx/security/cert/CertificateParser.DerParser.html
 [javacardx/security/cert/CertificateParser.KeyHandler]: https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacardx/security/cert/CertificateParser.KeyHandler.html
+[javacardx/security/cert/CertificateParser.Parsed]: https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacardx/security/cert/CertificateParser.Parsed.html
 [javacardx/security/cert/CertificateParser.ParserHandler]: https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacardx/security/cert/CertificateParser.ParserHandler.html
 [javacardx/security/cert/X509Certificate]: https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacardx/security/cert/X509Certificate.html
 [javacardx/security/cert/X509Certificate.ExtensionHandler]: https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacardx/security/cert/X509Certificate.ExtensionHandler.html

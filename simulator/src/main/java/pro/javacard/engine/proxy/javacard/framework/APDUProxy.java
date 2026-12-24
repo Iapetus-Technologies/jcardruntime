@@ -9,6 +9,8 @@ import javacard.framework.APDUException;
 import javacard.framework.ISOException;
 
 public final class APDUProxy {
+    public static final byte LC_ENCODING_NO = 0, LC_ENCODING_TYPE_4 = 1, LC_ENCODING_TYPE_4_TYPE_16 = 2;
+
     private APDUProxy() { }
 
     public static short getInBlockSize() {
@@ -28,7 +30,7 @@ public final class APDUProxy {
     }
 
     public byte getLogicalChannelEncoding() {
-        return 0; // LC_ENCODING_NO, basic channel only
+        return ((Simulator) Simulator.current()).encoding();
     }
 
     public static byte getCLAChannel() {

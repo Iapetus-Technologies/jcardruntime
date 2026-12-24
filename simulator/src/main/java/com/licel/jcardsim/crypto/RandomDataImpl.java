@@ -1,9 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Martin Paljak <martin@martinpaljak.net>
 // SPDX-FileCopyrightText: 2011 Licel LLC.
+// Modified by JCardRuntime contributors in 2026.
 // SPDX-License-Identifier: Apache-2.0
 package com.licel.jcardsim.crypto;
 
 import com.licel.jcardsim.base.Simulator;
+import com.licel.jcardsim.base.ArrayViews;
 import javacard.security.CryptoException;
 import javacard.security.RandomData;
 import org.bouncycastle.crypto.digests.SHA1Digest;
@@ -26,12 +28,14 @@ public final class RandomDataImpl extends RandomData {
     @Override
     @SuppressWarnings("deprecation") // RandomData.generateData is deprecated in favour of nextBytes, but still abstract
     public void generateData(byte[] buffer, short offset, short length) throws CryptoException {
-        engine.nextBytes(buffer, offset, length);
+        var dest = ArrayViews.write(buffer, offset, length, false);
+        engine.nextBytes(dest.storage(), dest.start(), length);
     }
 
     @Override
     public void setSeed(byte[] buffer, short offset, short length) {
-        engine.addSeedMaterial(Arrays.copyOfRange(buffer, offset, offset + length));
+        var input = ArrayViews.read(buffer, offset, length);
+        engine.addSeedMaterial(Arrays.copyOfRange(input.storage(), input.start(), input.start() + length));
     }
 
     @Override
@@ -41,7 +45,8 @@ public final class RandomDataImpl extends RandomData {
 
     @Override
     public short nextBytes(byte[] buffer, short offset, short length) throws CryptoException {
-        engine.nextBytes(buffer, offset, length);
+        var dest = ArrayViews.write(buffer, offset, length, false);
+        engine.nextBytes(dest.storage(), dest.start(), length);
         return (short) (offset + length);
     }
 }

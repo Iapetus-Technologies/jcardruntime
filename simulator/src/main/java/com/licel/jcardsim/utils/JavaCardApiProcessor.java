@@ -29,6 +29,8 @@ public class JavaCardApiProcessor {
         }
         System.out.println("Processing " + buildDir);
         var before = apiHashes(buildDir);
+        proxyClass(buildDir, "pro.javacard.engine.proxy.javacard.framework.ISO7816Proxy", "javacard.framework.ISO7816", true);
+        proxyClass(buildDir, "pro.javacard.engine.proxy.javacard.framework.JCintProxy", "javacardx.framework.util.intx.JCint", true);
         // Strings (not Class refs) on purpose: the transform deletes proxy classes from the dir.
         proxyClass(buildDir, "pro.javacard.engine.proxy.javacard.framework.AIDProxy", "javacard.framework.AID", false);
         proxyClass(buildDir, "pro.javacard.engine.proxy.javacard.framework.APDUProxy", "javacard.framework.APDU", false);
@@ -43,6 +45,8 @@ public class JavaCardApiProcessor {
         proxyClass(buildDir, "pro.javacard.engine.proxy.javacard.security.KeyAgreementProxy", "javacard.security.KeyAgreement", true);
         proxyClass(buildDir, "pro.javacard.engine.proxy.javacard.security.KeyPairProxy", "javacard.security.KeyPair", false);
         proxyClass(buildDir, "pro.javacard.engine.proxy.javacard.security.KeyBuilderProxy", "javacard.security.KeyBuilder", true);
+        proxyClass(buildDir, "pro.javacard.engine.proxy.javacard.security.InitializedMessageDigestProxy",
+                "javacard.security.InitializedMessageDigest", true);
         proxyClass(buildDir, "pro.javacard.engine.proxy.javacard.security.MessageDigestProxy", "javacard.security.MessageDigest", true);
         proxyClass(buildDir, "pro.javacard.engine.proxy.javacard.security.RandomDataProxy", "javacard.security.RandomData", true);
         proxyClass(buildDir, "pro.javacard.engine.proxy.javacard.security.SignatureProxy", "javacard.security.Signature", true);

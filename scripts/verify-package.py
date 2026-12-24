@@ -81,7 +81,9 @@ def matrix(classes):
     for target in ("3.0.4", "3.0.5", "3.1", "3.2"):
         check_cli(["--jc-version", target, *probe], "outside target API", False)
     check_cli(["--jc-version", "3.2", "--enable-preview", "final", *probe], "outside target API", False)
-    check_cli(["--jc-version", "3.2", "--enable-preview", "all", *probe], "preview=all")
+    check_cli(["--jc-version", "3.2", "--enable-preview", "all", "--expect-preview", "all", *probe], "preview=all")
+    check_cli(["--jc-version", "3.2", "--expect-preview", "all", *probe], "Applet preview mismatch", False)
+    check_cli(["--logical-channels", "21", "--version"], "Logical channels must be", False)
     check_cli(["--jc-version", "3.1", "--enable-preview", "all", "--version"], "Preview requires", False)
     for jc, feature, api in [("3.0.4", "SensitiveArrays.isIntegritySensitiveArraysSupported()", "3.0.5"),
                              ("3.0.5", "JCSystem.isArrayView(a.getBuffer())", "3.1.0"),
@@ -199,7 +201,7 @@ def loopback(classes, *, debug=False, target="3.0.5", profile="current", quick=F
         server.bind(("127.0.0.1", 0))
         server.listen(1)
         server.settimeout(15)
-        cmd = [tool("java"), "-jar", CLI, "--jc-version", target, "--gp-profile", profile, "--events", "--expect-class-sha256", digest, "--source-file", source, "--vsmartcard", "--vsmartcard-host", "127.0.0.1",
+        cmd = [tool("java"), "-jar", CLI, "--jc-version", target, "--gp-profile", profile, "--logical-channels", "4", "--events", "--expect-class-sha256", digest, "--source-file", source, "--vsmartcard", "--vsmartcard-host", "127.0.0.1",
                "--vsmartcard-port", str(server.getsockname()[1]), "--vsmartcard-protocol", "T=1",
                "--card-profile", PROFILE, "--applet", "fixture.SessionProbe", "--aid", AID, classes]
         if debug:
@@ -242,7 +244,7 @@ def loopback(classes, *, debug=False, target="3.0.5", profile="current", quick=F
                 or [r["seq"] for r in records] != [str(i + 1) for i in range(len(records))]
                 or len({r["session"] for r in records}) != 1
                 or records[0]["revision"] != hashlib.sha256(CLI.read_bytes()).hexdigest()
-                or records[0]["target"] != target or records[0]["preview"] != "none" or records[0]["gp"] != profile
+                or records[0]["channels"] != "4" or records[0]["target"] != target or records[0]["preview"] != "none" or records[0]["gp"] != profile
                 or records[1]["class"] != "fixture.SessionProbe" or records[1]["aid"] != AID
                 or records[1]["source"] != source.name or records[1]["sha256"] != digest
                 or min(int(records[1][key]) for key in ("installLine", "processLine")) <= 0

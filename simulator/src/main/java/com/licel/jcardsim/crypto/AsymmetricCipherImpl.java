@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Martin Paljak <martin@martinpaljak.net>
 // SPDX-FileCopyrightText: 2011 Licel LLC.
+// Modified by JCardRuntime contributors in 2026.
 // SPDX-License-Identifier: Apache-2.0
 package com.licel.jcardsim.crypto;
 
@@ -36,6 +37,7 @@ public final class AsymmetricCipherImpl extends Cipher {
         RSA_NOPAD(ALG_RSA_NOPAD, CIPHER_RSA, PAD_NOPAD, RSAEngine::new),
         RSA_PKCS1(ALG_RSA_PKCS1, CIPHER_RSA, PAD_PKCS1, () -> new PKCS1Encoding(new RSAEngine())),
         RSA_OAEP_SHA1(ALG_RSA_PKCS1_OAEP, CIPHER_RSA, PAD_PKCS1_OAEP, () -> new OAEPEncoding(new RSAEngine(), new SHA1Digest())),
+        RSA_CONFIGURABLE((byte) 0, CIPHER_RSA, RsaParameters.OAEP, () -> new OAEPEncoding(new RSAEngine(), new SHA1Digest())),
         RSA_OAEP_SHA224((byte) 0, CIPHER_RSA, PAD_PKCS1_OAEP_SHA224, () -> new OAEPEncoding(new RSAEngine(), new SHA224Digest())),
         RSA_OAEP_SHA256((byte) 0, CIPHER_RSA, PAD_PKCS1_OAEP_SHA256, () -> new OAEPEncoding(new RSAEngine(), new SHA256Digest())),
         RSA_OAEP_SHA384((byte) 0, CIPHER_RSA, PAD_PKCS1_OAEP_SHA384, () -> new OAEPEncoding(new RSAEngine(), new SHA384Digest())),
@@ -100,6 +102,9 @@ public final class AsymmetricCipherImpl extends Cipher {
     }
 
     public static Cipher getInstance(byte cipherAlgorithm, byte paddingAlgorithm) {
+        if (paddingAlgorithm == RsaParameters.OAEP && com.licel.jcardsim.base.Simulator.currentVersion().versionWord() < 0x0302) {
+            return null;
+        }
         CipherAlg s = CipherAlg.from(cipherAlgorithm, paddingAlgorithm);
         return s == null ? null : new AsymmetricCipherImpl(s);
     }
@@ -112,6 +117,13 @@ public final class AsymmetricCipherImpl extends Cipher {
 
     @Override
     public void init(Key theKey, byte theMode) throws CryptoException {
+        if (spec == CipherAlg.RSA_CONFIGURABLE) {
+            engine = spec.engineFactory.get();
+        }
+        initialize(theKey, theMode);
+    }
+
+    private void initialize(Key theKey, byte theMode) {
         if (theKey == null) {
             CryptoException.throwIt(CryptoException.UNINITIALIZED_KEY);
         }
@@ -132,7 +144,16 @@ public final class AsymmetricCipherImpl extends Cipher {
 
     @Override
     public void init(Key theKey, byte theMode, byte[] bArray, short bOff, short bLen) throws CryptoException {
-        CryptoException.throwIt(CryptoException.ILLEGAL_VALUE);
+        if (spec != CipherAlg.RSA_CONFIGURABLE || bLen != 2) {
+            CryptoException.throwIt(CryptoException.ILLEGAL_VALUE);
+        }
+        state = CipherState.UNINITIALIZED;
+        var params = com.licel.jcardsim.base.ArrayViews.read(bArray, bOff, bLen);
+        byte sha = javacard.security.MessageDigest.ALG_SHA;
+        engine = new OAEPEncoding(new RSAEngine(),
+                RsaParameters.digest(params.storage()[params.start()], sha),
+                RsaParameters.digest(params.storage()[params.start() + 1], sha), null);
+        initialize(theKey, theMode);
     }
 
     @Override
@@ -188,7 +209,7 @@ public final class AsymmetricCipherImpl extends Cipher {
         if (inLength > (bufferLen - bufferPos)) {
             CryptoException.throwIt(CryptoException.ILLEGAL_USE);
         }
-        bufferPos = (short) (bufferPos + Util.arrayCopyNonAtomic(inBuff, inOffset, buffer, bufferPos, inLength));
+        bufferPos = Util.arrayCopyNonAtomic(inBuff, inOffset, buffer, bufferPos, inLength);
         // JC 3.2: asymmetric update only buffers input, writes nothing, always returns 0
         return 0;
     }

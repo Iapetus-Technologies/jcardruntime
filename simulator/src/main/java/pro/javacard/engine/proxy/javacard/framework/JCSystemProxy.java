@@ -16,11 +16,23 @@ public class JCSystemProxy {
     public static final short ATTR_READABLE_VIEW = 1, ATTR_WRITABLE_VIEW = 2;
 
     public static Object makeArrayView(Object array, short offset, short length, short attributes, Shareable service) {
-        return ArrayViews.create((byte[]) array, offset, length, attributes, service);
+        return ArrayViews.create(array, offset, length, attributes, service);
     }
 
     public static byte[] makeByteArrayView(byte[] array, short offset, short length, short attributes, Shareable service) {
-        return ArrayViews.create(array, offset, length, attributes, service);
+        return (byte[]) ArrayViews.create(array, offset, length, attributes, service);
+    }
+
+    public static short[] makeShortArrayView(short[] array, short offset, short length, short attributes, Shareable service) {
+        return (short[]) ArrayViews.create(array, offset, length, attributes, service);
+    }
+
+    public static boolean[] makeBooleanArrayView(boolean[] array, short offset, short length, short attributes, Shareable service) {
+        return (boolean[]) ArrayViews.create(array, offset, length, attributes, service);
+    }
+
+    public static short getAttributes(Object object) throws SystemException {
+        return ArrayViews.attributes(object);
     }
 
     public static boolean isArrayView(Object array) {
@@ -383,8 +395,11 @@ public class JCSystemProxy {
 
     public static void getAvailableMemory(short[] buffer, short offset, byte memoryType) {
         int available = getAvailableMemoryInt(memoryType);
-        buffer[offset] = (short) (available >>> 16);
-        buffer[(short) (offset + 1)] = (short) (available & 0xFFFF);
+        if (offset < 0 || offset > buffer.length - 2) {
+            throw new ArrayIndexOutOfBoundsException(offset);
+        }
+        ArrayViews.store(buffer, offset, available >>> 16);
+        ArrayViews.store(buffer, offset + 1, available);
     }
 
     public static void getAvailableMemory(byte[] buffer, short offset, byte memoryType) throws SystemException {
@@ -393,7 +408,7 @@ public class JCSystemProxy {
         }
         int available = getAvailableMemoryInt(memoryType);
         for (int i = 0; i < 4; i++) {
-            buffer[offset + i] = (byte) ((available >>> (24 - 8 * i)) & 0xFF);
+            ArrayViews.store(buffer, offset + i, available >>> (24 - 8 * i));
         }
     }
 
@@ -499,7 +514,7 @@ public class JCSystemProxy {
     public static boolean isAppletActive(AID theApplet) {
         // JC RE: "active" = currently selected applet instance, NOT the executing context. A server SIO
         // called via an intermediate applet must see the intermediate as inactive, the selected one active.
-        return theApplet != null && theApplet.equals(Simulator.current().getActiveAID());
+        return ((Simulator) Simulator.current()).active(theApplet);
     }
 
 }

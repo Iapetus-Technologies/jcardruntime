@@ -9,16 +9,23 @@ import pro.javacard.engine.globalplatform.Context;
 import java.util.Objects;
 import java.util.WeakHashMap;
 
-/** Byte arrays retain their JVM type and length. Instrumented accesses resolve to the original storage. */
+/** Primitive arrays retain their JVM type and length. Instrumented accesses resolve to the original storage. */
 public final class ArrayViews {
-    private record View(byte[] storage, int start, int access, Context recipient) {}
+    private record View(Object storage, int start, int access, Context recipient) {}
     public record Slice(byte[] storage, int start) {}
 
-    private final WeakHashMap<byte[], View> views = new WeakHashMap<>();
+    private final WeakHashMap<Object, View> views = new WeakHashMap<>();
 
     public static boolean isView(Object array) {
         var card = Simulator.activeCard();
-        return card != null && array instanceof byte[] && card.views.views.containsKey(array);
+        return card != null && array != null && array.getClass().isArray() && card.views.views.containsKey(array);
+    }
+
+    public static short attributes(Object object) {
+        if (!isView(object)) {
+            javacard.framework.SystemException.throwIt(javacard.framework.SystemException.ILLEGAL_VALUE);
+        }
+        return (short) lookup(object, 0).access;
     }
 
     private static View lookup(Object array, int access) {
@@ -31,7 +38,7 @@ public final class ArrayViews {
     }
 
     public static Object storage(Object object) {
-        if (object instanceof byte[]) {
+        if (object != null && object.getClass().isArray()) {
             var view = lookup(object, 0);
             if (view != null) {
                 return view.storage;
@@ -41,7 +48,7 @@ public final class ArrayViews {
     }
 
     public static void checkContext(Object object) {
-        if (object instanceof byte[]) {
+        if (object != null && object.getClass().isArray()) {
             lookup(object, 0);
         }
     }
@@ -52,7 +59,7 @@ public final class ArrayViews {
         }
     }
 
-    public static byte[] create(byte[] array, short offset, short length, short access, Shareable service) {
+    public static Object create(Object array, short offset, short length, short access, Shareable service) {
         Objects.requireNonNull(array);
         if (length < 0) {
             throw new NegativeArraySizeException();
@@ -60,27 +67,31 @@ public final class ArrayViews {
         if ((access & ~3) != 0 || access == 0) {
             throw new SecurityException("Invalid array view access");
         }
+        if (!(array instanceof byte[] || array instanceof short[] || array instanceof boolean[] || array instanceof int[])) {
+            javacard.framework.SystemException.throwIt(javacard.framework.SystemException.ILLEGAL_VALUE);
+        }
         var source = resolve(array, offset, length, access);
         var card = Simulator.activeCard();
         var context = service == null ? card.activeContext() : ContextStackProxy.recipient(service);
-        byte[] token = new byte[length];
+        Object token = java.lang.reflect.Array.newInstance(array.getClass().getComponentType(), length);
         card.views.views.put(token, new View(source.storage, source.start, access, context));
         return token;
     }
 
-    private static Slice resolve(byte[] array, int offset, int length, int access) {
+    private static View resolve(Object array, int offset, int length, int access) {
         var view = lookup(array, access);
         if (view == null) {
             Simulator.__checkArray(array);
         }
-        if (offset < 0 || length < 0 || offset > array.length - length) {
+        if (offset < 0 || length < 0 || offset > java.lang.reflect.Array.getLength(array) - length) {
             throw new ArrayIndexOutOfBoundsException();
         }
-        return view == null ? new Slice(array, offset) : new Slice(view.storage, view.start + offset);
+        return view == null ? new View(array, offset, access, null) : new View(view.storage, view.start + offset, access, null);
     }
 
     public static Slice read(byte[] array, int offset, int length) {
-        return resolve(array, offset, length, 1);
+        var view = resolve(array, offset, length, 1);
+        return new Slice((byte[]) view.storage, view.start);
     }
 
     public static Slice write(byte[] array, int offset, int length, boolean atomic) {
@@ -88,25 +99,34 @@ public final class ArrayViews {
         if (atomic) {
             Simulator.recordArray(slice.storage, slice.start, length);
         }
-        return slice;
+        return new Slice((byte[]) slice.storage, slice.start);
     }
 
     public static int load(Object array, int index) {
-        if (array instanceof boolean[] flags) {
-            Simulator.__checkArray(flags);
-            return flags[index] ? 1 : 0;
+        var slice = resolve(array, index, 1, 1);
+        if (slice.storage instanceof boolean[] flags) {
+            return flags[slice.start] ? 1 : 0;
         }
-        var slice = read((byte[]) array, index, 1);
-        return slice.storage[slice.start];
+        if (slice.storage instanceof short[] words) {
+            return words[slice.start];
+        }
+        if (slice.storage instanceof int[] ints) {
+            return ints[slice.start];
+        }
+        return ((byte[]) slice.storage)[slice.start];
     }
 
     public static void store(Object array, int index, int value) {
-        if (array instanceof boolean[] flags) {
-            Simulator.__beforeArray(flags, index, 1);
-            flags[index] = (value & 1) != 0;
+        var slice = resolve(array, index, 1, 2);
+        Simulator.recordArray(slice.storage, slice.start, 1);
+        if (slice.storage instanceof boolean[] flags) {
+            flags[slice.start] = (value & 1) != 0;
+        } else if (slice.storage instanceof short[] words) {
+            words[slice.start] = (short) value;
+        } else if (slice.storage instanceof int[] ints) {
+            ints[slice.start] = value;
         } else {
-            var slice = write((byte[]) array, index, 1, true);
-            slice.storage[slice.start] = (byte) value;
+            ((byte[]) slice.storage)[slice.start] = (byte) value;
         }
     }
 }

@@ -15,7 +15,8 @@ import org.slf4j.LoggerFactory;
  *
  * @see MessageDigest
  */
-public class MessageDigestProxy {
+public abstract class MessageDigestProxy {
+    public abstract short doIntermediateMessageDigest(byte[] output, short offset) throws CryptoException;
 
     /**
      * Creates a <code>MessageDigest</code> object instance of the selected algorithm.
@@ -82,7 +83,7 @@ public class MessageDigestProxy {
         }
     }
 
-    public static final class OneShot extends MessageDigest {
+    public static final class OneShot extends MessageDigest implements pro.javacard.engine.core.IntermediateDigest {
         private static final Logger log = LoggerFactory.getLogger(OneShot.class);
         private MessageDigest md;
 
@@ -127,6 +128,12 @@ public class MessageDigestProxy {
         @Override
         public void reset() {
             active().reset();
+        }
+
+        @Override
+        public short doIntermediateMessageDigest(byte[] output, short offset) throws CryptoException {
+            CryptoException.throwIt(CryptoException.ILLEGAL_USE);
+            return 0;
         }
 
         public void close() {

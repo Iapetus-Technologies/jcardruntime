@@ -17,6 +17,7 @@ import javacardx.crypto.Cipher;
  */
 @SuppressWarnings("deprecation")
 public class CipherProxy {
+    public static final byte PAD_PKCS1_PSS_EXT_PARAMETERS = 23, PAD_PKCS1_OAEP_EXT_PARAMETERS = 24;
     /**
      * Creates a <code>Cipher</code> object instance of the selected algorithm.
      *

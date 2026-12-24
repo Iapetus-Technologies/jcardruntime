@@ -1,4 +1,5 @@
 // SPDX-FileCopyrightText: 2011 Licel LLC.
+// Modified by JCardRuntime contributors in 2026.
 // SPDX-License-Identifier: Apache-2.0
 package com.licel.jcardsim.crypto;
 
@@ -80,6 +81,17 @@ public final class KeyPairImpl {
     private KeyGenerationParameters keyGenerationParameters;
 
     public void genKeyPair() throws CryptoException {
+        genKeyPair(null);
+    }
+
+    public void genKeyPair(AlgorithmParameterSpec params) {
+        if (publicKey instanceof XECKey) {
+            pro.javacard.engine.core.CurveKey.generate(publicKey, privateKey, params);
+            return;
+        }
+        if (params != null) {
+            CryptoException.throwIt(CryptoException.NO_SUCH_ALGORITHM);
+        }
         // only CryptoException may cross the API
         try {
             initEngine();
@@ -108,6 +120,12 @@ public final class KeyPairImpl {
 
     public KeyPairImpl(PublicKey publicKey, PrivateKey privateKey)
             throws CryptoException {
+        if (publicKey instanceof XECKey || privateKey instanceof XECKey) {
+            pro.javacard.engine.core.CurveKey.validate(publicKey, privateKey);
+            this.publicKey = publicKey;
+            this.privateKey = privateKey;
+            return;
+        }
         if (publicKey == null && privateKey == null) {
             CryptoException.throwIt(CryptoException.ILLEGAL_VALUE);
         }

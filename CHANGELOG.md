@@ -168,3 +168,11 @@ Established independent build coordinates, executable, reader identity and plugi
 - Implemented persistent ML-KEM-768 and ML-DSA-65 preview keys using Bouncy Castle 1.87. Added decapsulation, signing, verification, seed expansion and external μ tests.
 - Ran the [same multi-APDU probe](notes/Independent-Verification.md#pqc-pilot) on JCardRuntime and Oracle Simulator 26.1 with independent JDK 25 confirmation and signature verification. Refreshed the declaration inventory and recorded the remaining work in [sections 4 and 5](ROADMAP.md#4-expand-stable-java-card-31-and-32-coverage).
 - Checked ML-KEM-768 public encoding against NIST ACVP case 26 on both simulators. Linux JDK 17 and 25 CI runs each passed 327 tests and skipped the physical reader case.
+
+## Phase 4 · 24 December 2026
+
+- Expanded the partial stable 3.1 and 3.2 profiles. Added [declaration changes by target](notes/API-Inventory.md#stable-release-checks) and [tested variants and release blockers](notes/Compatibility.md#stable-release-blockers). Java Card 3.0.5 with one basic channel remains the default.
+- Added 1–20 logical channels, MANAGE CHANNEL, per-channel selection, MultiSelectable callbacks and cleanup on final deselection. Exposed channel counts and preview expectations through the [launch contract](notes/Tool-Integration.md).
+- Added boolean, short and integer views, shared ByteBuffer storage, read-only packaged resources, monotonic counters, duration arithmetic, configurable uptime and selected X.509 parser callbacks.
+- Added X25519 and X448 agreement, Ed25519 and Ed448 signatures, selected seeded key generation, generic secrets, HKDF, TLS 1.3 label expansion, intermediate SHA-256, configurable OAEP and PSS and the external-access random factory.
+- Compared seven responses per stable build with [Oracle Simulator 26.1](notes/Independent-Verification.md#reference-run). Both engines restored the view write and preserved the counter increment after abort. Linux JDK 17 and 25 each passed 340 simulator tests and skipped the physical-reader test.

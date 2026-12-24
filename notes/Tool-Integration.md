@@ -21,6 +21,17 @@ java -jar tool/target/jcardruntime.jar --jc-version 3.0.5 --gp-profile api-1.8 \
 - Match the compile API to [the selected Java Card target](../README.md#choose-a-java-card-target).
   Choose the [GlobalPlatform API](Compatibility.md#globalplatform-profiles),
   [card profile and secure channel](Compatibility.md#card-settings) independently.
+- Set `--logical-channels N` independently of the API target. Capabilities
+  advertise `channels=1..20`. The start event reports the configured count,
+  including the basic channel. The library equivalents are
+  `withLogicalChannels(N)` and `logicalChannels()`.
+- Pass `--expect-preview none|final|all` from the applet build settings.
+  A mismatch with the runtime preview stops launch before installation.
+  The launcher supplies the expectation explicitly. Class bytes alone do
+  not identify the build profile. Keep the target, preview, class digest
+  and source path together for each build. The Maven plugin records trace
+  comments. Include [binary resources](Compatibility.md#stable-release-blockers)
+  beside the applet classes when preparing a launch directory or JAR.
 - Offer `--enable-preview none|final|all` separately from the target. Default to
   `none`. Enable the other choices only for 3.2. Map `final` to SDK 26.1
   `api_classic-preview-final.jar` and `all` to `api_classic-preview.jar`.
@@ -56,7 +67,7 @@ order by `seq`, starting at 1. Use a separate stderr stream for each process.
 
 1. For a suspended JVM, attach and resume before waiting for `event=start`.
    The debugger owns the attach handshake. The start record carries the
-   version, revision, Java Card target, GP profile, card ID and SCP mode.
+   version, revision, Java Card target, preview, channel count, GP profile, card ID and SCP mode.
 2. `install` identifies the applet by class, AID and SHA-256 of the input
    class bytes. `source` is the source filename. `installLine` and
    `processLine` are the first executable lines recorded in the class.

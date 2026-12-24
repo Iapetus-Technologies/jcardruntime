@@ -48,6 +48,10 @@ public class JCardTool {
     static OptionSpec<Void> OPT_VERSION = parser.acceptsAll(Arrays.asList("V", "version"), "Show version");
     static OptionSpec<Void> OPT_CONTROL = parser.acceptsAll(Arrays.asList("c", "control"), "Start control interface");
 
+    static OptionSpec<Integer> OPT_CHANNELS = parser.accepts("logical-channels", "Logical channels including basic (1-20)")
+            .withRequiredArg().ofType(Integer.class).defaultsTo(1);
+    static OptionSpec<String> OPT_EXPECT_PREVIEW = parser.accepts("expect-preview", "Required applet build preview")
+            .withRequiredArg();
     static OptionSpec<String> OPT_PREVIEW = parser.accepts("enable-preview", "3.2 SDK preview (final or all)")
             .withRequiredArg().defaultsTo("none");
     static OptionSpec<String> OPT_TARGET = parser.accepts("jc-version", "Target API: 3.0.4, 3.0.5, 3.1, 3.2 (partial)")
@@ -125,6 +129,13 @@ public class JCardTool {
             JavaCardVersion target = JavaCardVersion.parse(options.valueOf(OPT_TARGET));
             Preview preview = Preview.parse(options.valueOf(OPT_PREVIEW));
             preview.validate(target);
+            if (options.has(OPT_EXPECT_PREVIEW) && Preview.parse(options.valueOf(OPT_EXPECT_PREVIEW)) != preview) {
+                throw new IllegalArgumentException("Applet preview mismatch");
+            }
+            int channels = options.valueOf(OPT_CHANNELS);
+            if (channels < 1 || channels > 20) {
+                throw new IllegalArgumentException("Logical channels must be in 1..20");
+            }
             Duration idle = Duration.ofMillis(options.valueOf(OPT_IDLE));
             if (idle.isNegative()) {
                 throw new IllegalArgumentException("--idle-ms must be nonnegative");
@@ -132,7 +143,7 @@ public class JCardTool {
             if (options.has(OPT_CAPABILITIES)) {
                 System.out.println("jcard.capabilities.v1 " + SessionEvents.runtime(version)
                         + " targets=3.0.4,3.0.5,3.1,3.2 gp=current,api-1.6,api-1.8 scp=scp03-s16,scp03-s8,scp02"
-                        + " default=3.0.5 partial=true preview=none,final,all pqc=ML-KEM-768,ML-DSA-65 records=jcard.session.v1,jcard.event.v1");
+                        + " default=3.0.5 partial=true channels=1..20 preview=none,final,all pqc=ML-KEM-768,ML-DSA-65 records=jcard.session.v1,jcard.event.v1");
                 return;
             }
             if (options.has(OPT_VERSION)) {
@@ -155,7 +166,7 @@ public class JCardTool {
             }
 
 
-            if (options.has(OPT_PASSTHROUGH_HOST) && (options.has(OPT_CHECK) || options.has(OPT_PREVIEW) || options.has(OPT_TARGET) || options.has(OPT_GP)
+            if (options.has(OPT_PASSTHROUGH_HOST) && (options.has(OPT_CHECK) || options.has(OPT_CHANNELS) || options.has(OPT_EXPECT_PREVIEW) || options.has(OPT_PREVIEW) || options.has(OPT_TARGET) || options.has(OPT_GP)
                     || options.has(OPT_CARD) || options.has(OPT_SCP))) {
                 throw new IllegalArgumentException("Card targets and --check require a local simulator");
             }
@@ -175,7 +186,7 @@ public class JCardTool {
                 System.err.printf("JCardRuntime v%s target=%s gp=%s card=%s scp=%s marker=%s preview=%s%n",
                         version, target, profile, card.id(), channel, options.has(OPT_MARKER), preview);
                 var builder = new JavaCardEngine.Builder().withClassLoader(loader)
-                        .withCardProfile(card).withSCP(scp)
+                        .withCardProfile(card).withSCP(scp).withLogicalChannels(channels)
                         .withGlobalPlatformProfile(profile).withJavaCardVersion(target).withPreview(preview).withSimulatorMarker(options.has(OPT_MARKER));
                 if (options.has(OPT_EVENTS)) {
                     builder.observeCommands(event -> System.err.printf(
@@ -253,7 +264,7 @@ public class JCardTool {
 
                 var events = new SessionEvents(options.has(OPT_EVENTS));
                 if (options.has(OPT_EVENTS)) {
-                    events.emit("start", SessionEvents.runtime(version) + " target=" + target + " preview=" + preview + " gp=" + profile
+                    events.emit("start", SessionEvents.runtime(version) + " target=" + target + " preview=" + preview + " channels=" + channels + " gp=" + profile
                             + " card=" + card.id() + " scp=" + channel);
                     Runtime.getRuntime().addShutdownHook(new Thread(events::stop));
                 }

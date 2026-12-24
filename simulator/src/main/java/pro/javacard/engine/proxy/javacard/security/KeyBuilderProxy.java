@@ -10,6 +10,13 @@ import javacard.security.Key;
 import static javacard.security.KeyBuilder.*;
 
 public class KeyBuilderProxy {
+    public static final byte TYPE_XEC = -1;
+
+    public static Key buildXECKey(javacard.security.NamedParameterSpec spec, short attributes, boolean encryption) throws CryptoException {
+        return pro.javacard.engine.core.CurveKey.create(spec, attributes, encryption);
+    }
+
+    public static final byte TYPE_GENERIC_SECRET = 42, ALG_TYPE_GENERIC_SECRET = 20;
     public static final byte TYPE_ML_KEM = 44, TYPE_ML_DSA = 45;
     public static final short ATTR_PUBLIC = 0, ATTR_PRIVATE = Short.MIN_VALUE;
 
@@ -18,6 +25,8 @@ public class KeyBuilderProxy {
             CryptoException.throwIt(CryptoException.NO_SUCH_ALGORITHM);
         }
         switch (algorithmicKeyType) {
+            case ALG_TYPE_GENERIC_SECRET:
+                return new pro.javacard.engine.core.GenericKey(keyLength, keyMemoryType);
             case ALG_TYPE_DES:
                 requireLength(keyLength, (short) 64, (short) 128, (short) 192);
                 return new SymmetricKeyImpl(TYPE_DES, keyLength, keyMemoryType);
@@ -62,6 +71,9 @@ public class KeyBuilderProxy {
 
     public static Key buildKey(byte keyType, short keyLength, boolean keyEncryption) throws CryptoException {
         pro.javacard.engine.core.AppletApi.checkIdentifier("javacard/security/KeyBuilder", "TYPE_", keyType);
+        if (keyType == TYPE_GENERIC_SECRET) {
+            return buildKey(ALG_TYPE_GENERIC_SECRET, javacard.framework.JCSystem.MEMORY_TYPE_PERSISTENT, keyLength, keyEncryption);
+        }
         var family = KeyFamily.byType(keyType);
         if (family == null) {
             CryptoException.throwIt(CryptoException.NO_SUCH_ALGORITHM);
@@ -93,6 +105,12 @@ public class KeyBuilderProxy {
     }
 
     public static byte getMemoryType(Key key) {
+        if (key instanceof pro.javacard.engine.core.CurveKey curve) {
+            return curve.memory();
+        }
+        if (key instanceof pro.javacard.engine.core.GenericKey generic) {
+            return generic.memory();
+        }
         if (key instanceof pro.javacard.engine.pqc.PilotKey) {
             return javacard.framework.JCSystem.MEMORY_TYPE_PERSISTENT;
         }

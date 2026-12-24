@@ -1,8 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Martin Paljak
 // SPDX-FileCopyrightText: 2011 Licel LLC.
+// Modified by JCardRuntime contributors in 2026.
 // SPDX-License-Identifier: Apache-2.0
 package com.licel.jcardsim.crypto;
 
+import com.licel.jcardsim.base.ArrayViews;
 import javacard.security.CryptoException;
 import javacard.security.InitializedMessageDigest;
 import javacard.security.MessageDigest;
@@ -13,7 +15,7 @@ import org.bouncycastle.util.Pack;
 /**
  * {@link MessageDigest} / {@link InitializedMessageDigest} backed by BouncyCastle digests.
  */
-public final class MessageDigestImpl extends InitializedMessageDigest {
+public final class MessageDigestImpl extends InitializedMessageDigest implements pro.javacard.engine.core.IntermediateDigest {
 
     private ExtendedDigest engine;        // replaced by setInitialDigest when resuming a hash
     private final byte algorithm;
@@ -72,13 +74,17 @@ public final class MessageDigestImpl extends InitializedMessageDigest {
 
     @Override
     public short doFinal(byte[] inBuff, short inOffset, short inLength, byte[] outBuff, short outOffset) {
-        engine.update(inBuff, inOffset, inLength);
-        return (short) engine.doFinal(outBuff, outOffset);
+        var output = ArrayViews.write(outBuff, outOffset, engine.getDigestSize(), false);
+        update(inBuff, inOffset, inLength);
+        return (short) engine.doFinal(output.storage(), output.start());
     }
 
     @Override
     public void update(byte[] inBuff, short inOffset, short inLength) {
-        engine.update(inBuff, inOffset, inLength);
+        if (inLength != 0 || inBuff != null) {
+            var input = ArrayViews.read(inBuff, inOffset, inLength);
+            engine.update(input.storage(), input.start(), inLength);
+        }
     }
 
     @Override
@@ -133,6 +139,16 @@ public final class MessageDigestImpl extends InitializedMessageDigest {
             return true; // SHA-3 sponge carries no message-length padding
         }
         return digestedMsgLenLength <= (blockSize == 128 ? 16 : 8);
+    }
+
+    @Override
+    public short doIntermediateMessageDigest(byte[] output, short offset) throws CryptoException {
+        if (stateSize == 0) {
+            CryptoException.throwIt(CryptoException.ILLEGAL_USE);
+        }
+        var dest = ArrayViews.write(output, offset, engine.getDigestSize(), false);
+        var snapshot = newEngine(algorithm, ((EncodableDigest) engine).getEncodedState());
+        return (short) snapshot.doFinal(dest.storage(), dest.start());
     }
 
     void getIntermediateDigest(byte[] intermediateDigest, int off) {

@@ -12,8 +12,8 @@ The default is 3.0.5. The installer checks symbolic references in the applet and
 |---|---|
 | AID.hashCode() and AID.toString() | Host overrides. The applet check follows the reference class declarations. |
 | KeyBuilder.getMemoryType(Key) | 3.1 and 3.2 |
-| MessageDigest.isIntermediateMessageDigestSupported(byte) | 3.2. Coverage here is limited to the support query. |
-| APDU.getLogicalChannelEncoding() | 3.2, basic channel only |
+| MessageDigest.isIntermediateMessageDigestSupported(byte) | 3.2. SHA-256 intermediate output is also tested. |
+| APDU.getLogicalChannelEncoding() | 3.2, basic and supplementary channel configurations |
 | JCSystem.getAvailableMemory(byte[], short, byte) | 3.2, four bytes most significant first. Uses the existing simulated allocation figures. |
 
 The [3.2 APDU API](https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacard/framework/APDU.html) and [JCSystem API](https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacard/framework/JCSystem.html) define the channel and memory queries. The [3.0.5 SensitiveArrays contract](https://docs.oracle.com/cd/E59935_01/api/javacard/framework/SensitiveArrays.html) allows a simulator to report that integrity-sensitive arrays are unavailable. The factory now rejects creation with `ILLEGAL_USE` and clearing a regular array reports `ILLEGAL_VALUE` without modifying its contents. SensitiveResult operations raise an explicit host UnsupportedOperationException. This is a development diagnostic pending actual result tracking.
@@ -26,12 +26,12 @@ The [version tests](../simulator/src/test/java/pro/javacard/engine/JavaCardVersi
 |---|---|---|---|
 | Sensitive | Query support on 3.0.5 | 3.0.4 rejects the reference | Passed. Optional integrity protection reports unavailable |
 | Digest | SHA3-256 factory on 3.0.5 | Concurrent 3.0.4 engine returns `NO_SUCH_ALGORITHM` | Passed. Tests one inlined algorithm selector |
-| View | Byte views on 3.1 | 3.0.5 rejects the reference. 3.1 reports missing short views | Aliasing, bounds, access checks and rollback passed |
+| View | Primitive views on 3.1 | 3.0.5 rejects the reference | Aliasing, bounds, access checks and rollback passed |
 | PQC | 3.2 full preview | Stable targets and final preview reject symbolic and numeric selectors | [Two parameter sets](Independent-Verification.md#pqc-pilot) |
 | Key | Persistent AES key memory query on 3.1 | Earlier targets reject the fixture | Passed for this key type |
-| Channel | Install with a helper JAR on 3.2 | 3.1 rejects the helper before installation | Passed. Only basic channel operation is modeled |
+| Channel | Install with a helper JAR on 3.2 | 3.1 rejects the helper before installation | Passed. Channel tests also exercise 4 and 20 channels |
 | Memory | Compare byte and short memory reports on 3.2 | Older targets reject the combined fixture | Passed for modeled persistent memory |
-| Intermediate | SHA-256 support query on 3.2 | Older targets reject the combined fixture | Passed for this query. Other algorithms need individual tests |
+| Intermediate | SHA-256 query and intermediate digest on 3.2 | Older targets reject the combined fixture | Passed for SHA-256. Other algorithms need individual tests |
 
 A combined fixture can fail on its first unavailable reference. It cannot establish independent rejection of every method it uses. Rows marked Open in the inventory still need individual tests and a review of whether the behavior is mandatory or optional for the target.
 
@@ -41,12 +41,47 @@ The [lifecycle tests](../simulator/src/test/java/com/licel/jcardsim/base/Install
 
 - `register()` makes the instance visible during installation. Successful return completes the installation, transfers single-holder privileges and advances the GlobalPlatform update counter. Missing registration, an uncaught exception or an open transaction fails installation. A retry can reuse the AID. A duplicate attempt preserves the existing instance.
 - The host API reports an exception or unfinished transaction in `uninstall()` through `JavaCardEngineException` after removing the instance. Check the registry before retrying deletion.
-- Refused selection clears the candidate context’s deselect buffers. Switching away clears deselect-scoped arrays and transient AES keys. Reset-scoped arrays and OwnerPIN validation survive that switch until reset unless applet code clears them. In the Java API, `connect("T=1", true)` requests reset when that session closes.
+- Refused selection clears the candidate context’s deselect buffers. Leaving the last active channel in the context clears deselect-scoped arrays and transient AES keys. Reset-scoped arrays and OwnerPIN validation survive that switch until reset unless applet code clears them. In the Java API, `connect("T=1", true)` requests reset when that session closes.
 - Cleanup covers instance registration and aborts open transactions. Loaded package state and changes outside a transaction can outlive an unsuccessful installation.
+
+## Stable release blockers
+
+The 3.1 and 3.2 profiles are partial. The [stable release checks](API-Inventory.md#stable-release-checks) compare each target with its predecessor. Across the complete SDK 26.0 profiles, 81 declarations are missing on 3.1 and 96 on 3.2. These totals include inherited gaps, optional packages and types such as package-private SerialComm. Missing, gated, changed and unverified entries block a claim of full compatibility until each has passing evidence or a documented reason for exclusion. Even an exact declaration match needs a behavior test. A passing test applies only to the cases shown.
+
+### Runtime and services
+
+Use the [Java Card runtime specification](https://docs.oracle.com/en/java/javacard/3.2/jc-re-spec/F74157_03.pdf) and the [Classic API](https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/) when extending the [version fixtures](../simulator/src/test/java/pro/javacard/engine/JavaCardVersionTest.java). The services below start at 3.1 unless indicated.
+
+| Area | Tested behavior | Unsupported or unverified behavior |
+|---|---|---|
+| Logical channels | Independent card setting on all targets. One channel by default, with MANAGE CHANNEL returning `6881`. Four and twenty channel fixtures exercise automatic and explicit opening, both CLA encodings, two applets, selection, close, repeat access and reset. The encoding query requires 3.2. | Verify malformed commands, automatic supplementary default selection, multiple interfaces and mixed selectable types. GP secure session state remains card-wide. |
+| Applet lifetime | Per-channel selection, assigned and CLA channels, active instances, MultiSelectable callbacks and CLEAR_ON_DESELECT cleanup after the last active channel in the context. | Other package layouts and combinations of callbacks need more tests. |
+| Primitive views | Byte, boolean, short and JCint views share storage with instrumented indexing. Tests cover access modes, attributes, nested byte slices, overlapping Util copies, transaction rollback and [context access](../simulator/src/test/java/com/licel/jcardsim/base/ContextMemoryTest.java). | Object views and sensitive arrays are unavailable. Full lifetime, memory and cross-context coverage remains open. Uninstrumented helpers and some provider APIs can see a placeholder. Copy into ordinary arrays before crossing those boundaries. |
+| ByteBuffer | Wrapped and direct buffers, shared slices, position and limit changes, byte order, read-only and bounds checks, rollback for wrapped data. | Direct storage is outside transaction and memory accounting. Temporary and global references cannot be wrapped. |
+| Resources | Read-only views of a whole resource or range, missing files, invalid offsets, packaged JAR lookup and isolation from unrelated JARs. | The cache measures payload bytes only. Heap overhead and card memory budgets exclude this storage. |
+| Event and serial interfaces | Installation rejects the unimplemented EventRegistry fixture. | Event registration, dispatch and serial hardware are unavailable. |
+| [MonotonicCounter](https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacardx/security/util/MonotonicCounter.html) | Big-endian widths 1–8, increasing values, unchanged value on overflow and increments surviving abort. Persistent state survives deselection and reset within one engine. | No persistence across engine or process restarts. |
+| [TimeDuration](https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacardx/framework/time/TimeDuration.html) and SysTime | Signed microsecond arithmetic, conversion, overflow and deterministic uptime. Supply a monotonic nanosecond source with `withNanoClock(LongSupplier)`. The default uses `System.nanoTime()`. | Uptime restarts on simulated power-down. Clock accuracy on physical cards is unverified. |
+| [CertificateParser](https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacardx/security/cert/CertificateParser.html) | DER X.509 parse and build callbacks, read-only field data, filtering, serial and extension ranges and truncated input. | Key callbacks, public key extraction, authentication and verification are unavailable. Additional field ordering and malformed input cases need verification. |
+
+For `Resources.getResources()`, place `fixture/javacard-resources/7.bin` beside the package containing `fixture/Probe.class` in the same JAR or class directory. Use the unsigned decimal resource ID as the filename stem. The simulator caches up to 32,767 bytes per class and ID on first use. `Simulator.resourceBytes()` reports cached payload size. Missing resources and invalid ranges raise IOException.
+
+### Cryptographic variants
+
+These tests use Bouncy Castle 1.87. Round trips check integration. The [reference comparison](Independent-Verification.md#reference-run) covers the view and counter transaction separately.
+
+| First target and service | Tested behavior | Unsupported or unverified behavior |
+|---|---|---|
+| 3.1 keys and XEC | Byte-aligned generic secrets, X25519 and X448 agreement, deterministic X25519 generation using an HMAC counter-mode spec. | Other seeded generation, imported key validation, parameter-only DH, DSA and EC keys, custom primality settings and key changes after initialization lack coverage or implementation. |
+| 3.1 EdDSA | Ed25519 and Ed448 round trips including prehash with the four-argument factory and null digest and padding selectors. The explicit 3.2 Ed25519 selector is rejected on 3.1. | Nonempty Ed25519 contexts are unsupported. Explicit 3.2 Ed448 and prehash selectors need independent tests. |
+| 3.1 [derivation](https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacardx/security/derivation/DerivationFunction.html) | HKDF SHA-256, OneShot and split 42-byte output against RFC 5869 A.1. Counter mode is limited to HMAC. | SHA-1, SHA-384, SHA-512 and generic or AES destination keys need further checks. Feedback, double pipeline, IEEE, ICAO, X9.63 and TLS 1.1/1.2 PRFs are unavailable. |
+| 3.2 label expansion | TLS 1.3 HKDF-Expand-Label with SHA-256 against an OpenSSL vector. | DTLS and other hashes remain unverified. |
+| 3.2 digest and random | Non-destructive intermediate SHA-256, OneShot rejection for ordinary and initialized digests, and the external-access RandomData factory. | Other digest variants and random use across contexts remain unverified. |
+| 3.2 [PSS](https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacard/security/Signature.html) and [OAEP](https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacardx/crypto/Cipher.html) | SHA-256 with MGF1 SHA-1, PSS salt length 16, default parameter mismatch and OAEP round trip with a disposable test key. | Extended precomputed PSS is unsupported. Other combinations need individual vectors. |
+| Optional algorithms | The inventory tracks names and numeric constants separately from execution. | SM2, SM3, SM4, FRP256v1, parameterized SM2 agreement, AES CFB, XTS, the 3.1 CTR selector, 512-bit AES, alternate ISO9796 trailers and biometric clearing remain unavailable. |
 
 ## Pilot limits
 
-- **Byte views on 3.1 and 3.2.** Use `JCSystem.makeByteArrayView` or `makeArrayView` with byte arrays. Direct indexing, length, nested slices, transient status and Util copy, fill, comparison and short access share storage. The [context test](../simulator/src/test/java/com/licel/jcardsim/base/ContextMemoryTest.java) passes a view to a shareable service and denies the calling context access. Keep views local to instrumented code and these helpers. Other APIs may reject views or see the JVM placeholder. Copy to a regular buffer before using APDU, provider or host methods. Boolean and short views, sensitive arrays and complete lifetime and memory accounting remain open.
 - **3.2 full preview.** Persistent `PQCKeyFactory` keys support public, expanded private and seed representations. ML-KEM-768 decapsulates to a byte array. ML-DSA-65 signs and verifies a complete message or a 64-byte external μ using the four-argument Signature factory with null digest and padding. Use the expansion modes for private seeds. The pilot checks encoding lengths. Validation of arbitrary imported keys, transaction rollback of key material, transient keys, on-card encapsulation, SecretKey output, multipart signatures, contexts, legacy KeyPair generation and other parameter sets remain open.
 - **Selection.** The two preview indexes describe allowed symbols. Final preview admits a smaller set of declarations. BDH and ECSDSA execution remain open. Inlined constants bypass symbolic checks, so the pilot tests numeric factory requests separately.
 

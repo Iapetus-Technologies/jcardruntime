@@ -14,9 +14,13 @@ import javacard.security.KeyAgreement;
  * @see KeyAgreement
  */
 public class KeyAgreementProxy {
+    public static final byte ALG_XDH = 8;
 
     public static final KeyAgreement getInstance(byte algorithm, boolean externalAccess) throws CryptoException {
         pro.javacard.engine.core.AppletApi.checkIdentifier("javacard/security/KeyAgreement", "ALG_", algorithm);
+        if (algorithm == ALG_XDH) {
+            return new pro.javacard.engine.core.CurveKey.Agreement();
+        }
         KeyAgreement instance = KeyAgreementImpl.getInstance(algorithm);
         if (instance == null) {
             CryptoException.throwIt(CryptoException.NO_SUCH_ALGORITHM);

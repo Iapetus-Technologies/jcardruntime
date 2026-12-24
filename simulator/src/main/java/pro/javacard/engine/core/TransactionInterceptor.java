@@ -8,7 +8,7 @@ import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.commons.AdviceAdapter;
 
-// Keep the original store instructions so JVM array and field checks still apply.
+// Redirect primitive array operations for views and journal persistent writes.
 final class TransactionInterceptor extends ClassVisitor {
     TransactionInterceptor(ClassVisitor next) {
         super(Opcodes.ASM9, next);
@@ -65,8 +65,9 @@ final class TransactionInterceptor extends ClassVisitor {
 
             @Override
             public void visitInsn(int opcode) {
-                if (opcode == BALOAD || opcode == BASTORE) {
-                    if (opcode == BALOAD) {
+                if (opcode == BALOAD || opcode == BASTORE || opcode == SALOAD || opcode == SASTORE
+                        || opcode == IALOAD || opcode == IASTORE) {
+                    if (opcode == BALOAD || opcode == SALOAD || opcode == IALOAD) {
                         super.visitMethodInsn(INVOKESTATIC, VIEWS, "load", "(Ljava/lang/Object;I)I", false);
                     } else {
                         super.visitMethodInsn(INVOKESTATIC, VIEWS, "store", "(Ljava/lang/Object;II)V", false);
@@ -76,7 +77,7 @@ final class TransactionInterceptor extends ClassVisitor {
                 if (opcode == AASTORE) {
                     checkReference();
                 }
-                if (opcode == SALOAD || opcode == IALOAD || opcode == AALOAD || opcode == ARRAYLENGTH) {
+                if (opcode == AALOAD || opcode == ARRAYLENGTH) {
                     if (opcode == ARRAYLENGTH) {
                         mv.visitInsn(DUP);
                     } else {
@@ -85,7 +86,7 @@ final class TransactionInterceptor extends ClassVisitor {
                     }
                     mv.visitMethodInsn(INVOKESTATIC, VIEWS, "checkLength", "(Ljava/lang/Object;)V", false);
                 }
-                if (opcode == SASTORE || opcode == IASTORE || opcode == AASTORE) {
+                if (opcode == AASTORE) {
                     // Move the single-slot value below the array and index, then restore the order.
                     mv.visitInsn(DUP_X2);
                     mv.visitInsn(POP);

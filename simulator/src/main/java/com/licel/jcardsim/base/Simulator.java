@@ -91,7 +91,94 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
 
     // The selection register: the applet selected on the channel (JCRE 3.2 4.1 "active applet
     // instance"), or null. Not the same as the current executing context (contextStack.peek()).
-    private EngineRegistryEntry selected;
+    private final EngineRegistryEntry[] selections;
+    private final boolean[] open;
+    private byte channel;
+    private byte origin;
+    private final java.util.function.LongSupplier clock;
+    private long poweredAt;
+    private Class<?> installingClass;
+    private final java.util.Map<Class<?>, java.util.Map<Short, byte[]>> resources = new java.util.HashMap<>();
+
+    public byte[] resource(short id) throws java.io.IOException {
+        var entry = contextStack.peek();
+        if (entry == null) {
+            throw new java.io.IOException();
+        }
+        Class<?> type = entry == installing ? installingClass : entry.appletClass();
+        var table = resources.computeIfAbsent(type, ignored -> new java.util.HashMap<>());
+        if (!table.containsKey(id)) {
+            // Resolve relative to the actual class file, never a global resource search by ID.
+            String path = "/" + type.getName().replace('.', '/') + ".class";
+            var location = type.getResource(path);
+            if (location == null || !location.getProtocol().equals("file") && !location.getProtocol().equals("jar")) {
+                throw new java.io.IOException();
+            }
+            var url = new java.net.URL(location, "javacard-resources/" + Short.toUnsignedInt(id) + ".bin");
+            try (var stream = url.openStream()) {
+                byte[] bytes = stream.readNBytes(32768);
+                if (bytes.length > Short.MAX_VALUE) {
+                    throw new java.io.IOException();
+                }
+                table.put(id, bytes);
+            }
+        }
+        return table.get(id);
+    }
+
+    public int resourceBytes() {
+        return resources.values().stream().flatMap(table -> table.values().stream()).mapToInt(bytes -> bytes.length).sum();
+    }
+
+    @Override
+    public int logicalChannels() {
+        return selections.length;
+    }
+
+    public long uptimeMicros() {
+        return (clock.getAsLong() - poweredAt) / 1000;
+    }
+
+    public record ChannelCount(int value) {
+        public ChannelCount {
+            if (value < 1 || value > 20) {
+                throw new IllegalArgumentException("Logical channels must be in 1..20");
+            }
+        }
+    }
+
+    public byte originChannel() {
+        return origin;
+    }
+
+    public byte encoding() {
+        return (byte) (open.length == 1 ? 0 : open.length <= 4 ? 1 : 2);
+    }
+
+    public boolean active(AID aid) {
+        if (aid == null) {
+            return false;
+        }
+        if (aid.equals(getActiveAID())) {
+            return true;
+        }
+        for (var entry : selections) {
+            if (entry != null && aid.equals(entry.getAID())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean elsewhere(EngineRegistryEntry app, boolean sameInstance) {
+        for (int i = 0; i < selections.length; i++) {
+            var other = selections[i];
+            if (i != channel && other != null && (sameInstance ? other == app : other.getContext().equals(app.getContext()))) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     // The new applet's entry, live only for the duration of one internalInstallApplet call. It stands in
     // as the selected applet for the whole of install(), before and after register() (JCRE 3.2 11.2).
@@ -168,7 +255,19 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
     public Simulator(ClassLoader loader, GlobalPlatformEngine globalPlatform, FaultyConfig faultConfig,
                      Preferences preferences, JavaCardVersion version, boolean simulatorMarker,
                      Consumer<CardEvent> observer, Preview preview) {
+        this(loader, globalPlatform, faultConfig, preferences, version, simulatorMarker, observer, preview, new ChannelCount(1), System::nanoTime);
+    }
+
+    public Simulator(ClassLoader loader, GlobalPlatformEngine globalPlatform, FaultyConfig faultConfig,
+                     Preferences preferences, JavaCardVersion version, boolean simulatorMarker,
+                     Consumer<CardEvent> observer, Preview preview, ChannelCount channels, java.util.function.LongSupplier clock) {
         preview.validate(version);
+        int count = channels.value();
+        selections = new EngineRegistryEntry[count];
+        open = new boolean[count];
+        open[0] = true;
+        this.clock = clock;
+        poweredAt = clock.getAsLong();
         this.preview = preview;
         this.observer = observer;
         this.version = version;
@@ -263,23 +362,24 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
 
     // Keeps track of selected applet and triggers deselect/select invocation
     private boolean _select(EngineRegistryEntry instance) {
-        if (instance == null) {
+        if (instance == null || elsewhere(instance, false) && !(instance.getApplet() instanceof MultiSelectable)) {
             return false;
         }
-        if (selected != null) {
-            deselect(selected);
+        if (selections[channel] != null) {
+            deselect(selections[channel]);
         }
         contextStack.clear();
         contextStack.push(instance);
         // JC API isAppletActive: the applet is the active instance during its own select() callback;
         // rolled back to null below if it refuses selection.
-        selected = instance;
+        selections[channel] = instance;
         // JCRE 3.2 3.2 and 3.4: true from select() through the SELECT command's process(), false during
         // the outgoing applet's deselect() above.
         selecting = true;
         boolean success;
         try {
-            success = instance.getApplet().select();
+            success = elsewhere(instance, false) && instance.getApplet() instanceof MultiSelectable multi
+                    ? multi.select(elsewhere(instance, true)) : instance.getApplet().select();
         } catch (Throwable e) {
             if (observer != null) {
                 appletFailure = e;
@@ -296,9 +396,11 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
             success = false;
         }
         if (!success) {
-            selected = null;
+            selections[channel] = null;
             // A rejected selection must not seed the next selection's transient segment.
-            transientMemory.clearOnDeselect(instance.getContext());
+            if (!isSelectedContext(instance.getContext())) {
+                transientMemory.clearOnDeselect(instance.getContext());
+            }
         }
         return success;
     }
@@ -469,7 +571,7 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
     // The applet processing the current command; install() overrides it for the length of one call
     // (JCRE 3.2 11.2).
     private EngineRegistryEntry currentlySelected() {
-        return installing != null ? installing : selected;
+        return installing != null ? installing : selections[channel];
     }
 
     private static AID ownerOf(EngineRegistryEntry entry) {
@@ -480,7 +582,15 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
     @Override
     public boolean isSelectedContext(Context context) {
         var current = currentlySelected();
-        return current != null && context.equals(current.getContext());
+        if (current != null && context.equals(current.getContext())) {
+            return true;
+        }
+        for (var entry : selections) {
+            if (entry != null && context.equals(entry.getContext())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override
@@ -585,8 +695,10 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
         // The OPEN restores spec-defaulted privileges (still seeing the deletee's set) and removes it.
         globalPlatform.remove(app);
         transientMemory.release(app, roots.remaining(app));
-        if (selected == app) {
-            selected = null;
+        for (int i = 0; i < selections.length; i++) {
+            if (selections[i] == app) {
+                selections[i] = null;
+            }
         }
         if (uninstallFailure != null) {
             throw uninstallFailure;
@@ -607,9 +719,12 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
         var scope = asCurrent();
         try (scope) {
             // First deselect the applet, if it is currently selected.
-            if (selected != null && selected.getAID().equals(aid)) {
-                deselect(selected);
+            for (channel = 0; channel < selections.length; channel++) {
+                if (selections[channel] != null && selections[channel].getAID().equals(aid)) {
+                    deselect(selections[channel]);
+                }
             }
+            channel = 0;
             internalDeleteApplet(aid);
         }
     }
@@ -648,7 +763,7 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
                         .findFirst().map(StackTraceElement::toString).orElse(null);
             }
             var event = new CardEvent(version, command_counter, protocol,
-                    selected == null ? null : selected.getAID().toString(),
+                    selections[channel] == null ? null : selections[channel].getAID().toString(),
                     globalPlatform.getApplets().stream().map(entry -> entry.getAID().toString()).toList(),
                     sw, getTransactionDepth(), transientMemory.getSumPersistent(), transientMemory.getSumCOR(),
                     transientMemory.getSumCOD(), failure == null ? null : failure.getClass().getName(), reason, source);
@@ -701,6 +816,8 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
         var scope = asCurrent();
         try (scope) {
             // Set before the applet's select() runs, so getProtocol() reports the command's interface.
+            channel = 0;
+            origin = 0;
             currentAPDU.protocol = protocol;
             if (command_counter == 1) {
                 // First command since reset (counter 0->1): power up on this interface and select the default applet.
@@ -713,21 +830,26 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
             final var theSW = new byte[2];
             byte[] response;
 
-            // MANAGE CHANNEL (INS=0x70) - not supported
-            if ((command[ISO7816.OFFSET_CLA] & 0x80) == 0x00 && command[ISO7816.OFFSET_INS] == 0x70) {
-                log.warn("MANAGE CHANNEL not supported");
-                writeStatus(theSW, (short) 0x6881);
-                return theSW;
+            selecting = false;
+            int cla = command[0] & 255;
+            if (open.length > 1 && cla != 255 && (cla & 0xE0) != 0x20) {
+                origin = (byte) ((cla & 0x40) == 0 ? cla & 3 : 4 + (cla & 15));
+                if (origin >= open.length || !open[origin]) {
+                    return status(0x6881);
+                }
+                channel = origin;
+            }
+            if ((cla & 0x80) == 0 && command[1] == 0x70) {
+                return manageChannel(command);
             }
 
-            selecting = false;
             final Applet applet;
             // check if there is an applet to be selected
             if (!extended && isAppletSelectionApdu(command)) {
-                log.trace("Currently selected {}, looking up applet ...", selected);
+                log.trace("Currently selected {}, looking up applet ...", selections[channel]);
                 // GPC v2.3.1 Table 11-81: P2 b2 set requests [next occurrence] - continue the search after the selected one.
                 final var nextOccurrence = (command[ISO7816.OFFSET_P2] & 0x02) == 0x02;
-                var candidates = RegistryPolicy.findSelectCandidates(globalPlatform, cmd, selected, nextOccurrence, isContactless(protocol));
+                var candidates = RegistryPolicy.findSelectCandidates(globalPlatform, cmd, selections[channel], nextOccurrence, isContactless(protocol));
                 // GPC v2.3.1 6.4.2.1.2: a match that refuses selection does not end the search.
                 boolean accepted = false;
                 for (var candidate : candidates) {
@@ -747,19 +869,19 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
                     // SELECT [by name] miss (GPC v2.3.1 6.4.2.1.2): the current Application stays selected and
                     // the SELECT is dispatched to it. An exhausted [next occurrence] is answered by the OPEN
                     // instead (GPC v2.3.1 Table 11-84), as is a miss with nothing selected.
-                    if (nextOccurrence || selected == null) {
+                    if (nextOccurrence || selections[channel] == null) {
                         writeStatus(theSW, ISO7816.SW_FILE_NOT_FOUND);
                         return theSW;
                     }
                 }
             } else {
                 // Non-SELECT command with no applet active: JCRE 3.2 4.8 mandates 6999.
-                if (selected == null) {
+                if (selections[channel] == null) {
                     writeStatus(theSW, ISO7816.SW_APPLET_SELECT_FAILED);
                     return theSW;
                 }
             }
-            applet = selected.getApplet();
+            applet = selections[channel].getApplet();
             if (applet instanceof SecurityDomainApplet
                     && cmd.getNc() > cardProfile().maxCommandData()) {
                 return new byte[]{0x67, 0};
@@ -777,7 +899,7 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
             var apdu = currentAPDU.getAPDU();
             try {
                 currentAPDU.reset(cmd, applet instanceof ExtendedLength);
-                contextStack.push(selected);
+                contextStack.push(selections[channel]);
                 applet.process(apdu);
                 // JCRE 3.2 3.3: a normal return with an open transaction fails the command.
                 writeStatus(theSW, getTransactionDepth() == 0 ? ISO7816.SW_NO_ERROR : ISO7816.SW_UNKNOWN);
@@ -836,6 +958,60 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
     }
 
     // The media nibble of the JC protocol byte, independent of the transport protocol below it.
+    private static byte[] status(int sw) {
+        return new byte[]{(byte) (sw >>> 8), (byte) sw};
+    }
+
+    private byte[] manageChannel(byte[] command) {
+        if (open.length == 1) {
+            return status(0x6881);
+        }
+        int target = command[3] & 255;
+        if (target >= open.length) {
+            return status(0x6A86);
+        }
+        if (command[2] == 0) {
+            boolean automatic = target == 0;
+            if (automatic && (command.length != 5 || command[4] != 1) || !automatic && command.length != 4) {
+                return status(0x6700);
+            }
+            if (automatic) {
+                target = 1;
+                while (target < open.length && open[target]) {
+                    target++;
+                }
+                if (target == open.length) {
+                    return status(0x6A81);
+                }
+            }
+            if (open[target]) {
+                return status(0x6985);
+            }
+            var inherited = origin == 0 ? null : selections[origin];
+            channel = (byte) target;
+            if (inherited != null && !_select(inherited)) {
+                return status(0x6999);
+            }
+            open[target] = true;
+            return automatic ? new byte[]{channel, (byte) 0x90, 0} : status(0x9000);
+        }
+        if (command[2] != (byte) 0x80 || target == 0) {
+            return status(0x6A86);
+        }
+        if (command.length != 4) {
+            return status(0x6700);
+        }
+        if (!open[target]) {
+            return status(0x6881);
+        }
+        channel = (byte) target;
+        if (selections[channel] != null) {
+            deselect(selections[channel]);
+        }
+        open[target] = false;
+        return status(0x9000);
+    }
+
     static boolean isContactless(byte protocol) {
         final var media = (byte) (protocol & APDU.PROTOCOL_MEDIA_MASK);
         return media == APDU.PROTOCOL_MEDIA_CONTACTLESS_TYPE_A || media == APDU.PROTOCOL_MEDIA_CONTACTLESS_TYPE_B
@@ -843,7 +1019,7 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
     }
 
     static boolean isAppletSelectionApdu(byte[] apdu) {
-        final var channelMask = (byte) 0xFC; // mask out %b000000xx
+        final var channelMask = (byte) ((apdu[0] & 0x40) == 0 ? 0xFC : 0xB0);
         final var p2Mask = (byte) 0xE3; // mask out %b000xxx00
 
         final var cla = (byte) (apdu[ISO7816.OFFSET_CLA] & channelMask);
@@ -871,7 +1047,11 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
         try {
             var applet = app.getApplet();
             contextStack.push(app);
-            applet.deselect();
+            if (elsewhere(app, false) && applet instanceof MultiSelectable multi) {
+                multi.deselect(elsewhere(app, true));
+            } else {
+                applet.deselect();
+            }
         } catch (Exception e) {
             log_exception(e, "Exception in Applet.deselect()");
             // ignore all
@@ -879,7 +1059,7 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
             contextStack.pop();
         }
 
-        selected = null;
+        selections[channel] = null;
 
         if (getTransactionDepth() != 0) {
             log.warn("Applet deselected with transactions pending");
@@ -917,7 +1097,12 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
             abortTransaction();
         }
         responseBufferSize = 0;
-        selected = null;
+        Arrays.fill(selections, null);
+        Arrays.fill(open, false);
+        open[0] = true;
+        poweredAt = clock.getAsLong();
+        channel = 0;
+        origin = 0;
         contextStack.clear();
         command_counter = 0;
         transientMemory.clearOnReset();
@@ -936,8 +1121,7 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
 
     @Override
     public byte getAssignedChannel() {
-        // TODO: MultiSelectable
-        return 0; // basic channel
+        return channel;
     }
 
     /**
@@ -1186,6 +1370,7 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
         // it except the instance, which register() attaches as it publishes the entry.
         var entry = globalPlatform.newApplet(appletAID, exposed, privileges, pkg);
         boolean completed = false;
+        installingClass = klass;
         installing = entry;
         contextStack.push(entry);
         try {
@@ -1230,6 +1415,7 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
         } finally {
             contextStack.pop();
             installing = null;
+            installingClass = null;
             if (!completed) {
                 if (getTransactionDepth() != 0) {
                     abortTransaction();
@@ -1252,9 +1438,10 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
         classLoader.verifyApplet(appletClass);
         var scope = asCurrent();
         try (scope) {
+            channel = 0;
             // If there is a currently selected applet, deselect it. installApplet is like implicit selection of card manager
-            if (selected != null) {
-                deselect(selected);
+            if (selections[channel] != null) {
+                deselect(selections[channel]);
             }
             // Derive the package AID from the applet AID: strip the trailing instance byte,
             // or append a marker byte when the AID is already at the 5-byte minimum.

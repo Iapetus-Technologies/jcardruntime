@@ -17,6 +17,12 @@ import org.slf4j.LoggerFactory;
  * @see Signature
  */
 public class SignatureProxy {
+    public static final byte SIG_CIPHER_EDDSA = 13;
+    public static final byte SIG_CIPHER_EDDSAPH = 14;
+    public static final byte SIG_CIPHER_EDDSA_ED25519 = 15;
+    public static final byte SIG_CIPHER_EDDSA_ED448 = 16;
+    public static final byte SIG_CIPHER_EDDSAPH_ED25519 = 17;
+    public static final byte SIG_CIPHER_EDDSAPH_ED448 = 18;
     public static final byte SIG_CIPHER_ML_DSA = 21;
     public static final byte SIG_CIPHER_ML_DSA_EXTERNAL_MU = 22;
     public static final byte SIG_CIPHER_ML_DSA_EXPAND_SEED = 23;
@@ -51,6 +57,14 @@ public class SignatureProxy {
 
     public static final Signature getInstance(byte messageDigestAlgorithm, byte cipherAlgorithm,
                                               byte paddingAlgorithm, boolean externalAccess) throws CryptoException {
+        if (cipherAlgorithm >= SIG_CIPHER_EDDSA && cipherAlgorithm <= SIG_CIPHER_EDDSAPH_ED448) {
+            short target = com.licel.jcardsim.base.Simulator.currentVersion().versionWord();
+            if (target < 0x0301 || target < 0x0302 && cipherAlgorithm > SIG_CIPHER_EDDSAPH
+                    || messageDigestAlgorithm != 0 || paddingAlgorithm != 0 || externalAccess) {
+                CryptoException.throwIt(CryptoException.NO_SUCH_ALGORITHM);
+            }
+            return new pro.javacard.engine.core.EdSignature(cipherAlgorithm);
+        }
         if (cipherAlgorithm >= SIG_CIPHER_ML_DSA && cipherAlgorithm <= SIG_CIPHER_ML_DSA_EXTERNAL_MU_EXPAND_SEED) {
             if (com.licel.jcardsim.base.Simulator.currentPreview() != pro.javacard.engine.Preview.ALL
                     || messageDigestAlgorithm != 0 || paddingAlgorithm != 0 || externalAccess) {

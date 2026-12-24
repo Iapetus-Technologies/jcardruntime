@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 JCardRuntime contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Verify the three CAP variants and compare stable and PQC applet behavior."""
+"""Verify four CAP variants and compare stable and PQC applet behavior."""
 import argparse
 import os
 from pathlib import Path
@@ -18,8 +18,8 @@ HERE = Path(__file__).resolve().parent
 CLI = HERE.parents[1] / "tool/target/jcardruntime.jar"
 J25 = Path(os.environ["JAVA25_HOME"]) / "bin"
 SDK = Path(os.environ["JC_TOOLS_ZIP"]).resolve()
-COMMANDS = ["00a4040006f0010203040500", "8001000002", "8002000002", "8001000002", "807f0000"]
-EXPECTED = ["9000", "00009000", "01009000", "01009000", "6d00"]
+COMMANDS = ["00a4040006f0010203040500", "8001000002", "8002000002", "8001000002", "807f0000", "8003000002", "8003000002"]
+EXPECTED = ["9000", "00009000", "01009000", "01009000", "6d00", "2a019000", "2a029000"]
 
 
 def run(*cmd, private=False, **kwargs):
@@ -49,7 +49,7 @@ def convert(root, mode, api, marker):
     (dest / "Probe.java").write_text(source)
     run(J25 / "javac", "--release", "8", "-proc:none", "-cp", root / f"lib/api_classic-{api}.jar",
         "-d", dest, dest / "Probe.java")
-    flags = ["-enable-preview", mode] if mode else ["-target", "3.2.0"]
+    flags = ["-enable-preview", mode] if mode else ["-target", api]
     env = dict(os.environ, JAVA_HOME=str(J25.parent), JC_HOME_TOOLS=str(root))
     run("bash", root / "bin/converter.sh", *flags, "-classdir", dest, "-d", dest,
         "-applet", "0xF0:0x01:0x02:0x03:0x04:0x05", "reference.Probe",
@@ -109,6 +109,7 @@ with tempfile.TemporaryDirectory() as tmp:
     verify(SDK, "26.1")
     with ZipFile(SDK) as archive:
         archive.extractall(root)
+    baseline = convert(root, None, "3.1.0", None)
     stable = convert(root, None, "3.2.0", None)
     convert(root, "final", "preview-final", "javacardx.security.bdh.BDHKeyAgreement")
     preview = convert(root, "all", "preview", None)
@@ -120,14 +121,16 @@ with tempfile.TemporaryDirectory() as tmp:
     if result.strip() != "PQC verified":
         raise RuntimeError("JCardRuntime PQC check incomplete")
     print("JCardRuntime PQC verified")
+    for target in ("3.1.0", "3.2.0"):
+        cp = os.pathsep.join(map(str, [CLI, root / target]))
+        run(runtime / "javac", "-proc:none", "-cp", cp, "-d", root / target, HERE / "RuntimeClient.java")
+        compare(run(runtime / "java", "-cp", cp, "RuntimeClient", target, *COMMANDS))
     if args.tools_only:
         raise SystemExit(0)
     J17 = Path(os.environ["JAVA17_HOME"]) / "bin"
     if not run(J17 / "javac", "-version").startswith("javac 17"):
         raise SystemExit("JAVA17_HOME must select JDK 17")
-    cp = os.pathsep.join(map(str, [CLI, root / "3.2.0"]))
-    run(J17 / "javac", "-proc:none", "-cp", cp, "-d", root / "3.2.0", HERE / "RuntimeClient.java")
-    compare(run(J17 / "java", "-cp", cp, "RuntimeClient", *COMMANDS))
     sim = Path(os.environ["JC_HOME_SIMULATOR"]).resolve()
+    oracle(root, baseline, sim)
     oracle(root, stable, sim)
     oracle(root, preview, sim, pqc=True)

@@ -21,9 +21,19 @@ import static org.testng.Assert.assertEquals;
 public class GeneratedApiTest {
     private static final int VISIBLE = Opcodes.ACC_PUBLIC | Opcodes.ACC_PROTECTED;
     private static final Set<String> EXTENSIONS = Set.of(
+            "javacard/framework/JCSystem.getAttributes(Ljava/lang/Object;)S",
+            "javacardx/framework/util/intx/JCint.makeIntArrayView([ISSSLjavacard/framework/Shareable;)[I",
+            "javacard/framework/JCSystem.makeShortArrayView([SSSSLjavacard/framework/Shareable;)[S",
+            "javacard/framework/JCSystem.makeBooleanArrayView([ZSSSLjavacard/framework/Shareable;)[Z",
             "javacard/framework/JCSystem.makeByteArrayView([BSSSLjavacard/framework/Shareable;)[B",
             "javacard/framework/JCSystem.makeArrayView(Ljava/lang/Object;SSSLjavacard/framework/Shareable;)Ljava/lang/Object;",
             "javacard/framework/JCSystem.isArrayView(Ljava/lang/Object;)Z",
+            "javacard/security/KeyPair.genKeyPair(Ljavacard/security/AlgorithmParameterSpec;)V",
+            "javacard/security/KeyBuilder.buildXECKey(Ljavacard/security/NamedParameterSpec;SZ)Ljavacard/security/Key;",
+            "javacard/security/InitializedMessageDigest$OneShot.doIntermediateMessageDigest([BS)S",
+            "javacard/security/MessageDigest.doIntermediateMessageDigest([BS)S",
+            "javacard/security/MessageDigest$OneShot.doIntermediateMessageDigest([BS)S",
+            "javacard/security/RandomData.getInstance(BZ)Ljavacard/security/RandomData;",
             "javacard/framework/AID.hashCode()I",
             "javacard/framework/AID.toString()Ljava/lang/String;",
             "javacard/security/KeyBuilder.getMemoryType(Ljavacard/security/Key;)B",
@@ -32,8 +42,20 @@ public class GeneratedApiTest {
             "javacard/framework/APDU.getLogicalChannelEncoding()B");
 
     private static final Set<String> EXTRA_FIELDS = Set.of(
+            "javacardx/crypto/Cipher.PAD_PKCS1_PSS_EXT_PARAMETERS", "javacardx/crypto/Cipher.PAD_PKCS1_OAEP_EXT_PARAMETERS",
+            "javacard/framework/ISO7816.SW_AUTHENTICATION_METHOD_BLOCKED",
+            "javacard/framework/APDU.LC_ENCODING_NO", "javacard/framework/APDU.LC_ENCODING_TYPE_4",
+            "javacard/framework/APDU.LC_ENCODING_TYPE_4_TYPE_16",
             "javacard/framework/JCSystem.ATTR_READABLE_VIEW", "javacard/framework/JCSystem.ATTR_WRITABLE_VIEW",
             "javacard/security/KeyBuilder.ATTR_PRIVATE", "javacard/security/KeyBuilder.ATTR_PUBLIC",
+            "javacard/security/Signature.SIG_CIPHER_EDDSA",
+            "javacard/security/Signature.SIG_CIPHER_EDDSAPH",
+            "javacard/security/Signature.SIG_CIPHER_EDDSA_ED25519",
+            "javacard/security/Signature.SIG_CIPHER_EDDSA_ED448",
+            "javacard/security/Signature.SIG_CIPHER_EDDSAPH_ED25519",
+            "javacard/security/Signature.SIG_CIPHER_EDDSAPH_ED448",
+            "javacard/security/KeyBuilder.TYPE_XEC", "javacard/security/KeyAgreement.ALG_XDH",
+            "javacard/security/KeyBuilder.TYPE_GENERIC_SECRET", "javacard/security/KeyBuilder.ALG_TYPE_GENERIC_SECRET",
             "javacard/security/KeyBuilder.TYPE_ML_KEM", "javacard/security/KeyBuilder.TYPE_ML_DSA",
             "javacard/security/Signature.SIG_CIPHER_ML_DSA", "javacard/security/Signature.SIG_CIPHER_ML_DSA_EXTERNAL_MU",
             "javacard/security/Signature.SIG_CIPHER_ML_DSA_EXPAND_SEED",

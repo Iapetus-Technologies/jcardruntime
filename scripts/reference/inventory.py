@@ -79,6 +79,22 @@ def report(apis, runtime, supported, exports):
             for key in sorted(keys):
                 deltas.setdefault((key, kind, api.get(key), runtime.get(key)), []).append(f"{rev}/{target}")
 
+    lines.extend(["", "## Stable release checks", "",
+                  "Each row is a change in the SDK 26.0 declarations since the preceding stable target. "
+                  "The installer uses the selected target and shared host indexes. Missing and gated entries are "
+                  "unavailable. Changed entries have metadata differences. Matched entries still require "
+                  "behavior evidence. See [phase 4 results and blockers](Compatibility.md#stable-release-blockers).",
+                  "", "| First target | SDK change | Host declaration | Symbol |", "|---|---|---|---|"])
+    for previous, target in (("3.0.5", "3.1.0"), ("3.1.0", "3.2.0")):
+        old, new = apis["26.0", previous], apis["26.0", target]
+        for key in sorted(old.keys() | new.keys()):
+            if old.get(key) == new.get(key):
+                continue
+            change = "Added" if key not in old else "Removed" if key not in new else "Changed"
+            status = ("Outside target" if key not in new else "Missing" if key not in runtime
+                      else "Gated" if key not in supported else "Changed" if runtime[key] != new[key] else "Matched")
+            lines.append(f"| {target} | {change} | {status} | `{key}` |")
+
     lines.extend(["", "## SDK revision differences", "",
                   "Each change below compares 26.0 with 26.1 for the same target. Export comparisons use raw file hashes."])
     lines.append("")
@@ -121,6 +137,11 @@ def report(apis, runtime, supported, exports):
                              ("javacard/framework/JCSystem.isArrayView(", "View"),
                              ("javacard/framework/JCSystem.makeByteArrayView(", "View"),
                              ("javacard/framework/JCSystem.makeArrayView(", "View"),
+                             ("javacard/framework/JCSystem.makeShortArrayView(", "View"),
+                             ("javacard/framework/JCSystem.makeBooleanArrayView(", "View"),
+                             ("javacard/framework/JCSystem.getAttributes(", "View"),
+                             ("javacardx/framework/util/intx/JCint.makeIntArrayView(", "View"),
+                             ("javacard/security/MessageDigest.doIntermediateMessageDigest(", "Intermediate"),
                              ("javacard/security/KeyBuilder.getMemoryType(", "Key"),
                              ("javacard/framework/APDU.getLogicalChannelEncoding(", "Channel"),
                              ("javacard/framework/JCSystem.getAvailableMemory([B", "Memory"),

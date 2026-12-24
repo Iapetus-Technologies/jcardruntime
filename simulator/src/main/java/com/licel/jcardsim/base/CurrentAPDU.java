@@ -466,20 +466,20 @@ public class CurrentAPDU {
      * @see #setOutgoingNoChaining()
      */
     public void sendBytesLong(byte[] outData, short bOff, short len) throws APDUException, SecurityException {
-        Simulator.__checkArray(outData);
         if (state < APDU.STATE_OUTGOING_LENGTH_KNOWN || state == APDU.STATE_FULL_OUTGOING || len > ramVars[LR]) {
             APDUException.throwIt(APDUException.ILLEGAL_USE);
         }
         if (bOff < 0 || len < 0 || bOff + len > outData.length) {
             APDUException.throwIt(APDUException.BUFFER_BOUNDS);
         }
-        int cursor = bOff;
+        var source = ArrayViews.read(outData, bOff, len);
+        int cursor = source.start();
         int sendLength = apdu_buffer.length;
         while (len > 0) {
             if (len < sendLength) {
                 sendLength = len;
             }
-            System.arraycopy(outData, cursor, apdu_buffer, 0, sendLength);
+            System.arraycopy(source.storage(), cursor, apdu_buffer, 0, sendLength);
             sendBytes((short) 0, (short) sendLength);
             len = (short) (len - sendLength);
             cursor += sendLength;
@@ -572,8 +572,7 @@ public class CurrentAPDU {
      * @return logical channel number, if present, within the CLA byte, 0 otherwise
      */
     public byte getCLAChannel() {
-        // FIXME: look at CLA
-        return (byte) 0;
+        return ((Simulator) Simulator.current()).originChannel();
     }
 
     /**

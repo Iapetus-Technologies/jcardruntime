@@ -8,7 +8,7 @@ import java.util.HexFormat;
 public class RuntimeClient {
     public static void main(String[] args) throws Exception {
         boolean pqc = args[0].equals("pqc");
-        var engine = new JavaCardEngine.Builder().withJavaCardVersion(JavaCardVersion.parse("3.2"))
+        var engine = new JavaCardEngine.Builder().withJavaCardVersion(JavaCardVersion.parse(pqc ? "3.2" : args[0]))
                 .withPreview(pqc ? pro.javacard.engine.Preview.ALL : pro.javacard.engine.Preview.NONE).build();
         engine.installApplet(AIDUtil.create("F00102030405"), reference.Probe.class);
         var hex = HexFormat.of();
@@ -21,7 +21,7 @@ public class RuntimeClient {
                 }
                 return;
             }
-            for (var command : args) {
+            for (var command : java.util.Arrays.copyOfRange(args, 1, args.length)) {
                 System.out.println("result=" + hex.formatHex(session.transceive(hex.parseHex(command))));
             }
         }

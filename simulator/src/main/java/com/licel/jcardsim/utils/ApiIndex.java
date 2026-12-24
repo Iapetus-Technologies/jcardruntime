@@ -104,7 +104,8 @@ final class ApiIndex {
 
     // These SDK packages contain declarations only. Their generated exceptions are usable.
     private static boolean isStub(String path) {
-        if (path.endsWith("Exception.class")) {
+        if (path.endsWith("Exception.class") || path.startsWith("javacardx/framework/nio/")
+                || path.startsWith("javacardx/framework/time/") || path.equals("javacardx/framework/util/intx/JCint.class")) {
             return false;
         }
         return path.startsWith("javacard/framework/service/") || path.startsWith("javacardx/framework/")

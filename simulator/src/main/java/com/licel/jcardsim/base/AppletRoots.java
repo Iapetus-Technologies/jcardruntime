@@ -57,8 +57,17 @@ final class AppletRoots {
         return seen;
     }
 
+    private static boolean inspect(Class<?> type) {
+        return type.getClassLoader() instanceof IsolatingClassReloader
+                || javacardx.framework.nio.Buffer.class.isAssignableFrom(type)
+                || type == pro.javacard.engine.core.GenericKey.class
+                || pro.javacard.engine.core.CurveKey.class.isAssignableFrom(type)
+                || type == javacardx.security.util.MonotonicCounter.class
+                || type == javacardx.framework.time.TimeDuration.class;
+    }
+
     private static void collect(Class<?> type, Object instance, ArrayDeque<Object> pending) {
-        for (var c = type; c != null && c.getClassLoader() instanceof IsolatingClassReloader; c = c.getSuperclass()) {
+        for (var c = type; c != null && inspect(c); c = c.getSuperclass()) {
             for (var field : c.getDeclaredFields()) {
                 if (field.getType().isPrimitive() || Modifier.isStatic(field.getModifiers()) != (instance == null)) {
                     continue;

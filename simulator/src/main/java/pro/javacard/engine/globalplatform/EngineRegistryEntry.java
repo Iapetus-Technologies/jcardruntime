@@ -1,4 +1,5 @@
 // SPDX-FileCopyrightText: 2026 Martin Paljak <martin@martinpaljak.net>
+// Modified by JCardRuntime contributors in 2026.
 // SPDX-License-Identifier: Apache-2.0
 package pro.javacard.engine.globalplatform;
 
@@ -136,6 +137,10 @@ public final class EngineRegistryEntry implements GPCLRegistryEntry {
     // GlobalPlatformEngine.publish does it, at register().
     void setInstance(Object instance) {
         this.instance = instance;
+    }
+
+    public Class<?> appletClass() {
+        return instance.getClass();
     }
 
     public Applet getApplet() {

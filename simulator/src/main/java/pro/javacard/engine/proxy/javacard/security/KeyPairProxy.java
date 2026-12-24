@@ -56,6 +56,10 @@ public class KeyPairProxy {
         impl.genKeyPair();
     }
 
+    public final void genKeyPair(javacard.security.AlgorithmParameterSpec params) throws CryptoException {
+        impl.genKeyPair(params);
+    }
+
     /**
      * Constructs a <code>KeyPair</code> instance for the specified algorithm and keylength;
      * the encapsulated keys are uninitialized.

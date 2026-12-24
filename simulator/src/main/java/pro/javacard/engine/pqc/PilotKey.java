@@ -60,6 +60,9 @@ public abstract class PilotKey implements EncodableKey {
 
     public static PilotKey create(NamedParameterSpec params, short attributes) {
         boolean kem = params.getName() == ML_KEM_768;
+        if (!kem && params.getName() != NamedParameterSpec.ML_DSA_65) {
+            throwIt(NO_SUCH_ALGORITHM);
+        }
         if (attributes == 0) {
             return kem ? new KemPublic(params) : new DsaPublic(params);
         }

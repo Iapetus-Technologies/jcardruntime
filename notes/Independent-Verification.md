@@ -1,8 +1,8 @@
-# JCardRuntime independent verification plan
+# JCardRuntime independent verification
 
 ## Reference run
 
-On 24 December 2026, the [stable fixture](../scripts/reference/Probe.java) ran as JVM bytecode on JCardRuntime with JDK 17 and as a converted CAP on Oracle Java Card Simulator 26.1 using the JDK 25 client. Each side started with a fresh instance. The expected values were fixed in the [reference runner](../scripts/reference/verify.py).
+On 24 December 2026, the [stable fixture](../scripts/reference/Probe.java) ran as JVM bytecode on JCardRuntime with JDK 17 and as a converted CAP on Oracle Java Card Simulator 26.1 using the JDK 25 client. We built the fixture separately for 3.1.0 and 3.2.0. Both builds produced the responses below on fresh instances of each simulator. The expected values were fixed in the [reference runner](../scripts/reference/verify.py).
 
 | Operation | Command | JCardRuntime | Oracle 26.1 |
 |---|---|---|---|
@@ -11,8 +11,10 @@ On 24 December 2026, the [stable fixture](../scripts/reference/Probe.java) ran a
 | Persistent increment | `8002000002` | `01009000` | `01009000` |
 | Abort another increment | `8001000002` | `01009000` | `01009000` |
 | Unknown instruction | `807F0000` | `6D00` | `6D00` |
+| Abort view write and increment counter | `8003000002` | `2A019000` | `2A019000` |
+| Repeat in the same session | `8003000002` | `2A029000` | `2A029000` |
 
-The data bytes are the count and transaction depth. This comparison covers a small stable program. Transport faults, the separate allocation vector and preview operations remain independent test cases.
+Instructions 01 and 02 return the count and transaction depth. Instruction 03 returns the restored array byte (`2A`) and the monotonic counter, which advances through each abort. This comparison covers a small stable program. Transport faults, the separate allocation vector and preview operations remain independent test cases.
 
 ### PQC pilot
 
@@ -40,13 +42,16 @@ The job uses Maven's default local repository. [cache-jcdk.sh](../scripts/cache-
 
 | SDK 26.1 compilation | Converter and verifier options | Evidence |
 |---|---|---|
+| Stable 3.1 | `-target 3.1.0` | Converted, verified, installed and executed |
 | Stable 3.2 | `-target 3.2.0` | Converted, verified, installed and executed |
 | Final preview | `-enable-preview final` | Converted and verified with a BDHKeyAgreement type reference |
 | Full preview | `-enable-preview all` | Converted, verified, installed and executed the PQC probe |
 
-Each variant has its own API class path and output directory. Hosted JDK 25 verification uses `--tools-only` to run the PQC probe against JCardRuntime and check all three CAPs. The local comparison adds the Oracle simulator and stable APDU comparison.
+Each variant has its own API class path and output directory. Hosted JDK 25 verification uses `--tools-only` to run both stable builds and the PQC probe against JCardRuntime and check all four CAPs. The local comparison adds execution on Oracle.
 
 ### Build and migration evidence
+
+For phase 4, Linux CI-mode builds on JDK 17 and 25 each passed 340 of 341 simulator tests. The physical-reader case was skipped because no reader was configured.
 
 For phase 3, Linux CI-mode builds on JDK 17 and 25 each passed 327 of 328 simulator tests. The physical reader case was skipped because no reader was configured. The packaged CLI exercised the twelve stable target and GP profile combinations and the 3.2 full-preview installation. The SDK input check and release tests also passed.
 
