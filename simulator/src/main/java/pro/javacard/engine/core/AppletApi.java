@@ -10,6 +10,7 @@ import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.commons.ClassRemapper;
 import org.objectweb.asm.commons.Remapper;
 import pro.javacard.engine.JavaCardVersion;
+import pro.javacard.engine.Preview;
 import pro.javacard.engine.globalplatform.GlobalPlatformProfile;
 
 import java.io.BufferedReader;
@@ -26,6 +27,7 @@ import java.util.stream.Collectors;
 public final class AppletApi {
     private static final ConcurrentHashMap<String, Set<String>> INDEX = new ConcurrentHashMap<>();
     private final JavaCardVersion target;
+    private final Preview preview;
     private final Set<String> declared;
     private final Set<String> runtime;
 
@@ -37,10 +39,20 @@ public final class AppletApi {
     }
 
     public AppletApi(JavaCardVersion target, GlobalPlatformProfile profile) {
+        this(target, profile, Preview.NONE);
+    }
+
+    public AppletApi(JavaCardVersion target, GlobalPlatformProfile profile, Preview preview) {
+        preview.validate(target);
+        this.preview = preview;
         this.profile = profile;
         gpDeclared = profile == GlobalPlatformProfile.CURRENT ? Set.of() : index("gp-" + profile);
         this.target = target;
-        declared = index(target.sdkVersion());
+        declared = index(switch (preview) {
+            case NONE -> target.sdkVersion();
+            case FINAL -> "preview-final";
+            case ALL -> "preview";
+        });
         runtime = index("runtime");
     }
 
@@ -128,7 +140,7 @@ public final class AppletApi {
                 String symbol = owner + member;
                 boolean available = (gp ? gpDeclared : declared).contains(symbol);
                 if (!available || !runtime.contains(symbol)) {
-                    String selected = gp ? "GlobalPlatform " + profile : "Java Card " + target;
+                    String selected = gp ? "GlobalPlatform " + profile : "Java Card " + target + ", preview=" + preview;
                     String reason = available ? "not implemented by this simulator" : "outside target API";
                     throw new IllegalArgumentException(reader.getClassName().replace('/', '.') + " references "
                             + symbol.replace('/', '.') + " (" + reason + ", " + selected + ")");

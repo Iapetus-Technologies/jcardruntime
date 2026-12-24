@@ -10,6 +10,8 @@ import javacard.security.Key;
 import static javacard.security.KeyBuilder.*;
 
 public class KeyBuilderProxy {
+    public static final byte TYPE_ML_KEM = 44, TYPE_ML_DSA = 45;
+    public static final short ATTR_PUBLIC = 0, ATTR_PRIVATE = Short.MIN_VALUE;
 
     public static Key buildKey(byte algorithmicKeyType, byte keyMemoryType, short keyLength, boolean keyEncryption) throws CryptoException {
         if (keyEncryption) {
@@ -91,6 +93,9 @@ public class KeyBuilderProxy {
     }
 
     public static byte getMemoryType(Key key) {
+        if (key instanceof pro.javacard.engine.pqc.PilotKey) {
+            return javacard.framework.JCSystem.MEMORY_TYPE_PERSISTENT;
+        }
         if (key instanceof KeyWithParameters ours) {
             return ours.getMemoryType();
         }

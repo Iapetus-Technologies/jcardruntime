@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 JCardRuntime contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Run the stable fixture in independent JVMs and verify both preview CAP variants."""
+"""Verify the three CAP variants and compare stable and PQC applet behavior."""
 import argparse
 import os
 from pathlib import Path
@@ -24,7 +24,7 @@ EXPECTED = ["9000", "00009000", "01009000", "01009000", "6d00"]
 
 def run(*cmd, private=False, **kwargs):
     result = subprocess.run(cmd, capture_output=True, text=True, timeout=45, **kwargs)
-    if result.returncode:
+    if result.returncode or "[ SEVERE ]" in result.stdout + result.stderr:
         if not private:
             print(result.stdout, result.stderr)
         raise RuntimeError(f"{Path(cmd[0]).name} failed with status {result.returncode}")
@@ -41,7 +41,7 @@ def compare(output):
 def convert(root, mode, api, marker):
     dest = root / api
     dest.mkdir()
-    source = (HERE / "Probe.java").read_text()
+    source = (HERE / ("pqc" if mode == "all" else ".") / "Probe.java").read_text()
     if marker:
         source = source.replace("private byte count;", "private byte count;\n    private " + marker + " feature;")
         source = source.replace("byte[] b = a.getBuffer();",
@@ -60,16 +60,16 @@ def convert(root, mode, api, marker):
     return cap
 
 
-def oracle(root, cap, sim):
+def oracle(root, cap, sim, pqc=False):
     for line in (HERE.parents[1] / "notes/oracle-linux-26.1.sha256").read_text().splitlines():
         digest, name = line.split()
         if sha((sim / name).read_bytes()) != digest:
             raise SystemExit(f"Unexpected Oracle 26.1 simulator input {name}")
     modules = os.pathsep.join(str(sim / "client" / path) for path in
                               ("AMService/amservice.jar", "COMService/socketprovider.jar"))
-    run(J25 / "javac", "-proc:none", "-cp", modules, "-d", root, HERE / "OracleClient.java")
+    run(J25 / "javac", "-proc:none", "-cp", modules, "-d", root, HERE / "OracleClient.java", HERE / "Pilot.java")
     libs = sim / "runtime/bin"
-    binary = shutil.copy2(libs / "jcsl", root)
+    binary = shutil.copy2(libs / "jcsl", root / ("jcsl-pqc" if pqc else "jcsl"))
     keys = [secrets.token_hex(16) for _ in range(3)]
     run(J25 / "java", "-jar", sim / "tools/Configurator.jar", "-binary", binary,
         "-SCP-keyset", "01", *keys, "-global-pin", secrets.token_hex(6), "03", private=True)
@@ -80,21 +80,27 @@ def oracle(root, cap, sim):
         sock.bind(("127.0.0.1", 0))
         port = str(sock.getsockname()[1])
     env = dict(os.environ, LD_LIBRARY_PATH=str(libs), OPENSSL_MODULES=str(libs))
-    proc = subprocess.Popen([binary, "-p=" + port], cwd=root, env=env,
+    proc = subprocess.Popen([binary, "-p=" + port] + (["-enable-preview"] if pqc else []), cwd=root, env=env,
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         time.sleep(1)
         if proc.poll() is not None:
             raise RuntimeError("Oracle simulator failed to start")
-        compare(run(J25 / "java", "--module-path", modules, "--add-modules", "ALL-MODULE-PATH",
-                    "-cp", root, "OracleClient", config, port, cap, *COMMANDS, private=True))
+        output = run(J25 / "java", "--module-path", modules, "--add-modules", "ALL-MODULE-PATH",
+                     "-cp", root, "OracleClient", config, port, cap, *(["pqc"] if pqc else COMMANDS), private=True)
+        if pqc:
+            if "PQC verified" not in output:
+                raise RuntimeError("Oracle PQC check incomplete")
+            print("Oracle 26.1 PQC verified")
+        else:
+            compare(output)
     finally:
         proc.kill()
         proc.wait()
 
 
 parser = argparse.ArgumentParser()
-parser.add_argument("--tools-only", action="store_true", help="Convert and verify without starting the simulators")
+parser.add_argument("--tools-only", action="store_true", help="Verify CAPs and JCardRuntime without starting Oracle")
 args = parser.parse_args()
 if not run(J25 / "javac", "-version").startswith("javac 25"):
     raise SystemExit("JAVA25_HOME must select JDK 25")
@@ -105,7 +111,15 @@ with tempfile.TemporaryDirectory() as tmp:
         archive.extractall(root)
     stable = convert(root, None, "3.2.0", None)
     convert(root, "final", "preview-final", "javacardx.security.bdh.BDHKeyAgreement")
-    convert(root, "all", "preview", "javacardx.security.pqc.MLKEMPublicKey")
+    preview = convert(root, "all", "preview", None)
+    runtime = J25 if args.tools_only else Path(os.environ["JAVA17_HOME"]) / "bin"
+    cp = os.pathsep.join(map(str, [CLI, root / "preview"]))
+    run(runtime / "javac", "-proc:none", "-cp", cp, "-d", root / "preview", HERE / "RuntimeClient.java")
+    run(J25 / "javac", "-proc:none", "-d", root, HERE / "Pilot.java")
+    result = run(J25 / "java", "-cp", root, "Pilot", runtime / "java", "-cp", cp, "RuntimeClient", "pqc")
+    if result.strip() != "PQC verified":
+        raise RuntimeError("JCardRuntime PQC check incomplete")
+    print("JCardRuntime PQC verified")
     if args.tools_only:
         raise SystemExit(0)
     J17 = Path(os.environ["JAVA17_HOME"]) / "bin"
@@ -114,4 +128,6 @@ with tempfile.TemporaryDirectory() as tmp:
     cp = os.pathsep.join(map(str, [CLI, root / "3.2.0"]))
     run(J17 / "javac", "-proc:none", "-cp", cp, "-d", root / "3.2.0", HERE / "RuntimeClient.java")
     compare(run(J17 / "java", "-cp", cp, "RuntimeClient", *COMMANDS))
-    oracle(root, stable, Path(os.environ["JC_HOME_SIMULATOR"]).resolve())
+    sim = Path(os.environ["JC_HOME_SIMULATOR"]).resolve()
+    oracle(root, stable, sim)
+    oracle(root, preview, sim, pqc=True)

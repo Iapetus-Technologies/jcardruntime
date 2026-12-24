@@ -25,6 +25,10 @@ public class JavaCardVersionTest {
 
     // Compile with exactly one vendor API, never the simulator or the test class path.
     private static URLClassLoader compile(JavaCardVersion version, String body) throws Exception {
+        return compile(Path.of("target/sdk/lib/api_classic-" + version.sdkVersion() + ".jar"), body);
+    }
+
+    private static URLClassLoader compile(Path api, String body) throws Exception {
         Path dir = Files.createTempDirectory(Path.of("target"), "jc-fixture-");
         Path java = dir.resolve("Probe.java");
         Files.writeString(java, """
@@ -48,7 +52,6 @@ public class JavaCardVersionTest {
                     static byte read(APDU apdu) { return apdu.getLogicalChannelEncoding(); }
                 }
                 """ : ""));
-        Path api = Path.of("target/sdk/lib/api_classic-" + version.sdkVersion() + ".jar");
         assertEquals(ToolProvider.getSystemJavaCompiler().run(null, null, null,
                 "-proc:none", "-classpath", api.toString(), "-d", dir.toString(), java.toString()), 0);
         return new URLClassLoader(new URL[]{dir.toUri().toURL()}, JavaCardVersionTest.class.getClassLoader());
@@ -111,8 +114,110 @@ public class JavaCardVersionTest {
     }
 
     @Test
+    public void previewBoundaries() throws Exception {
+        String factory = "javacardx.security.pqc.PQCKeyFactory.buildKey((short)1282, (short)0);";
+        String inlined = """
+                try {
+                    Signature.getInstance((byte)0, (byte)21, (byte)0, false);
+                } catch (CryptoException e) {
+                    if (e.getReason() == CryptoException.NO_SUCH_ALGORITHM) ISOException.throwIt((short)0x6A81);
+                    throw e;
+                }
+                """;
+        try (var symbolic = compile(Path.of("target/imports/preview.jar"), factory);
+             var numeric = compile(JC_3_0_5, inlined)) {
+            for (var target : values()) {
+                for (var preview : Preview.values()) {
+                    var builder = new JavaCardEngine.Builder().withJavaCardVersion(target).withPreview(preview);
+                    if (target != JC_3_2 && preview != Preview.NONE) {
+                        expectThrows(IllegalArgumentException.class, builder::build);
+                        continue;
+                    }
+                    var card = builder.withClassLoader(symbolic).build();
+                    var applet = probe(symbolic);
+                    if (preview != Preview.ALL) {
+                        var error = expectThrows(IllegalArgumentException.class, () -> card.installApplet(AID, applet));
+                        assertTrue(error.getMessage().contains("outside target API"), error.getMessage());
+                    } else {
+                        runProbe(card, symbolic, 0x9000);
+                    }
+                    runProbe(builder.withClassLoader(numeric).build(), numeric, preview == Preview.ALL ? 0x9000 : 0x6A81);
+                }
+            }
+        }
+    }
+
+    private static void runProbe(JavaCardEngine card, ClassLoader loader, int status) throws Exception {
+        card.installApplet(AID, probe(loader));
+        try (var session = card.connect()) {
+            assertEquals(session.transmit(AIDUtil.select(AID)).getSW(), 0x9000);
+            assertEquals(session.transmit(new CommandAPDU(0x80, 1, 0, 0)).getSW(), status);
+        }
+    }
+
+    @Test
+    public void seedAndExternalMu() throws Exception {
+        try (var loader = compile(Path.of("target/imports/preview.jar"), """
+                short alg = NamedParameterSpec.ML_DSA_65;
+                short zero = 0;
+                PublicKey pub = (PublicKey) javacardx.security.pqc.PQCKeyFactory.buildKey(alg, zero);
+                PrivateKey seed = (PrivateKey) javacardx.security.pqc.PQCKeyFactory.buildKey(alg,
+                    (short)(KeyBuilder.ATTR_PRIVATE | javacardx.security.pqc.PQCKeyFactory.ATTR_SEED));
+                javacardx.security.pqc.PQCKeyFactory.generateKeyPair(pub, seed);
+                Signature sign = Signature.getInstance((byte)0, Signature.SIG_CIPHER_ML_DSA_EXTERNAL_MU_EXPAND_SEED,
+                    (byte)0, false);
+                sign.init(seed, Signature.MODE_SIGN);
+                short size = sign.sign(data, zero, (short)64, data, (short)64);
+                seed.clearKey();
+                try { sign.sign(data, zero, (short)64, data, (short)64); ISOException.throwIt((short)0x6F01); }
+                catch (CryptoException e) { if (e.getReason() != CryptoException.UNINITIALIZED_KEY) throw e; }
+                Signature verify = Signature.getInstance((byte)0, Signature.SIG_CIPHER_ML_DSA_EXTERNAL_MU, (byte)0, false);
+                verify.init(pub, Signature.MODE_VERIFY);
+                if (size != 3309 || !verify.verify(data, zero, (short)64, data, (short)64, size)) ISOException.throwIt((short)0x6F02);
+                data[0]++;
+                if (verify.verify(data, zero, (short)64, data, (short)64, size)) ISOException.throwIt((short)0x6F03);
+                try { verify.verify(data, zero, (short)63, data, (short)64, size); ISOException.throwIt((short)0x6F04); }
+                catch (CryptoException e) { if (e.getReason() != CryptoException.ILLEGAL_VALUE) throw e; }
+                """)) {
+            runProbe(new JavaCardEngine.Builder().withJavaCardVersion(JC_3_2).withPreview(Preview.ALL)
+                    .withClassLoader(loader).build(), loader, 0x9000);
+        }
+    }
+
+    @Test
+    public void byteViews() throws Exception {
+        try (var loader = compile(JC_3_1, """
+                short zero = 0, one = 1, two = 2, three = 3;
+                byte[] a = (byte[])JCSystem.makeArrayView(data, one, three, three, null);
+                byte[] b = JCSystem.makeByteArrayView(data, two, three, three, null);
+                if (a.length != 3 || !JCSystem.isArrayView(a) || JCSystem.isArrayView(data)) ISOException.throwIt((short)0x6F01);
+                a[0] = 7;
+                Util.setShort(a, one, (short)0x0809);
+                Util.arrayCopy(a, zero, b, zero, three);
+                if (data[1] != 7 || a[1] != 7 || b[1] != 8 || b[2] != 9) ISOException.throwIt((short)0x6F02);
+                JCSystem.beginTransaction();
+                b[0] = 1;
+                Util.arrayCopy(b, zero, a, zero, three);
+                JCSystem.abortTransaction();
+                if (Util.getShort(a, zero) != 0x0707 || b[1] != 8) ISOException.throwIt((short)0x6F03);
+                byte[] read = JCSystem.makeByteArrayView(b, one, one, one, null);
+                byte[] write = JCSystem.makeByteArrayView(a, zero, one, two, null);
+                Util.arrayCopyNonAtomic(read, zero, write, zero, one);
+                if (data[1] != 8) ISOException.throwIt((short)0x6F04);
+                try { read[0] = 1; ISOException.throwIt((short)0x6F05); } catch (SecurityException expected) {}
+                try { data = a; ISOException.throwIt((short)0x6F06); } catch (SecurityException expected) {}
+                try { data[0] = write[0]; ISOException.throwIt((short)0x6F07); } catch (SecurityException expected) {}
+                try { a[3] = 1; ISOException.throwIt((short)0x6F08); } catch (ArrayIndexOutOfBoundsException expected) {}
+                try { JCSystem.makeArrayView(read, zero, one, three, null); ISOException.throwIt((short)0x6F09); }
+                catch (SecurityException expected) {}
+                """)) {
+            runProbe(card(JC_3_1, loader), loader, 0x9000);
+        }
+    }
+
+    @Test
     public void declaredButUnavailable() throws Exception {
-        try (var loader = compile(JC_3_1, "JCSystem.isArrayView(buf);")) {
+        try (var loader = compile(JC_3_1, "JCSystem.makeShortArrayView(new short[1], (short)0, (short)1, (short)1, null);")) {
             var applet = probe(loader);
             var error = expectThrows(IllegalArgumentException.class, () -> card(JC_3_1, loader).installApplet(AID, applet));
             assertTrue(error.getMessage().contains("not implemented"), error.getMessage());

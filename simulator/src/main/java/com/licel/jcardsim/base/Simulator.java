@@ -17,6 +17,7 @@ import org.slf4j.LoggerFactory;
 import pro.javacard.engine.CardEvent;
 import pro.javacard.engine.JavaCardEngine;
 import pro.javacard.engine.JavaCardVersion;
+import pro.javacard.engine.Preview;
 import pro.javacard.engine.JavaCardEngineException;
 import pro.javacard.engine.core.CallLog;
 import pro.javacard.engine.core.ContextStackProxy;
@@ -129,6 +130,17 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
     }
 
     private final JavaCardVersion version;
+    private final Preview preview;
+
+    @Override
+    public Preview preview() {
+        return preview;
+    }
+
+    public static Preview currentPreview() {
+        var card = currentSimulator.get();
+        return card == null ? Preview.NONE : card.preview;
+    }
     private final boolean simulatorMarker;
     private final Consumer<CardEvent> observer;
     private Throwable appletFailure;
@@ -150,6 +162,14 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
 
     public Simulator(ClassLoader loader, GlobalPlatformEngine globalPlatform, FaultyConfig faultConfig,
                      Preferences preferences, JavaCardVersion version, boolean simulatorMarker, Consumer<CardEvent> observer) {
+        this(loader, globalPlatform, faultConfig, preferences, version, simulatorMarker, observer, Preview.NONE);
+    }
+
+    public Simulator(ClassLoader loader, GlobalPlatformEngine globalPlatform, FaultyConfig faultConfig,
+                     Preferences preferences, JavaCardVersion version, boolean simulatorMarker,
+                     Consumer<CardEvent> observer, Preview preview) {
+        preview.validate(version);
+        this.preview = preview;
         this.observer = observer;
         this.version = version;
         this.simulatorMarker = simulatorMarker;
@@ -174,7 +194,7 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
         if (simulatorMarker) {
             features.add(Feature.MARKER);
         }
-        this.classLoader = new IsolatingClassReloader(loader, features, version, globalPlatform.profile());
+        this.classLoader = new IsolatingClassReloader(loader, features, version, globalPlatform.profile(), preview);
     }
 
     @Override
@@ -324,9 +344,15 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
         }
     }
 
+    final ArrayViews views = new ArrayViews();
+
+    static Simulator activeCard() {
+        return currentSimulator.get();
+    }
+
     public static void __checkReference(Object value) {
         var card = currentSimulator.get();
-        if (card != null && (value instanceof APDU || card.transientMemory.global(value))) {
+        if (card != null && (value instanceof APDU || ArrayViews.isView(value) || card.transientMemory.global(value))) {
             throw new SecurityException("Cannot store a temporary entry point or global array");
         }
     }
@@ -334,12 +360,19 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
     public static void __checkArray(Object array) {
         var card = currentSimulator.get();
         if (card != null) {
+            if (ArrayViews.isView(array)) {
+                throw new SecurityException("Unsupported operation on array view");
+            }
             card.transientMemory.checkAccess(array, card);
         }
     }
 
     public static void __beforeArray(Object array, int start, int length) {
         __checkArray(array);
+        recordArray(array, start, length);
+    }
+
+    static void recordArray(Object array, int start, int length) {
         var card = currentSimulator.get();
         if (card != null && card.transaction != null && !card.transientMemory.fresh(array)
                 && card.transientMemory.isTransient(array) == JCSystem.NOT_A_TRANSIENT_OBJECT) {

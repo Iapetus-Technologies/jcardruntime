@@ -23,7 +23,7 @@ then on the intended physical card. See [what each test stage covers](notes/Simu
 The simulator defaults to **Java Card 3.0.5**.
 Each card can target 3.0.4, 3.0.5, 3.1 or 3.2. These targets limit the API
 available to class-file applets. Implementation is partial, especially for
-3.1 and 3.2. PQC remains [planned work](ROADMAP.md).
+3.1 and 3.2. The [PQC pilot](#try-the-pqc-pilot) requires explicit selection.
 
 Compare [jCardSim, JCardEngine and JCardRuntime](notes/Simulator-Comparison.md) for development features, Java Card behavior and GlobalPlatform support.
 
@@ -196,7 +196,7 @@ Memory figures are modeled allocation counts. The event omits command and respon
 |---|---|---|---|
 | 3.0.4 | api_classic-3.0.4.jar | 0x0300 | Rejects SensitiveArrays and SHA3-256 factory requests |
 | 3.0.5 | api_classic-3.0.5.jar | 0x0300 | Default. Allows SHA3-256, rejects KeyBuilder.getMemoryType |
-| 3.1 or 3.1.0 | api_classic-3.1.0.jar | 0x0301 | Allows KeyBuilder.getMemoryType. Array views remain unavailable |
+| 3.1 or 3.1.0 | api_classic-3.1.0.jar | 0x0301 | Allows KeyBuilder.getMemoryType and selected byte-array views |
 | 3.2 or 3.2.0 | api_classic-3.2.0.jar | 0x0302 | Adds the byte-array memory query, basic-channel encoding and intermediate digest support query |
 
 Use `card.javaCardVersion()` for the exact target. The reference JARs are
@@ -208,6 +208,22 @@ Using it as the applet compile API would hide source incompatibilities.
 
 The [compatibility guide](notes/Compatibility.md) explains installation checks,
 runtime restrictions and transaction behavior.
+
+### Try the PQC pilot
+
+Select Java Card 3.2 and SDK 26.1 full preview together. From a built checkout, compile and install the [probe](scripts/reference/pqc/Probe.java) with JDK 17 or later.
+
+```sh
+javac -proc:none -cp simulator/target/imports/preview.jar -d target/pilot scripts/reference/pqc/Probe.java
+java -jar tool/target/jcardruntime.jar --jc-version 3.2 --enable-preview all \
+  --check --applet reference.Probe --aid F00102030405 target/pilot
+```
+
+In Java use `new JavaCardEngine.Builder().withJavaCardVersion(JavaCardVersion.JC_3_2).withPreview(Preview.ALL).build()`.
+The default is `Preview.NONE`. `Preview.FINAL` selects the final-preview declaration set
+(`preview-final.jar`) and excludes PQC. All 3.2 selections report `0x0302`.
+See [pilot limits](notes/Compatibility.md#pilot-limits) and the
+[independent operation tests](notes/Independent-Verification.md#pqc-pilot).
 
 ## Choose a GlobalPlatform applet API
 

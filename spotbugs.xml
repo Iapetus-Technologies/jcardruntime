@@ -1,6 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <FindBugsFilter xmlns="https://github.com/spotbugs/filter/3.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
                 xsi:schemaLocation="https://github.com/spotbugs/filter/3.0.0 https://raw.githubusercontent.com/spotbugs/spotbugs/3.1.0/spotbugs/etc/findbugsfilter.xsd">
+    <!-- Modified by JCardRuntime contributors in 2026. -->
+    <!-- A resolved slice aliases its backing store so writes and overlapping copies are visible. -->
+    <Match>
+        <Class name="com.licel.jcardsim.base.ArrayViews$Slice"/>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+    </Match>
+    <!-- Clearing the bound applet key must invalidate later signature operations. -->
+    <Match>
+        <Class name="pro.javacard.engine.pqc.PilotSignature"/>
+        <Method name="init"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
     <!-- Applet.install() is designed like this -->
     <Match>
         <Method name="install" params="byte[],short,byte" returns="void"/>

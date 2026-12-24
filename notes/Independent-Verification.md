@@ -14,6 +14,19 @@ On 24 December 2026, the [stable fixture](../scripts/reference/Probe.java) ran a
 
 The data bytes are the count and transaction depth. This comparison covers a small stable program. Transport faults, the separate allocation vector and preview operations remain independent test cases.
 
+### PQC pilot
+
+On 24 December 2026 the [preview probe](../scripts/reference/pqc/Probe.java) passed as class files in JCardRuntime on JDK 17 with Bouncy Castle 1.87 and as a CAP in Oracle Simulator 26.1. Both used the same SDK 26.1 full-preview source. The separate [JDK 25 host](../scripts/reference/Pilot.java) used its built-in providers and exchanged APDUs in chunks of at most 200 data bytes. The JCardRuntime CLI and its providers stay off the host class path.
+
+| Case | JCardRuntime | Oracle 26.1 | Independent check |
+|---|---|---|---|
+| ML-KEM-768 generated key | Passed | Passed | Host imported the 1,184-byte raw public key and encapsulated. SHA-256 of the 32-byte secret matched after applet decapsulation of the 1,088-byte ciphertext. |
+| ML-KEM-768 seed | Passed | Passed | The 64-byte input d followed by z from [NIST ACVP case 26](https://github.com/usnistgov/ACVP-Server/blob/c719d09ba78c58c8a2083f0967c23fafb2e088bc/gen-val/json-files/ML-KEM-keyGen-FIPS203/internalProjection.json) produced the expected public-key SHA-256 digest and the same encoding on repeat. The derived key also passed encapsulation and confirmation. |
+| ML-DSA-65 generated key | Passed | Passed | Host imported the 1,952-byte public key, verified a 3,309-byte signature on an 801-byte message and rejected an altered message. |
+| Key size queries | Passed | Passed | Expanded KEM, expanded DSA and seed KEM returned 768, 65 and 768. |
+
+The [simulator tests](../simulator/src/test/java/pro/javacard/engine/JavaCardVersionTest.java) also cover ML-DSA-65 private seed expansion, external μ, modified μ, wrong length and key clearing. These cases still need independent vectors. See [pilot limits](Compatibility.md#pilot-limits).
+
 ### Reproduce the run
 
 Use an unconfigured Linux Oracle 26.1 simulator with the required 32-bit libraries and an isolated development host. Follow the [Oracle simulator guide](https://docs.oracle.com/en/java/javacard/3.2/jcdksu/java-card-development-kit-simulator-user-guide.pdf) for platform requirements. The local job checks [simulator hashes](oracle-linux-26.1.sha256), configures a disposable binary copy with random test values, connects through the socket provider and removes the temporary directory on exit. Keep the simulator port private. The simulator and its configuration stay outside Git.
@@ -29,11 +42,13 @@ The job uses Maven's default local repository. [cache-jcdk.sh](../scripts/cache-
 |---|---|---|
 | Stable 3.2 | `-target 3.2.0` | Converted, verified, installed and executed |
 | Final preview | `-enable-preview final` | Converted and verified with a BDHKeyAgreement type reference |
-| Full preview | `-enable-preview all` | Converted and verified with an MLKEMPublicKey type reference |
+| Full preview | `-enable-preview all` | Converted, verified, installed and executed the PQC probe |
 
-Each variant has its own API class path and output directory. Hosted JDK 25 verification uses `--tools-only`. The local comparison adds the Oracle simulator. Preview type references do not exercise cryptographic operations.
+Each variant has its own API class path and output directory. Hosted JDK 25 verification uses `--tools-only` to run the PQC probe against JCardRuntime and check all three CAPs. The local comparison adds the Oracle simulator and stable APDU comparison.
 
 ### Build and migration evidence
+
+For phase 3, Linux CI-mode builds on JDK 17 and 25 each passed 327 of 328 simulator tests. The physical reader case was skipped because no reader was configured. The packaged CLI exercised the twelve stable target and GP profile combinations and the 3.2 full-preview installation. The SDK input check and release tests also passed.
 
 The separate JCardEngine baseline at `7995b4f2` passed 290 of 291 tests in Linux JDK 17 CI mode. The skipped case needs a physical reader. The baseline CLI SHA-256 was `cd96a086dc040274be122c95bcb0662914f6d7063759fc6361130c1c23a42f45`. The [upstream migration probe](../scripts/verify-upstream-applets.sh) passed SHA-1 and HelloWorld checks for both projects, including the JCardEngine marker requirement. Repeat on each release candidate.
 
@@ -61,5 +76,5 @@ Comparison source [Licel jCardSim e5bafab3](https://github.com/licel/jcardsim/tr
 ## Reference milestones
 
 1. Establish a stable baseline with a minimal applet, then compare interrupted APDUs and recovery using the [runtime test plan](../ROADMAP.md#1-improve-the-development-simulator). Record any transport faults the reference harness cannot reproduce.
-2. Compare the [API inputs](../ROADMAP.md#api-inventory-for-all-stages) for each SDK and verify target rejection before preview work.
-3. Run the [ML-KEM-768 and ML-DSA-65 pilot](../ROADMAP.md#3-pilot-array-views-and-the-pqc-preview). Require separate API, lifecycle, interoperability and multi-buffer APDU results before advertising support.
+2. Compare the [API inputs](../ROADMAP.md#api-inventory-for-all-stages) for each SDK and verify target rejection when updating the preview.
+3. Repeat the [ML-KEM-768 and ML-DSA-65 pilot](../ROADMAP.md#3-pilot-array-views-and-the-pqc-preview). Require separate API, lifecycle, interoperability and multi-buffer APDU results before advertising support.

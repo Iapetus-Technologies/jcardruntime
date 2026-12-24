@@ -27,6 +27,10 @@ public class OracleClient {
             var deploy = service.openSession("aid:A000000151000000")
                     .load(pkg, com.oracle.javacard.ams.config.CAPFile.from(args[2]).getBytes()).install(pkg, app, app).close();
             new APDUScript().append(deploy).run(channel, command -> command, r -> r.getSW() != 0x9000);
+            if (args[3].equals("pqc")) {
+                new Pilot(command -> channel.transmit(new CommandAPDU(command)).getBytes()).run();
+                return;
+            }
             var hex = HexFormat.of();
             for (int i = 3; i < args.length; i++) {
                 var response = channel.transmit(new CommandAPDU(hex.parseHex(args[i])));

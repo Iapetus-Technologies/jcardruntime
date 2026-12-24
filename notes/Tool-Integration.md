@@ -21,6 +21,11 @@ java -jar tool/target/jcardruntime.jar --jc-version 3.0.5 --gp-profile api-1.8 \
 - Match the compile API to [the selected Java Card target](../README.md#choose-a-java-card-target).
   Choose the [GlobalPlatform API](Compatibility.md#globalplatform-profiles),
   [card profile and secure channel](Compatibility.md#card-settings) independently.
+- Offer `--enable-preview none|final|all` separately from the target. Default to
+  `none`. Enable the other choices only for 3.2. Map `final` to SDK 26.1
+  `api_classic-preview-final.jar` and `all` to `api_classic-preview.jar`.
+  Read `preview` and `pqc` from capabilities and record the active `preview`
+  in the session start event. Only `all` enables the [PQC pilot](Compatibility.md#pilot-limits).
 - Pass arguments separately so paths containing spaces survive. Use `--params`
   for installation data. The `--check` process executes installation and exits.
   A later debug session installs the applet again.

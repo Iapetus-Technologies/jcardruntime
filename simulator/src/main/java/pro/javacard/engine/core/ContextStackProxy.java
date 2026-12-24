@@ -38,8 +38,24 @@ public class ContextStackProxy {
         return (Shareable) Proxy.newProxyInstance(
                 klass.getClassLoader(),
                 allShareables(klass),
-                (proxy, method, args) -> invoke(server, stack, shareable, method, args, platform)
+                new Handler(server, stack, shareable, platform)
         );
+    }
+
+    private record Handler(EngineRegistryEntry server, Deque<EngineRegistryEntry> stack,
+                           Shareable shareable, boolean platform) implements java.lang.reflect.InvocationHandler {
+        @Override
+        public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+            return ContextStackProxy.invoke(server, stack, shareable, method, args, platform);
+        }
+    }
+
+    public static pro.javacard.engine.globalplatform.Context recipient(Shareable service) {
+        if (Proxy.isProxyClass(service.getClass()) && Proxy.getInvocationHandler(service) instanceof Handler handler
+                && Simulator.current().gp().lookup(handler.server.getAID()) == handler.server) {
+            return handler.server.getContext();
+        }
+        throw new SecurityException("Unknown shareable recipient");
     }
 
     private static Object invoke(EngineRegistryEntry server, Deque<EngineRegistryEntry> stack, Shareable shareable, Method method, Object[] args, boolean platform) throws Throwable {

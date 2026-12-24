@@ -160,3 +160,11 @@ Established independent build coordinates, executable, reader identity and plugi
 - Added the [per-target inventory](notes/API-Inventory.md) for SDKs 26.0 and 26.1. Restored the declared SystemException on the 3.2 byte-array memory query. Existing 3.0.5 behavior remains the default.
 - Added a JDK 25 conversion and verification job for the three SDK 26.1 API variants. The [local reference job](notes/Independent-Verification.md#reference-run) compares a stable CAP on Oracle Simulator with the same applet classes on JCardRuntime.
 - Updated simulator and CLI code for the JDK 25 checks. Helper lookup avoids URL address resolution and source diagnostics handle paths without a filename.
+
+## Phase 3 · 24 December 2026
+
+- Added opt-in SDK 26.1 final and full preview profiles on Java Card 3.2, matching CLI and library settings, capability and session metadata, pinned API indexes and tests for symbolic references and inlined identifiers. Java Card 3.0.5 remains the default.
+- Added a [byte-array view pilot](notes/Compatibility.md#pilot-limits) for 3.1 and 3.2. Instrumented applets share backing storage across views, including overlapping Util copies, transaction rollback and recipient-context access.
+- Implemented persistent ML-KEM-768 and ML-DSA-65 preview keys using Bouncy Castle 1.87. Added decapsulation, signing, verification, seed expansion and external μ tests.
+- Ran the [same multi-APDU probe](notes/Independent-Verification.md#pqc-pilot) on JCardRuntime and Oracle Simulator 26.1 with independent JDK 25 confirmation and signature verification. Refreshed the declaration inventory and recorded the remaining work in [sections 4 and 5](ROADMAP.md#4-expand-stable-java-card-31-and-32-coverage).
+- Checked ML-KEM-768 public encoding against NIST ACVP case 26 on both simulators. Linux JDK 17 and 25 CI runs each passed 327 tests and skipped the physical reader case.

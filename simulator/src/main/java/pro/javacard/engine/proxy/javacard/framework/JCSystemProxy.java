@@ -4,6 +4,7 @@
 package pro.javacard.engine.proxy.javacard.framework;
 
 import com.licel.jcardsim.base.Simulator;
+import com.licel.jcardsim.base.ArrayViews;
 import javacard.framework.*;
 
 /**
@@ -12,6 +13,20 @@ import javacard.framework.*;
  * @see JCSystem
  */
 public class JCSystemProxy {
+    public static final short ATTR_READABLE_VIEW = 1, ATTR_WRITABLE_VIEW = 2;
+
+    public static Object makeArrayView(Object array, short offset, short length, short attributes, Shareable service) {
+        return ArrayViews.create((byte[]) array, offset, length, attributes, service);
+    }
+
+    public static byte[] makeByteArrayView(byte[] array, short offset, short length, short attributes, Shareable service) {
+        return ArrayViews.create(array, offset, length, attributes, service);
+    }
+
+    public static boolean isArrayView(Object array) {
+        return ArrayViews.isView(array);
+    }
+
     private JCSystemProxy() { }
 
     /**
@@ -30,7 +45,7 @@ public class JCSystemProxy {
      * @see #makeTransientShortArray(short, byte)
      */
     public static byte isTransient(Object theObj) {
-        return Simulator.current().getTransientMemory().isTransient(theObj);
+        return Simulator.current().getTransientMemory().isTransient(ArrayViews.storage(theObj));
     }
 
     /**

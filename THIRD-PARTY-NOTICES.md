@@ -44,7 +44,11 @@ itself or to modify and repackage its files. Confirm the original bundle terms
 and obtain written clearance covering these uses, exports and generated indexes.
 Core 1.6 and contactless 1.2 also supply compatibility or test inputs.
 
-**Oracle.** The [Java Card downloads page](https://www.oracle.com/java/technologies/javacard-downloads.html)
+**Oracle.** The build also uses the SDK 26.1 final and full preview API JARs
+to generate declaration indexes. The packaged preview implementations come
+from JCardRuntime sources. Include the new indexes in redistribution review.
+
+The [Java Card downloads page](https://www.oracle.com/java/technologies/javacard-downloads.html)
 associates Tools 26.0 with the [Oracle developer license](https://www.oracle.com/a/tech/docs/otn-java-developer-license-v120418.html).
 It limits use to specified internal development purposes and restricts onward
 distribution. The Maven input is a third-party repack of the SDK. Confirm the

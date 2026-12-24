@@ -6,7 +6,7 @@ JCardRuntime runs JVM class files for Java Card applet development and IDE debug
 
 The [JCardEngine baseline](CHANGELOG.md#jcardengine-baseline--29-november-2026) already provided a Java Card 3.0.5 simulator, CLI, trace plugin, virtual readers and GlobalPlatform management with SCP02 and SCP03.
 
-As of 24 December 2026, the completed changes below are available in the development build. The [change log](CHANGELOG.md) gives the dated history and test results. Sections 1 and 2 record the completed development and verification milestones. Section 3 is next.
+As of 24 December 2026, the completed changes below are available in the development build. The [change log](CHANGELOG.md) gives the dated history and test results. Sections 1 through 3 record completed milestones. Section 4 is next.
 
 | Area | Completed since the fork | Remaining work |
 |---|---|---|
@@ -17,10 +17,10 @@ As of 24 December 2026, the completed changes below are available in the develop
 | Context and memory | Added [array ownership checks and configurable memory budgets](notes/Compatibility.md#context-isolation-and-memory-budgets). Checked shareable boundaries, temporary references and reclamation after package data is released. | Expand coverage of provider-managed storage and uninstrumented helpers. |
 | GlobalPlatform | Added [applet API profiles](notes/Compatibility.md#globalplatform-profiles), card settings, CLI secure channel selection and optional 2.3.1 discovery. | Verify management behavior separately from discovery and implement missing API methods. |
 | Development tools | Added installation checks, command events and configurable idle timeouts. Added [versioned session records](notes/Tool-Integration.md) and verified install and command breakpoints, resume and reconnect. | Maintain the twelve reader combinations and expand applet behavior coverage. |
-| PQC preview | Compared SDK inputs and [tested rejection of a preview target](simulator/src/test/java/pro/javacard/engine/JavaCardVersionTest.java). | Implement explicit preview selection and independently verify ML-KEM and ML-DSA. |
+| PQC preview | Added explicit preview selection and [verified ML-KEM-768 and ML-DSA-65](notes/Independent-Verification.md#pqc-pilot) with JDK 25 on both simulators. | Expand parameter sets, operations and lifecycle coverage in section 5. |
 | Builds and distribution | Added [isolated verification](README.md#verify-the-packaged-simulator), the 12-combination CLI execution test, license and secret scans, and [automated releases](README.md#releases). | Repeat the tests on release candidates and resolve [binary redistribution rights](THIRD-PARTY-NOTICES.md#vendor-api-inputs-requiring-distribution-review). |
 
-**Order of work** — Use the API inventory and reference fixtures in the section 3 pilot. Stable releases can proceed independently of the preview. Apply section 6 to each publication, including the first source push.
+**Order of work** — Start section 4 with 3.1 framework behavior and byte-view coverage. Stable releases can proceed independently of the preview. Apply section 6 to each publication, including the first source push.
 
 ## 1. Improve the development simulator
 
@@ -48,7 +48,7 @@ The [packaged transfer probe](scripts/InterruptionProbe.java) interrupts a parti
 
 ### API inventory for all stages
 
-The [build](pom.xml) pins SDK 26.0. The table counts `.class` entries, including nested types, in each SDK ZIP’s `lib/api_classic-*.jar`. These counts help detect input mistakes. They do not measure implementation coverage.
+The [build](simulator/pom.xml) uses SDK 26.0 for stable inputs and pins the two 26.1 preview indexes separately. The table counts `.class` entries, including nested types, in each SDK ZIP’s `lib/api_classic-*.jar`. These counts help detect input mistakes. They do not measure implementation coverage.
 
 | API input | SDK 26.0 | SDK 26.1 |
 |---|---:|---:|
@@ -74,14 +74,15 @@ The [generated differences](notes/API-Inventory.md) cover both SDKs, including h
 
 ## 3. Pilot array views and the PQC preview
 
-Run one applet using ML-KEM-768 and ML-DSA-65 on the development engine and Oracle reference simulator. The stable target must reject preview references. In parallel, determine whether JVM instrumentation can enforce Java Card array views. These experiments set the scope for the first compatibility claim.
+**Milestone reached on 24 December 2026.** The [same applet source](scripts/reference/pqc/Probe.java) passed on JCardRuntime as JVM classes and on Oracle Simulator 26.1 as a converted CAP. See [independent results](notes/Independent-Verification.md#pqc-pilot) and [supported operations](notes/Compatibility.md#pilot-limits).
 
-- **API boundary.** Use an existing 3.2 method as a control and add a preview factory behind explicit selection. Reject preview references on all stable targets and PQC references on the final preview. Test both symbolic references and inlined algorithm identifiers. Check method descriptors, nested classes, constants and package visibility against the selected API. Test stable and preview compilation, loading and invocation independently.
-- **Provider.** Start from the [resolved Bouncy Castle 1.87 dependencies](scripts/dependency-inventory.txt) and test a pinned candidate behind a narrow Java-only adapter. Require final FIPS encodings, seed and expanded private keys, original-message signing and external μ support. Check the provider against existing GP dependencies. If an operation lacks public provider support, record a gap and evaluate another maintained implementation. Avoid custom cryptography or reliance on private provider internals.
-- **Transport and PQC.** Use one probe applet to generate keys, export public data, decapsulate a host ciphertext and sign a message. Confirm the shared secret through a test confirmation value and verify the signature independently. Repeat with the Oracle build of the same source. Include an imported test seed and multi-buffer transfers.
-- **Array views.** Prototype [JCSystem.makeArrayView](https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacard/framework/JCSystem.html) with overlapping views, direct indexing, array length, bulk copies and access across contexts. Evaluate instrumentation in IsolatingClassReloader plus runtime helpers for API calls. Verify aliasing and array typing.
+| Experiment | Result |
+|---|---|
+| API boundary | Added separate 3.2 preview settings and checked declarations against 26.1. All four stable targets and final preview reject the PQC factory and the inlined ML-DSA identifier. |
+| Provider and transport | The existing Bouncy Castle 1.87 dependency provides public APIs for expanded and seed keys, ML-KEM-768 decapsulation and ML-DSA-65 signing and verification. JDK 25 verified both operations across multiple APDUs. External μ passed a simulator round trip. |
+| [Array views](https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacard/framework/JCSystem.html) | Byte arrays retain JVM type and length. Instrumented indexing and Util operations resolve to the original storage. Tests cover overlap, permissions, rollback, temporary storage and a recipient in another context. |
 
-**Milestone** — Demonstrate both PQC operations and negative profile tests. Record a viable view design or explicitly limit the first release to a documented subset. Re-estimate after these experiments.
+**Revised scope.** Keep the byte subset for the first development release. Section 4 needs two separate view tasks, extending primitive array instrumentation and auditing API calls that consume arrays. The provider evaluation is complete. Section 5 can start with key lifecycle and negative fixtures for the two pilot parameter sets before expanding to the other four. Schedule independent external μ vectors and complete operation coverage separately.
 
 ## 4. Expand stable Java Card 3.1 and 3.2 coverage
 

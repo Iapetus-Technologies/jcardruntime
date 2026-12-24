@@ -42,6 +42,36 @@ final class ApiIndex {
             }
             write(output.resolve(version.sdkVersion() + ".api"), api);
         }
+        for (String variant : new String[]{"preview-final", "preview"}) {
+            var api = new HashMap<String, ClassNode>();
+            var source = classes.resolveSibling("imports").resolve(variant + ".jar");
+            String expected = variant.equals("preview")
+                    ? "0358e95a108f07d556873deaae2e8efbc38974e8bcd419224408b8e96aa016ad"
+                    : "62d3e3fe0b438251f1b7bfcab319b5659ea606de99502c1ab886cee6ab96f59a";
+            try {
+                var digest = java.security.MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(source));
+                if (!expected.equals(java.util.HexFormat.of().formatHex(digest))) {
+                    throw new IOException("Unexpected SDK 26.1 input " + variant);
+                }
+            } catch (java.security.NoSuchAlgorithmException e) {
+                throw new IOException(e);
+            }
+            try (var jar = new JarFile(source.toFile())) {
+                for (var entry : java.util.Collections.list(jar.entries())) {
+                    String path = entry.getName();
+                    if (!path.endsWith(".class") || !path.startsWith("javacard")) {
+                        continue;
+                    }
+                    try (var stream = jar.getInputStream(entry)) {
+                        read(new ClassReader(stream), api);
+                    }
+                    if (!isStub(path) && Files.exists(classes.resolve(path))) {
+                        read(new ClassReader(Files.readAllBytes(classes.resolve(path))), runtime);
+                    }
+                }
+            }
+            write(output.resolve(variant + ".api"), api);
+        }
         var legacy = new HashMap<String, ClassNode>();
         for (String name : new String[]{"api.jar", "contactless.jar"}) {
             try (var jar = new JarFile(classes.resolveSibling("imports").resolve(name).toFile())) {

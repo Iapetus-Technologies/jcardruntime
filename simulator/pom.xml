@@ -217,6 +217,20 @@
                             <stripVersion>true</stripVersion>
                             <artifactItems>
                                 <artifactItem>
+                                    <groupId>vnd.oracle</groupId>
+                                    <artifactId>javacard-sdk</artifactId>
+                                    <version>26.1</version>
+                                    <classifier>api-classic-preview-final</classifier>
+                                    <destFileName>preview-final.jar</destFileName>
+                                </artifactItem>
+                                <artifactItem>
+                                    <groupId>vnd.oracle</groupId>
+                                    <artifactId>javacard-sdk</artifactId>
+                                    <version>26.1</version>
+                                    <classifier>api-classic-preview</classifier>
+                                    <destFileName>preview.jar</destFileName>
+                                </artifactItem>
+                                <artifactItem>
                                     <groupId>vnd.globalplatform</groupId>
                                     <artifactId>api</artifactId>
                                     <version>${globalplatform.import.version}</version>

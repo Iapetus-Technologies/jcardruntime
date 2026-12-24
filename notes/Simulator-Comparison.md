@@ -55,9 +55,9 @@ Use the matching SDK to compile each fixture. An API ceiling can reject a newer 
 |---|---|---|---|
 | Classic 3.0.5 | Default API build | Default API build | Default target. Generated declaration comparison with six documented host additions |
 | Restrict an applet to 3.0.4 | Per-card restriction unverified | Fixed 3.0.5 API | Checks references and selected factory identifiers, including SHA3-256 |
-| Stable 3.1 | Dedicated target unverified | Fixed 3.0.5 API | Partial. Includes `KeyBuilder.getMemoryType` |
+| Stable 3.1 | Dedicated target unverified | Fixed 3.0.5 API | Partial. Includes `KeyBuilder.getMemoryType` and byte views |
 | Stable 3.2 | Selected preview APIs. Stable coverage unverified | Fixed 3.0.5 API | Partial. Byte-array memory query, basic channel encoding and intermediate digest support query |
-| 26.1 PQC preview | Separate `jc-preview` build exposes ML-KEM-512/768/1024 and ML-DSA-44/65/87 | No preview build identified | Planned. Stable 3.2 does not enable PQC |
+| 26.1 PQC preview | Separate `jc-preview` build exposes ML-KEM-512/768/1024 and ML-DSA-44/65/87 | No preview build identified | [Opt-in 3.2 pilot](Independent-Verification.md#pqc-pilot) for ML-KEM-768 and ML-DSA-65 |
 | `JCSystem.getVersion()` | Classic reports `0x0300` | Fixed `0x0300` | `0x0300` for both 3.0.x targets, `0x0301` for 3.1 and `0x0302` for 3.2 |
 | Logical channels | Basic channel | Basic channel | Basic channel. Encoding query available on 3.2 |
 | Extended APDUs | Checks `ExtendedLength` and processes extended commands | Extended transfers with a segmented buffer | Segmented transfers, 5 KiB echo and [controlled interruption and retry](Compatibility.md#interrupted-transfers) |

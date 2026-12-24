@@ -6,6 +6,7 @@ package pro.javacard.engine.core;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import pro.javacard.engine.JavaCardVersion;
+import pro.javacard.engine.Preview;
 import pro.javacard.engine.globalplatform.GlobalPlatformProfile;
 
 import java.io.IOException;
@@ -50,8 +51,13 @@ public final class IsolatingClassReloader extends SecureClassLoader {
 
     public IsolatingClassReloader(ClassLoader parent, EnumSet<Feature> features, JavaCardVersion version,
                                   GlobalPlatformProfile profile) {
+        this(parent, features, version, profile, Preview.NONE);
+    }
+
+    public IsolatingClassReloader(ClassLoader parent, EnumSet<Feature> features, JavaCardVersion version,
+                                  GlobalPlatformProfile profile, Preview preview) {
         super("isolating", parent);
-        api = new AppletApi(version, profile);
+        api = new AppletApi(version, profile, preview);
         this.features = EnumSet.copyOf(features);
     }
 
@@ -62,7 +68,9 @@ public final class IsolatingClassReloader extends SecureClassLoader {
     public boolean isolates(String type) {
         // Injected hooks always use the host card, even for fixtures in the runtime package.
         String name = type.replace('/', '.');
-        return !name.equals(BytecodeUtils.SIMULATOR.replace('/', '.')) && isolated.contains(pkgname(name));
+        return !name.equals(BytecodeUtils.SIMULATOR.replace('/', '.'))
+                && !name.equals(com.licel.jcardsim.base.ArrayViews.class.getName())
+                && isolated.contains(pkgname(name));
     }
 
     @Override

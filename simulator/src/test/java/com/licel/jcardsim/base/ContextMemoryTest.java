@@ -45,7 +45,9 @@ public class ContextMemoryTest {
         }
 
         @Override public void accept(Object value) {
-            // Crossing the context boundary must fail before entering this method.
+            if (value instanceof byte[] bytes) {
+                bytes[0]++;
+            }
         }
 
         @Override public Object object(byte mode) {
@@ -131,6 +133,46 @@ public class ContextMemoryTest {
                 }
             }
             apdu.setOutgoingAndSend((short) 0, (short) 1);
+        }
+    }
+
+    public static class ViewClient extends Applet {
+        public static void install(byte[] b, short off, byte len) {
+            new ViewClient().register();
+        }
+
+        @Override
+        public void process(APDU apdu) {
+            if (selectingApplet()) {
+                return;
+            }
+            byte[] buf = apdu.getBuffer();
+            short size = apdu.setIncomingAndReceive();
+            Service service = (Service) JCSystem.getAppletShareableInterfaceObject(
+                    JCSystem.lookupAID(buf, apdu.getOffsetCdata(), (byte) size), (byte) 0);
+            byte[] local = {1, 2, 3};
+            byte[] view = JCSystem.makeByteArrayView(local, (short) 1, (short) 1, (short) 3, service);
+            service.accept(view);
+            if (local[1] != 3) {
+                ISOException.throwIt((short) 0x6F01);
+            }
+            try {
+                buf[0] = view[0];
+                ISOException.throwIt((short) 0x6F02);
+            } catch (SecurityException expected) {
+                // Only the recipient may access this view.
+            }
+        }
+    }
+
+    @Test
+    public void recipientView() {
+        var card = new JavaCardEngine.Builder().withJavaCardVersion(pro.javacard.engine.JavaCardVersion.JC_3_1).build();
+        card.installApplet(SERVER, Probe.class);
+        card.installApplet(CLIENT, ViewClient.class);
+        try (var session = card.connect()) {
+            assertEquals(session.transmit(AIDUtil.select(CLIENT)).getSW(), 0x9000);
+            assertEquals(session.transmit(new CommandAPDU(0x80, 1, 0, 0, AIDUtil.bytes(SERVER))).getSW(), 0x9000);
         }
     }
 

@@ -24,6 +24,7 @@ import org.jline.utils.NonBlockingReader;
 import pro.javacard.capfile.CAPFile;
 import pro.javacard.engine.JavaCardEngine;
 import pro.javacard.engine.JavaCardVersion;
+import pro.javacard.engine.Preview;
 import pro.javacard.engine.globalplatform.CardProfile;
 import pro.javacard.engine.globalplatform.GlobalPlatformProfile;
 import pro.javacard.engine.globalplatform.SCPConfig;
@@ -47,6 +48,8 @@ public class JCardTool {
     static OptionSpec<Void> OPT_VERSION = parser.acceptsAll(Arrays.asList("V", "version"), "Show version");
     static OptionSpec<Void> OPT_CONTROL = parser.acceptsAll(Arrays.asList("c", "control"), "Start control interface");
 
+    static OptionSpec<String> OPT_PREVIEW = parser.accepts("enable-preview", "3.2 SDK preview (final or all)")
+            .withRequiredArg().defaultsTo("none");
     static OptionSpec<String> OPT_TARGET = parser.accepts("jc-version", "Target API: 3.0.4, 3.0.5, 3.1, 3.2 (partial)")
             .withRequiredArg().defaultsTo("3.0.5");
     static OptionSpec<String> OPT_GP = parser.accepts("gp-profile", "GlobalPlatform API: current, api-1.6, api-1.8")
@@ -120,6 +123,8 @@ public class JCardTool {
             };
             var profile = GlobalPlatformProfile.parse(options.valueOf(OPT_GP));
             JavaCardVersion target = JavaCardVersion.parse(options.valueOf(OPT_TARGET));
+            Preview preview = Preview.parse(options.valueOf(OPT_PREVIEW));
+            preview.validate(target);
             Duration idle = Duration.ofMillis(options.valueOf(OPT_IDLE));
             if (idle.isNegative()) {
                 throw new IllegalArgumentException("--idle-ms must be nonnegative");
@@ -127,12 +132,12 @@ public class JCardTool {
             if (options.has(OPT_CAPABILITIES)) {
                 System.out.println("jcard.capabilities.v1 " + SessionEvents.runtime(version)
                         + " targets=3.0.4,3.0.5,3.1,3.2 gp=current,api-1.6,api-1.8 scp=scp03-s16,scp03-s8,scp02"
-                        + " default=3.0.5 partial=true preview=false records=jcard.session.v1,jcard.event.v1");
+                        + " default=3.0.5 partial=true preview=none,final,all pqc=ML-KEM-768,ML-DSA-65 records=jcard.session.v1,jcard.event.v1");
                 return;
             }
             if (options.has(OPT_VERSION)) {
                 System.out.println("JCardRuntime v" + version + " Java Card target " + target + " GlobalPlatform " + profile + " card=" + card.id() + " scp=" + channel);
-                System.out.println("Supported targets: 3.0.4, 3.0.5 (default), 3.1, 3.2. Partial implementation, no preview.");
+                System.out.println("Supported targets: 3.0.4, 3.0.5 (default), 3.1, 3.2. Partial implementation. Preview=" + preview);
                 System.out.println("Partial rollback for instrumented applet writes. Sensitive results and integrity-sensitive arrays unavailable.");
                 return;
             }
@@ -150,7 +155,7 @@ public class JCardTool {
             }
 
 
-            if (options.has(OPT_PASSTHROUGH_HOST) && (options.has(OPT_CHECK) || options.has(OPT_TARGET) || options.has(OPT_GP)
+            if (options.has(OPT_PASSTHROUGH_HOST) && (options.has(OPT_CHECK) || options.has(OPT_PREVIEW) || options.has(OPT_TARGET) || options.has(OPT_GP)
                     || options.has(OPT_CARD) || options.has(OPT_SCP))) {
                 throw new IllegalArgumentException("Card targets and --check require a local simulator");
             }
@@ -167,11 +172,11 @@ public class JCardTool {
                 Set<String> availableApplets = new TreeSet<>();
                 Map<String, byte[]> defaultAID = new HashMap<>();
 
-                System.err.printf("JCardRuntime v%s target=%s gp=%s card=%s scp=%s marker=%s%n",
-                        version, target, profile, card.id(), channel, options.has(OPT_MARKER));
+                System.err.printf("JCardRuntime v%s target=%s gp=%s card=%s scp=%s marker=%s preview=%s%n",
+                        version, target, profile, card.id(), channel, options.has(OPT_MARKER), preview);
                 var builder = new JavaCardEngine.Builder().withClassLoader(loader)
                         .withCardProfile(card).withSCP(scp)
-                        .withGlobalPlatformProfile(profile).withJavaCardVersion(target).withSimulatorMarker(options.has(OPT_MARKER));
+                        .withGlobalPlatformProfile(profile).withJavaCardVersion(target).withPreview(preview).withSimulatorMarker(options.has(OPT_MARKER));
                 if (options.has(OPT_EVENTS)) {
                     builder.observeCommands(event -> System.err.printf(
                             "jcard.event.v1 command=%d protocol=%s aid=%s sw=%04X depth=%d persistent=%d reset=%d deselect=%d exception=%s reason=%s source=%s%n",
@@ -248,7 +253,7 @@ public class JCardTool {
 
                 var events = new SessionEvents(options.has(OPT_EVENTS));
                 if (options.has(OPT_EVENTS)) {
-                    events.emit("start", SessionEvents.runtime(version) + " target=" + target + " gp=" + profile
+                    events.emit("start", SessionEvents.runtime(version) + " target=" + target + " preview=" + preview + " gp=" + profile
                             + " card=" + card.id() + " scp=" + channel);
                     Runtime.getRuntime().addShutdownHook(new Thread(events::stop));
                 }

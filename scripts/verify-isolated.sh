@@ -36,12 +36,15 @@ from pathlib import Path
 import sys
 import xml.etree.ElementTree as ET
 sys.path.insert(0, "scripts/reference")
-from inventory import inputs, verify
+from inventory import inputs, sha, verify
 
 out, repo = map(Path, sys.argv[1:])
 sdk = repo / "vnd/oracle/javacard-sdk/26.0/javacard-sdk-26.0.zip"
 verify(sdk, "26.0")
-(out / "sdk.sha256").write_text("".join(f"{value}  {name}\n" for name, value in inputs(sdk, "26.0").items()))
+pins = inputs(sdk, "26.0")
+for variant in ("preview-final", "preview"):
+    pins[f"26.1/lib/api_classic-{variant}.jar"] = sha(Path(f"simulator/target/imports/{variant}.jar").read_bytes())
+(out / "sdk.sha256").write_text("".join(f"{value}  {name}\n" for name, value in pins.items()))
 cases = [case for file in Path("simulator/target/surefire-reports").glob("TEST-*.xml")
          for case in ET.parse(file).iter("testcase")]
 if not cases:

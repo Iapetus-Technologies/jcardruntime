@@ -38,6 +38,10 @@ public interface JavaCardEngine {
 
     JavaCardVersion javaCardVersion();
 
+    default Preview preview() {
+        return Preview.NONE;
+    }
+
     GlobalPlatformProfile globalPlatformProfile();
 
     CardProfile cardProfile();
@@ -106,6 +110,13 @@ public interface JavaCardEngine {
     }
 
     final class Builder {
+        private Preview preview = Preview.NONE;
+
+        public Builder withPreview(Preview selection) {
+            preview = java.util.Objects.requireNonNull(selection);
+            return this;
+        }
+
         private JavaCardVersion version = JavaCardVersion.JC_3_0_5;
         private boolean simulatorMarker;
         private Consumer<CardEvent> observer;
@@ -167,7 +178,7 @@ public interface JavaCardEngine {
 
         public JavaCardEngine build() {
             var gp = new GlobalPlatformEngine(scpConfig, profile, cardProfile);
-            var sim = new Simulator(classLoader, gp, faultConfig, preferences, version, simulatorMarker, observer);
+            var sim = new Simulator(classLoader, gp, faultConfig, preferences, version, simulatorMarker, observer, preview);
             var scope = sim.asCurrent();
             try (scope) {
                 // Constructors use JCSystem so we need the "current" reference

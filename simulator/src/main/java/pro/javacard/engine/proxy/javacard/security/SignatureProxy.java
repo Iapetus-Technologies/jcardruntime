@@ -17,6 +17,10 @@ import org.slf4j.LoggerFactory;
  * @see Signature
  */
 public class SignatureProxy {
+    public static final byte SIG_CIPHER_ML_DSA = 21;
+    public static final byte SIG_CIPHER_ML_DSA_EXTERNAL_MU = 22;
+    public static final byte SIG_CIPHER_ML_DSA_EXPAND_SEED = 23;
+    public static final byte SIG_CIPHER_ML_DSA_EXTERNAL_MU_EXPAND_SEED = 24;
 
     /**
      * Creates a <code>Signature</code> object instance of the selected algorithm.
@@ -47,6 +51,13 @@ public class SignatureProxy {
 
     public static final Signature getInstance(byte messageDigestAlgorithm, byte cipherAlgorithm,
                                               byte paddingAlgorithm, boolean externalAccess) throws CryptoException {
+        if (cipherAlgorithm >= SIG_CIPHER_ML_DSA && cipherAlgorithm <= SIG_CIPHER_ML_DSA_EXTERNAL_MU_EXPAND_SEED) {
+            if (com.licel.jcardsim.base.Simulator.currentPreview() != pro.javacard.engine.Preview.ALL
+                    || messageDigestAlgorithm != 0 || paddingAlgorithm != 0 || externalAccess) {
+                CryptoException.throwIt(CryptoException.NO_SUCH_ALGORITHM);
+            }
+            return new pro.javacard.engine.pqc.PilotSignature(cipherAlgorithm);
+        }
         Signature instance = SymmetricSignatureImpl.getInstance(messageDigestAlgorithm, cipherAlgorithm, paddingAlgorithm);
         if (instance == null) {
             instance = AsymmetricSignatureImpl.getInstance(messageDigestAlgorithm, cipherAlgorithm, paddingAlgorithm);

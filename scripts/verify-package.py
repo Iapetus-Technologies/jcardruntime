@@ -73,6 +73,16 @@ def matrix(classes):
                         classes.parents[1] / "src/main/java/fixture/SessionProbe.java"], check=True)
         for gp in ("current", "api-1.6", "api-1.8"):
             loopback(out, target=jc, profile=gp, quick=True)
+    preview = classes.parent / "preview"
+    preview.mkdir()
+    subprocess.run([tool("javac"), "-proc:none", "-cp", ROOT / "simulator/target/imports/preview.jar",
+                    "-d", preview, ROOT / "scripts/reference/pqc/Probe.java"], check=True)
+    probe = [*applet, "reference.Probe", preview]
+    for target in ("3.0.4", "3.0.5", "3.1", "3.2"):
+        check_cli(["--jc-version", target, *probe], "outside target API", False)
+    check_cli(["--jc-version", "3.2", "--enable-preview", "final", *probe], "outside target API", False)
+    check_cli(["--jc-version", "3.2", "--enable-preview", "all", *probe], "preview=all")
+    check_cli(["--jc-version", "3.1", "--enable-preview", "all", "--version"], "Preview requires", False)
     for jc, feature, api in [("3.0.4", "SensitiveArrays.isIntegritySensitiveArraysSupported()", "3.0.5"),
                              ("3.0.5", "JCSystem.isArrayView(a.getBuffer())", "3.1.0"),
                              ("3.1", "a.getLogicalChannelEncoding()", "3.2.0")]:
@@ -232,7 +242,7 @@ def loopback(classes, *, debug=False, target="3.0.5", profile="current", quick=F
                 or [r["seq"] for r in records] != [str(i + 1) for i in range(len(records))]
                 or len({r["session"] for r in records}) != 1
                 or records[0]["revision"] != hashlib.sha256(CLI.read_bytes()).hexdigest()
-                or records[0]["target"] != target or records[0]["gp"] != profile
+                or records[0]["target"] != target or records[0]["preview"] != "none" or records[0]["gp"] != profile
                 or records[1]["class"] != "fixture.SessionProbe" or records[1]["aid"] != AID
                 or records[1]["source"] != source.name or records[1]["sha256"] != digest
                 or min(int(records[1][key]) for key in ("installLine", "processLine")) <= 0
@@ -248,6 +258,7 @@ def loopback(classes, *, debug=False, target="3.0.5", profile="current", quick=F
 
 def diagnostics(classes):
     check_cli(["--capabilities"], "jcard.capabilities.v1 ")
+    check_cli(["--capabilities"], "preview=none,final,all pqc=ML-KEM-768,ML-DSA-65")
     args = ["--check", "--aid", AID, "--applet", "fixture.SessionProbe", classes]
     check_cli(["--expect-class-sha256", "0" * 64, *args], "Stale applet class", False)
     source = classes.parent / "SessionProbe.java"

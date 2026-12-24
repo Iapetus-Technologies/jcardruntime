@@ -52,21 +52,40 @@ final class TransactionInterceptor extends ClassVisitor {
                 mv.visitMethodInsn(INVOKESTATIC, BytecodeUtils.SIMULATOR, "__checkReference", "(Ljava/lang/Object;)V", false);
             }
 
+            private static final String VIEWS = "com/licel/jcardsim/base/ArrayViews";
+
+            @Override
+            public void visitTypeInsn(int opcode, String type) {
+                if (opcode == CHECKCAST || opcode == INSTANCEOF) {
+                    mv.visitInsn(DUP);
+                    mv.visitMethodInsn(INVOKESTATIC, VIEWS, "checkContext", "(Ljava/lang/Object;)V", false);
+                }
+                super.visitTypeInsn(opcode, type);
+            }
+
             @Override
             public void visitInsn(int opcode) {
+                if (opcode == BALOAD || opcode == BASTORE) {
+                    if (opcode == BALOAD) {
+                        super.visitMethodInsn(INVOKESTATIC, VIEWS, "load", "(Ljava/lang/Object;I)I", false);
+                    } else {
+                        super.visitMethodInsn(INVOKESTATIC, VIEWS, "store", "(Ljava/lang/Object;II)V", false);
+                    }
+                    return;
+                }
                 if (opcode == AASTORE) {
                     checkReference();
                 }
-                if (opcode == BALOAD || opcode == SALOAD || opcode == IALOAD || opcode == AALOAD || opcode == ARRAYLENGTH) {
+                if (opcode == SALOAD || opcode == IALOAD || opcode == AALOAD || opcode == ARRAYLENGTH) {
                     if (opcode == ARRAYLENGTH) {
                         mv.visitInsn(DUP);
                     } else {
                         mv.visitInsn(DUP2);
                         mv.visitInsn(POP);
                     }
-                    mv.visitMethodInsn(INVOKESTATIC, BytecodeUtils.SIMULATOR, "__checkArray", "(Ljava/lang/Object;)V", false);
+                    mv.visitMethodInsn(INVOKESTATIC, VIEWS, "checkLength", "(Ljava/lang/Object;)V", false);
                 }
-                if (opcode == BASTORE || opcode == SASTORE || opcode == IASTORE || opcode == AASTORE) {
+                if (opcode == SASTORE || opcode == IASTORE || opcode == AASTORE) {
                     // Move the single-slot value below the array and index, then restore the order.
                     mv.visitInsn(DUP_X2);
                     mv.visitInsn(POP);

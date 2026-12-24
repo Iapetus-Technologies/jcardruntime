@@ -98,7 +98,7 @@ def report(apis, runtime, supported, exports):
                   "Each row groups identical differences across inputs. The first target is the earliest declaration "
                   "observed in these inputs. Numeric metadata records JVM access flags then superclass and interfaces, "
                   "field constant or method exceptions, followed by the generic signature. A dash means absent. "
-                  "Host-only entries still require a target declaration to pass the installer. Preview rows are comparison inputs only.",
+                  "Host-only entries still require a target declaration to pass the installer. Preview targets require explicit selection on 3.2 and use SDK 26.1.",
                   "", "Unless a fixture is cited in the [behavior table](Compatibility.md#java-card-api-checks), "
                   "behavior, optionality and positive and negative cases remain unverified. "
                   "Use the [Classic API specification](https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/) "
@@ -119,6 +119,8 @@ def report(apis, runtime, supported, exports):
         for prefix, case in (("javacard/framework/SensitiveArrays.isIntegritySensitiveArraysSupported(", "Sensitive"),
                              ("javacard/security/MessageDigest.ALG_SHA3_256:", "Digest"),
                              ("javacard/framework/JCSystem.isArrayView(", "View"),
+                             ("javacard/framework/JCSystem.makeByteArrayView(", "View"),
+                             ("javacard/framework/JCSystem.makeArrayView(", "View"),
                              ("javacard/security/KeyBuilder.getMemoryType(", "Key"),
                              ("javacard/framework/APDU.getLogicalChannelEncoding(", "Channel"),
                              ("javacard/framework/JCSystem.getAvailableMemory([B", "Memory"),

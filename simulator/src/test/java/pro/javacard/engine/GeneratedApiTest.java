@@ -21,6 +21,9 @@ import static org.testng.Assert.assertEquals;
 public class GeneratedApiTest {
     private static final int VISIBLE = Opcodes.ACC_PUBLIC | Opcodes.ACC_PROTECTED;
     private static final Set<String> EXTENSIONS = Set.of(
+            "javacard/framework/JCSystem.makeByteArrayView([BSSSLjavacard/framework/Shareable;)[B",
+            "javacard/framework/JCSystem.makeArrayView(Ljava/lang/Object;SSSLjavacard/framework/Shareable;)Ljava/lang/Object;",
+            "javacard/framework/JCSystem.isArrayView(Ljava/lang/Object;)Z",
             "javacard/framework/AID.hashCode()I",
             "javacard/framework/AID.toString()Ljava/lang/String;",
             "javacard/security/KeyBuilder.getMemoryType(Ljavacard/security/Key;)B",
@@ -28,12 +31,46 @@ public class GeneratedApiTest {
             "javacard/framework/JCSystem.getAvailableMemory([BSB)V",
             "javacard/framework/APDU.getLogicalChannelEncoding()B");
 
+    private static final Set<String> EXTRA_FIELDS = Set.of(
+            "javacard/framework/JCSystem.ATTR_READABLE_VIEW", "javacard/framework/JCSystem.ATTR_WRITABLE_VIEW",
+            "javacard/security/KeyBuilder.ATTR_PRIVATE", "javacard/security/KeyBuilder.ATTR_PUBLIC",
+            "javacard/security/KeyBuilder.TYPE_ML_KEM", "javacard/security/KeyBuilder.TYPE_ML_DSA",
+            "javacard/security/Signature.SIG_CIPHER_ML_DSA", "javacard/security/Signature.SIG_CIPHER_ML_DSA_EXTERNAL_MU",
+            "javacard/security/Signature.SIG_CIPHER_ML_DSA_EXPAND_SEED",
+            "javacard/security/Signature.SIG_CIPHER_ML_DSA_EXTERNAL_MU_EXPAND_SEED");
+
+    @Test
+    public void previewSurface() throws IOException {
+        try (var api = new JarFile("target/imports/preview.jar")) {
+            for (String type : Set.of("framework/JCSystem", "security/KeyBuilder", "security/Signature",
+                    "security/AlgorithmParameterSpec", "security/NamedParameterSpec", "x/crypto/kem/KEM",
+                    "x/crypto/kem/KEM$Decapsulator", "x/crypto/kem/KEM$Encapsulator", "x/security/pqc/PQCKeyFactory",
+                    "x/security/pqc/EncodableKey", "x/security/pqc/MLKEMPrivateKey", "x/security/pqc/MLKEMPublicKey",
+                    "x/security/pqc/MLDSAPrivateKey", "x/security/pqc/MLDSAPublicKey")) {
+                String name = (type.startsWith("x/") ? "javacard" : "javacard/") + type + ".class";
+                try (var input = api.getInputStream(api.getJarEntry(name))) {
+                    var expected = declarations(new ClassReader(input), false);
+                    var host = new ClassReader(Files.readAllBytes(Path.of("target/runtime-classes", name)));
+                    var actual = declarations(host, false);
+                    if (Set.of("framework/JCSystem", "security/KeyBuilder", "security/Signature").contains(type)) {
+                        actual.removeAll(declarations(host, true));
+                    }
+                    actual.removeAll(expected);
+                    assertEquals(actual, Set.of(), name + " " + actual);
+                }
+            }
+        }
+    }
+
     private static Set<String> declarations(ClassReader reader, boolean transformed) {
         var node = new ClassNode();
         reader.accept(node, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
         var result = new TreeSet<String>();
         result.add(node.name + " " + node.access + " " + node.superName + " " + node.interfaces);
         for (var field : node.fields) {
+            if (transformed && EXTRA_FIELDS.contains(node.name + "." + field.name)) {
+                continue;
+            }
             if ((field.access & VISIBLE) != 0) {
                 result.add(field.name + ":" + field.desc + " " + field.access + " " + field.value);
             }

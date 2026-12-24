@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package pro.javacard.engine.proxy.javacard.framework;
 
-import com.licel.jcardsim.base.Simulator;
+import com.licel.jcardsim.base.ArrayViews;
 import javacard.framework.TransactionException;
 
 /**
@@ -54,12 +54,9 @@ public class UtilProxy {
      */
     public static short arrayCopy(byte[] src, short srcOff, byte[] dest, short destOff, short length)
             throws ArrayIndexOutOfBoundsException, NullPointerException, TransactionException {
-        Simulator.__checkArray(src);
-        if (srcOff < 0 || destOff < 0 || length < 0 || srcOff + length > src.length || destOff + length > dest.length) {
-            throw new ArrayIndexOutOfBoundsException();
-        }
-        Simulator.__beforeArray(dest, destOff, length);
-        System.arraycopy(src, srcOff, dest, destOff, length);
+        var source = ArrayViews.read(src, srcOff, length);
+        var target = ArrayViews.write(dest, destOff, length, true);
+        System.arraycopy(source.storage(), source.start(), target.storage(), target.start(), length);
         return (short) (destOff + length);
     }
 
@@ -105,9 +102,9 @@ public class UtilProxy {
      */
     public static short arrayCopyNonAtomic(byte[] src, short srcOff, byte[] dest, short destOff, short length)
             throws ArrayIndexOutOfBoundsException, NullPointerException {
-        Simulator.__checkArray(src);
-        Simulator.__checkArray(dest);
-        System.arraycopy(src, srcOff, dest, destOff, length);
+        var source = ArrayViews.read(src, srcOff, length);
+        var target = ArrayViews.write(dest, destOff, length, false);
+        System.arraycopy(source.storage(), source.start(), target.storage(), target.start(), length);
         return (short) (destOff + length);
     }
 
@@ -141,22 +138,16 @@ public class UtilProxy {
      */
     public static short arrayFillNonAtomic(byte[] bArray, short bOff, short bLen, byte bValue)
             throws ArrayIndexOutOfBoundsException, NullPointerException {
-        Simulator.__checkArray(bArray);
-        if (bLen < 0 || bOff < 0 || bOff + bLen > bArray.length) {
-            throw new ArrayIndexOutOfBoundsException();
-        }
-        while (bLen > 0) {
-            bArray[bOff++] = bValue;
-            bLen--;
-        }
-        // after loop bOff = bOff + bLen
-        return bOff;
+        var target = ArrayViews.write(bArray, bOff, bLen, false);
+        java.util.Arrays.fill(target.storage(), target.start(), target.start() + bLen, bValue);
+        return (short) (bOff + bLen);
     }
 
     public static short arrayFill(byte[] bArray, short bOff, short bLen, byte bValue)
             throws ArrayIndexOutOfBoundsException, NullPointerException {
-        Simulator.__beforeArray(bArray, bOff, bLen);
-        return arrayFillNonAtomic(bArray, bOff, bLen, bValue);
+        var target = ArrayViews.write(bArray, bOff, bLen, true);
+        java.util.Arrays.fill(target.storage(), target.start(), target.start() + bLen, bValue);
+        return (short) (bOff + bLen);
     }
 
     /**
@@ -190,20 +181,10 @@ public class UtilProxy {
      */
     public static byte arrayCompare(byte[] src, short srcOff, byte[] dest, short destOff, short length)
             throws ArrayIndexOutOfBoundsException, NullPointerException {
-        Simulator.__checkArray(src);
-        Simulator.__checkArray(dest);
-        if (length < 0 || srcOff < 0 || destOff < 0
-                || srcOff + length > src.length || destOff + length > dest.length) {
-            throw new ArrayIndexOutOfBoundsException();
-        }
-        for (short i = 0; i < length; i++) {
-            if (src[srcOff + i] != dest[destOff + i]) {
-                short thisSrc = (short) (src[srcOff + i] & 0x00ff);
-                short thisDest = (short) (dest[destOff + i] & 0x00ff);
-                return (byte) (thisSrc >= thisDest ? 1 : -1);
-            }
-        }
-        return 0;
+        var a = ArrayViews.read(src, srcOff, length);
+        var b = ArrayViews.read(dest, destOff, length);
+        return (byte) Integer.signum(java.util.Arrays.compareUnsigned(a.storage(), a.start(), a.start() + length,
+                b.storage(), b.start(), b.start() + length));
     }
 
     /**
@@ -227,8 +208,8 @@ public class UtilProxy {
      * @throws NullPointerException           if the <CODE>bArray</CODE> parameter is <CODE>null</CODE>
      */
     public static short getShort(byte[] bArray, short bOff) throws ArrayIndexOutOfBoundsException, NullPointerException {
-        Simulator.__checkArray(bArray);
-        return (short) (((short) bArray[bOff] << 8) + ((short) bArray[bOff + 1] & 0xff));
+        var src = ArrayViews.read(bArray, bOff, 2);
+        return makeShort(src.storage()[src.start()], src.storage()[src.start() + 1]);
     }
 
     /**
@@ -250,12 +231,9 @@ public class UtilProxy {
      */
     public static short setShort(byte[] bArray, short bOff, short sValue)
             throws TransactionException, ArrayIndexOutOfBoundsException, NullPointerException {
-        if (bOff < 0 || bOff + 2 > bArray.length) {
-            throw new ArrayIndexOutOfBoundsException();
-        }
-        Simulator.__beforeArray(bArray, bOff, 2);
-        bArray[bOff] = (byte) (sValue >> 8);
-        bArray[bOff + 1] = (byte) sValue;
+        var dest = ArrayViews.write(bArray, bOff, 2, true);
+        dest.storage()[dest.start()] = (byte) (sValue >> 8);
+        dest.storage()[dest.start() + 1] = (byte) sValue;
         return (short) (bOff + 2);
     }
 
