@@ -6,7 +6,7 @@ Choose the [Java Card target](../README.md#choose-a-java-card-target), GlobalPla
 
 The default is 3.0.5. The installer checks symbolic references in the applet and executable helper references in the same artifact or other entries on the applet URL class path against the SDK index and the runtime index. Diagnostics distinguish a reference outside the selected target from a missing implementation. Parent-loader dependencies, reflection, custom loaders and inlined constants need separate tests. Factory checks cover selected digest, random, signature, key agreement, key pair, cipher, AEAD and key type identifiers.
 
-[GeneratedApiTest](../simulator/src/test/java/pro/javacard/engine/GeneratedApiTest.java) compares SDK 26.0's 3.0.5 declarations with the assembled classes, including hierarchy, member visibility, values and exceptions. It normalizes the native flag for Java implementations. The comparison lists permitted host additions explicitly and checks the pilot declarations against SDK 26.1. The [full inventory](API-Inventory.md) compares both SDK revisions and lists omitted symbols and metadata differences. The 3.2 byte-array memory query now declares `SystemException`. Review host additions separately from deprecation flags and the exceptions on the two APDU outgoing methods.
+[GeneratedApiTest](../simulator/src/test/java/pro/javacard/engine/GeneratedApiTest.java) compares SDK 26.0's 3.0.5 declarations with the assembled classes, including hierarchy, member visibility, values and exceptions. It normalizes the native flag for Java implementations. The comparison lists permitted host additions explicitly and checks the preview declarations against SDK 26.1. The [full inventory](API-Inventory.md) compares both SDK revisions and lists omitted symbols and metadata differences. The 3.2 byte-array memory query now declares `SystemException`. Review host additions separately from deprecation flags and the exceptions on the two APDU outgoing methods.
 
 | Host method | Applet availability |
 |---|---|
@@ -27,7 +27,7 @@ The [version tests](../simulator/src/test/java/pro/javacard/engine/JavaCardVersi
 | Sensitive | Query support on 3.0.5 | 3.0.4 rejects the reference | Passed. Optional integrity protection reports unavailable |
 | Digest | SHA3-256 factory on 3.0.5 | Concurrent 3.0.4 engine returns `NO_SUCH_ALGORITHM` | Passed. Tests one inlined algorithm selector |
 | View | Primitive views on 3.1 | 3.0.5 rejects the reference | Aliasing, bounds, access checks and rollback passed |
-| PQC | 3.2 full preview | Stable targets and final preview reject symbolic and numeric selectors | [Two parameter sets](Independent-Verification.md#pqc-pilot) |
+| PQC | 3.2 full preview | Stable targets and final preview reject symbolic and numeric selectors | [Six parameter sets](Independent-Verification.md#pqc-verification) |
 | Key | Persistent AES key memory query on 3.1 | Earlier targets reject the fixture | Passed for this key type |
 | Channel | Install with a helper JAR on 3.2 | 3.1 rejects the helper before installation | Passed. Channel tests also exercise 4 and 20 channels |
 | Memory | Compare byte and short memory reports on 3.2 | Older targets reject the combined fixture | Passed for modeled persistent memory |
@@ -80,10 +80,36 @@ These tests use Bouncy Castle 1.87. Round trips check integration. The [referenc
 | 3.2 [PSS](https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacard/security/Signature.html) and [OAEP](https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacardx/crypto/Cipher.html) | SHA-256 with MGF1 SHA-1, PSS salt length 16, default parameter mismatch and OAEP round trip with a disposable test key. | Extended precomputed PSS is unsupported. Other combinations need individual vectors. |
 | Optional algorithms | The inventory tracks names and numeric constants separately from execution. | SM2, SM3, SM4, FRP256v1, parameterized SM2 agreement, AES CFB, XTS, the 3.1 CTR selector, 512-bit AES, alternate ISO9796 trailers and biometric clearing remain unavailable. |
 
-## Pilot limits
+## Preview coverage
 
-- **3.2 full preview.** Persistent `PQCKeyFactory` keys support public, expanded private and seed representations. ML-KEM-768 decapsulates to a byte array. ML-DSA-65 signs and verifies a complete message or a 64-byte external μ using the four-argument Signature factory with null digest and padding. Use the expansion modes for private seeds. The pilot checks encoding lengths. Validation of arbitrary imported keys, transaction rollback of key material, transient keys, on-card encapsulation, SecretKey output, multipart signatures, contexts, legacy KeyPair generation and other parameter sets remain open.
-- **Selection.** The two preview indexes describe allowed symbols. Final preview admits a smaller set of declarations. BDH and ECSDSA execution remain open. Inlined constants bypass symbolic checks, so the pilot tests numeric factory requests separately.
+Choose Java Card 3.2 with `--enable-preview all` or `Preview.ALL` for the [SDK 26.1 full preview](Independent-Verification.md#pqc-verification). The stable targets and final preview reject PQC. The final and full preview indexes admit the BDH interface and ECSDSA constants. BDH and both ECSDSA variants return `NO_SUCH_ALGORITHM` in both previews. The [version fixtures](../simulator/src/test/java/pro/javacard/engine/JavaCardVersionTest.java) exercise the profile boundaries and the operations below.
+
+| Parameter set | Public bytes | Expanded private bytes | Seed bytes | Ciphertext or signature bytes |
+|---|---:|---:|---:|---:|
+| ML-KEM-512 | 800 | 1632 | 64 | 768 |
+| ML-KEM-768 | 1184 | 2400 | 64 | 1088 |
+| ML-KEM-1024 | 1568 | 3168 | 64 | 1568 |
+| ML-DSA-44 | 1312 | 2560 | 32 | 2420 |
+| ML-DSA-65 | 1952 | 4032 | 32 | 3309 |
+| ML-DSA-87 | 2592 | 4896 | 32 | 4627 |
+
+- **Keys.** Build matching public and private keys with [PQCKeyFactory](https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacardx/security/pqc/PQCKeyFactory.html). Use `ATTR_SEED` only with private keys. Generate using the factory or `new KeyPair(pub, priv).genKeyPair()`. The seed overload derives the public key, expanded key or both. [EncodableKey](https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacardx/security/pqc/EncodableKey.html) export and ML-KEM public extraction return the end offset. Imports enforce length. Validation of arbitrary encodings remains provider-dependent.
+- **Lifetime.** Persistent storage journals key bytes and initialized state together. Abort tests cover clearing, importing and regenerating keys. An interrupted command restores a cleared key. Transient reset and deselect storage clear with the corresponding event. The JVM simulator cannot reproduce a physical tear halfway through a provider call.
+- **[ML-KEM](https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacardx/crypto/kem/KEM.html).** Request encapsulation, decapsulation or both. Add `MODE_EXPAND` to a decapsulation-capable mode to accept seeds. Senders accept encoded or object public keys. The 32-byte shared secret can go to an array or a matching range in a generic or AES key. A modified full-size ciphertext preserves provider implicit rejection. A short buffer fails bounds checking.
+- **[ML-DSA](https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacard/security/Signature.html).** Use null digest and padding selectors and disable external access. The four cipher selectors combine ordinary messages or 64-byte external μ with expanded-only or seed-capable signing. Ordinary signatures support 0–255 context bytes and multipart input. External μ rejects multipart updates and context initialization. OneShot takes a complete input. All four selectors reject general precomputed hash operations.
+- **Erasure.** The simulator clears owned temporary seed, expanded private and shared-secret arrays and destroys provider private parameters after use. Each operation reads the current key. No expanded private key cache survives replacement or clearing. Multipart data is buffered in host memory and discarded after completion, reinitialization or first use after reset. The JVM, transaction log and providers can retain copies until garbage collection. Use disposable development credentials.
+
+### Classical DHKEM
+
+The full preview uses the public Java KEM API with a DHKEM provider on JDK 21+. The following local round trips passed on JDK 21 and 25 for both object and encoded public keys. JDK 17 reports `NO_SUCH_ALGORITHM` on every curve. Independent DHKEM comparison remains open.
+
+| Curve | Applet key type | Encapsulation bytes | Shared secret bytes |
+|---|---|---:|---:|
+| P-256 | EC FP | 65 | 32 |
+| P-384 | EC FP | 97 | 48 |
+| P-521 | EC FP | 133 | 64 |
+| X25519 | XEC | 32 | 32 |
+| X448 | XEC | 56 | 64 |
 
 ## Runtime behavior
 

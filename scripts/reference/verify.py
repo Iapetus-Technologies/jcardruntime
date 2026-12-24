@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 JCardRuntime contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Verify four CAP variants and compare stable and PQC applet behavior."""
+"""Verify six CAP variants and compare stable and PQC applet behavior."""
 import argparse
 import os
 from pathlib import Path
@@ -38,10 +38,12 @@ def compare(output):
     print("Verified", *results)
 
 
-def convert(root, mode, api, marker):
-    dest = root / api
+def convert(root, mode, api, marker, kem=768, dsa=65):
+    dest = root / (api if kem == 768 else f"{api}-{kem}")
     dest.mkdir()
     source = (HERE / ("pqc" if mode == "all" else ".") / "Probe.java").read_text()
+    if mode == "all":
+        source = source.replace("ML_KEM_768", f"ML_KEM_{kem}").replace("ML_DSA_65", f"ML_DSA_{dsa}")
     if marker:
         source = source.replace("private byte count;", "private byte count;\n    private " + marker + " feature;")
         source = source.replace("byte[] b = a.getBuffer();",
@@ -56,11 +58,11 @@ def convert(root, mode, api, marker):
         "reference", "0xF0:0x01:0x02:0x03:0x04", "1.0", env=env)
     cap = next(dest.rglob("*.cap"))
     run("bash", root / "bin/verifycap.sh", *flags, cap, env=env)
-    print("Converted and verified", api)
+    print("Converted and verified", dest.name)
     return cap
 
 
-def oracle(root, cap, sim, pqc=False):
+def oracle(root, cap, sim, pqc=None):
     for line in (HERE.parents[1] / "notes/oracle-linux-26.1.sha256").read_text().splitlines():
         digest, name = line.split()
         if sha((sim / name).read_bytes()) != digest:
@@ -87,11 +89,11 @@ def oracle(root, cap, sim, pqc=False):
         if proc.poll() is not None:
             raise RuntimeError("Oracle simulator failed to start")
         output = run(J25 / "java", "--module-path", modules, "--add-modules", "ALL-MODULE-PATH",
-                     "-cp", root, "OracleClient", config, port, cap, *(["pqc"] if pqc else COMMANDS), private=True)
+                     "-cp", root, "OracleClient", config, port, cap, *(["pqc", *map(str, pqc)] if pqc else COMMANDS), private=True)
         if pqc:
             if "PQC verified" not in output:
                 raise RuntimeError("Oracle PQC check incomplete")
-            print("Oracle 26.1 PQC verified")
+            print(f"Oracle 26.1 ML-KEM-{pqc[0]} and ML-DSA-{pqc[1]} verified")
         else:
             compare(output)
     finally:
@@ -112,15 +114,21 @@ with tempfile.TemporaryDirectory() as tmp:
     baseline = convert(root, None, "3.1.0", None)
     stable = convert(root, None, "3.2.0", None)
     convert(root, "final", "preview-final", "javacardx.security.bdh.BDHKeyAgreement")
-    preview = convert(root, "all", "preview", None)
     runtime = J25 if args.tools_only else Path(os.environ["JAVA17_HOME"]) / "bin"
-    cp = os.pathsep.join(map(str, [CLI, root / "preview"]))
-    run(runtime / "javac", "-proc:none", "-cp", cp, "-d", root / "preview", HERE / "RuntimeClient.java")
     run(J25 / "javac", "-proc:none", "-d", root, HERE / "Pilot.java")
-    result = run(J25 / "java", "-cp", root, "Pilot", runtime / "java", "-cp", cp, "RuntimeClient", "pqc")
-    if result.strip() != "PQC verified":
-        raise RuntimeError("JCardRuntime PQC check incomplete")
-    print("JCardRuntime PQC verified")
+    previews = []
+    for sizes in ((512, 44, 800, 768, 1312, 2420), (768, 65, 1184, 1088, 1952, 3309),
+                  (1024, 87, 1568, 1568, 2592, 4627)):
+        kem, dsa = sizes[:2]
+        previews.append((convert(root, "all", "preview", None, kem, dsa), sizes))
+        dest = root / ("preview" if kem == 768 else f"preview-{kem}")
+        cp = os.pathsep.join(map(str, [CLI, dest]))
+        run(runtime / "javac", "-proc:none", "-cp", cp, "-d", dest, HERE / "RuntimeClient.java")
+        result = run(J25 / "java", "-cp", root, "Pilot", *map(str, sizes),
+                     runtime / "java", "-cp", cp, "RuntimeClient", "pqc")
+        if result.strip() != "PQC verified":
+            raise RuntimeError("JCardRuntime PQC check incomplete")
+        print(f"JCardRuntime ML-KEM-{kem} and ML-DSA-{dsa} verified")
     for target in ("3.1.0", "3.2.0"):
         cp = os.pathsep.join(map(str, [CLI, root / target]))
         run(runtime / "javac", "-proc:none", "-cp", cp, "-d", root / target, HERE / "RuntimeClient.java")
@@ -133,4 +141,5 @@ with tempfile.TemporaryDirectory() as tmp:
     sim = Path(os.environ["JC_HOME_SIMULATOR"]).resolve()
     oracle(root, baseline, sim)
     oracle(root, stable, sim)
-    oracle(root, preview, sim, pqc=True)
+    for cap, sizes in previews:
+        oracle(root, cap, sim, pqc=sizes)

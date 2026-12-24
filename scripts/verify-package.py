@@ -260,7 +260,7 @@ def loopback(classes, *, debug=False, target="3.0.5", profile="current", quick=F
 
 def diagnostics(classes):
     check_cli(["--capabilities"], "jcard.capabilities.v1 ")
-    check_cli(["--capabilities"], "preview=none,final,all pqc=ML-KEM-768,ML-DSA-65")
+    check_cli(["--capabilities"], "preview=none,final,all pqc=ML-KEM-512,ML-KEM-768,ML-KEM-1024,ML-DSA-44,ML-DSA-65,ML-DSA-87")
     args = ["--check", "--aid", AID, "--applet", "fixture.SessionProbe", classes]
     check_cli(["--expect-class-sha256", "0" * 64, *args], "Stale applet class", False)
     source = classes.parent / "SessionProbe.java"

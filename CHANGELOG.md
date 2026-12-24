@@ -164,9 +164,9 @@ Established independent build coordinates, executable, reader identity and plugi
 ## Phase 3 · 24 December 2026
 
 - Added opt-in SDK 26.1 final and full preview profiles on Java Card 3.2, matching CLI and library settings, capability and session metadata, pinned API indexes and tests for symbolic references and inlined identifiers. Java Card 3.0.5 remains the default.
-- Added a [byte-array view pilot](notes/Compatibility.md#pilot-limits) for 3.1 and 3.2. Instrumented applets share backing storage across views, including overlapping Util copies, transaction rollback and recipient-context access.
+- Added a [byte-array view pilot](notes/Compatibility.md#preview-coverage) for 3.1 and 3.2. Instrumented applets share backing storage across views, including overlapping Util copies, transaction rollback and recipient-context access.
 - Implemented persistent ML-KEM-768 and ML-DSA-65 preview keys using Bouncy Castle 1.87. Added decapsulation, signing, verification, seed expansion and external μ tests.
-- Ran the [same multi-APDU probe](notes/Independent-Verification.md#pqc-pilot) on JCardRuntime and Oracle Simulator 26.1 with independent JDK 25 confirmation and signature verification. Refreshed the declaration inventory and recorded the remaining work in [sections 4 and 5](ROADMAP.md#4-expand-stable-java-card-31-and-32-coverage).
+- Ran the [same multi-APDU probe](notes/Independent-Verification.md#pqc-verification) on JCardRuntime and Oracle Simulator 26.1 with independent JDK 25 confirmation and signature verification. Refreshed the declaration inventory and recorded the remaining work in [sections 4 and 5](ROADMAP.md#4-expand-stable-java-card-31-and-32-coverage).
 - Checked ML-KEM-768 public encoding against NIST ACVP case 26 on both simulators. Linux JDK 17 and 25 CI runs each passed 327 tests and skipped the physical reader case.
 
 ## Phase 4 · 24 December 2026
@@ -176,3 +176,11 @@ Established independent build coordinates, executable, reader identity and plugi
 - Added boolean, short and integer views, shared ByteBuffer storage, read-only packaged resources, monotonic counters, duration arithmetic, configurable uptime and selected X.509 parser callbacks.
 - Added X25519 and X448 agreement, Ed25519 and Ed448 signatures, selected seeded key generation, generic secrets, HKDF, TLS 1.3 label expansion, intermediate SHA-256, configurable OAEP and PSS and the external-access random factory.
 - Compared seven responses per stable build with [Oracle Simulator 26.1](notes/Independent-Verification.md#reference-run). Both engines restored the view write and preserved the counter increment after abort. Linux JDK 17 and 25 each passed 340 simulator tests and skipped the physical-reader test.
+
+## Phase 5 · 24 December 2026
+
+- Expanded the opt-in SDK 26.1 preview to ML-KEM-512/768/1024 and ML-DSA-44/65/87. Added both KEM directions, combined mode, seed expansion, encoded public keys and generic and AES secret outputs. Added ML-DSA contexts, multipart signing and verification, external μ and OneShot tests.
+- Added KeyPair generation from matching PQC keys, transactional storage, transient lifetimes and end-offset reporting for encoded keys. Tested abort, interruption, reset, clearing and regeneration.
+- Added DHKEM for P-256, P-384, P-521, X25519 and X448 on JDK 21 and 25. Updated CLI capabilities and the [tool integration guide](notes/Tool-Integration.md). Documented [preview coverage](notes/Compatibility.md#preview-coverage), including unavailable BDH and ECSDSA operations.
+- [Verified all six parameter sets](notes/Independent-Verification.md#pqc-verification) on JCardRuntime and Oracle Simulator 26.1 with a separate JDK 25 client. Recorded seed and expanded key measurements. JDK 17 and 25 each passed 346 simulator tests and skipped the physical reader.
+- Added [SCP11](ROADMAP.md#scp11) to the GlobalPlatform roadmap after the existing secure channel regression work. Current SCP02 and SCP03 selections are unchanged.

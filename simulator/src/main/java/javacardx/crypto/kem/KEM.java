@@ -5,7 +5,9 @@ package javacardx.crypto.kem;
 import com.licel.jcardsim.base.Simulator;
 import javacard.security.*;
 import pro.javacard.engine.Preview;
-import pro.javacard.engine.pqc.PilotKey;
+import pro.javacard.engine.pqc.KemService;
+
+import static javacard.security.CryptoException.*;
 
 public abstract class KEM {
     public static final short ALG_DHKEM = 1, ALG_ML_KEM = 2;
@@ -30,40 +32,80 @@ public abstract class KEM {
     }
 
     public static KEM getInstance(short algorithm, AlgorithmParameterSpec params, short mode) {
-        if (Simulator.currentPreview() != Preview.ALL || algorithm != ALG_ML_KEM
-                || !(params instanceof NamedParameterSpec named) || named.getName() != NamedParameterSpec.ML_KEM_768
-                || (mode & ~MODE_EXPAND) != MODE_DECAPSULATION) {
-            CryptoException.throwIt(CryptoException.NO_SUCH_ALGORITHM);
+        if (Simulator.currentPreview() != Preview.ALL || !(params instanceof NamedParameterSpec named)
+                || algorithm != ALG_ML_KEM && algorithm != ALG_DHKEM) {
+            throw new CryptoException(NO_SUCH_ALGORITHM);
         }
-        return new Receiver((mode & MODE_EXPAND) != 0);
+        boolean expand = (mode & MODE_EXPAND) != 0;
+        if (expand && algorithm == ALG_DHKEM) {
+            throw new CryptoException(ILLEGAL_VALUE);
+        }
+        var service = algorithm == ALG_DHKEM ? com.licel.jcardsim.crypto.DhKem.create(named.getName())
+                : KemService.mlKem(named.getName(), expand);
+        return switch (mode) {
+            case MODE_ENCAPSULATION -> new Sender(service);
+            case MODE_DECAPSULATION, MODE_DECAPSULATION | MODE_EXPAND -> new Receiver(service);
+            case MODE_ENCAPSULATION | MODE_DECAPSULATION,
+                    MODE_ENCAPSULATION | MODE_DECAPSULATION | MODE_EXPAND -> new Both(service);
+            default -> throw new CryptoException(ILLEGAL_VALUE);
+        };
     }
 
-    private static final class Receiver extends KEM implements Decapsulator {
-        private final boolean expand;
+    private abstract static class Operation extends KEM {
+        private final KemService service;
 
-        Receiver(boolean expand) {
-            this.expand = expand;
+        Operation(KemService service) {
+            this.service = service;
         }
 
-        @Override
-        public short decapsulate(PrivateKey key, byte[] ct, short pos, byte[] out, short dest) {
-            return PilotKey.decapsulate(key, expand, ct, pos, out, dest);
+        public final short sharedSecretSize() {
+            return service.sharedSecretSize();
         }
 
-        @Override
-        public short decapsulate(PrivateKey key, byte[] ct, short pos, SecretKey out, short dest, short size) {
-            CryptoException.throwIt(CryptoException.NO_SUCH_ALGORITHM);
-            return 0;
+        public final short cipherTextSize() {
+            return service.cipherTextSize();
         }
 
-        @Override
-        public short sharedSecretSize() {
-            return 32;
+        public final short encapsulate(byte[] key, short off, short len, byte[] ct, short pos, byte[] out, short dest) {
+            return service.send(service.read(key, off, len), ct, pos, service.output(out, dest));
         }
 
-        @Override
-        public short cipherTextSize() {
-            return 1088;
+        public final short encapsulate(byte[] key, short off, short len, byte[] ct, short pos, SecretKey out, short from, short to) {
+            return service.send(service.read(key, off, len), ct, pos, service.output(out, from, to));
+        }
+
+        public final short encapsulate(PublicKey key, byte[] ct, short pos, byte[] out, short dest) {
+            return service.send(service.read(key), ct, pos, service.output(out, dest));
+        }
+
+        public final short encapsulate(PublicKey key, byte[] ct, short pos, SecretKey out, short from, short to) {
+            return service.send(service.read(key), ct, pos, service.output(out, from, to));
+        }
+
+        public final short decapsulate(PrivateKey key, byte[] ct, short pos, byte[] out, short dest) {
+            return service.receive(key, ct, pos, service.output(out, dest));
+        }
+
+        public final short decapsulate(PrivateKey key, byte[] ct, short pos, SecretKey out, short from, short to) {
+            return service.receive(key, ct, pos, service.output(out, from, to));
+        }
+    }
+
+    private static final class Sender extends Operation implements Encapsulator {
+        Sender(KemService service) {
+            super(service);
+        }
+    }
+
+    private static final class Receiver extends Operation implements Decapsulator {
+        Receiver(KemService service) {
+            super(service);
+        }
+    }
+
+    private static final class Both extends Operation implements Encapsulator, Decapsulator {
+        Both(KemService service) {
+            super(service);
         }
     }
 }

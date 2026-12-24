@@ -132,6 +132,9 @@ def report(apis, runtime, supported, exports):
         owner = key.partition(".")[0].replace("$", ".")
         symbol = f"[`{key}`][{owner}]" if first != "host" else f"`{key}`"
         evidence = "Open"
+        if key.startswith(("javacard/security/KeyAgreement.ALG_EC_BDH_", "javacard/security/Signature.SIG_CIPHER_ECSDSA",
+                           "javacardx/security/bdh/")):
+            evidence = "[Declaration only](Compatibility.md#preview-coverage)"
         for prefix, case in (("javacard/framework/SensitiveArrays.isIntegritySensitiveArraysSupported(", "Sensitive"),
                              ("javacard/security/MessageDigest.ALG_SHA3_256:", "Digest"),
                              ("javacard/framework/JCSystem.isArrayView(", "View"),

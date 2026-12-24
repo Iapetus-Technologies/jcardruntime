@@ -16,18 +16,31 @@ On 24 December 2026, the [stable fixture](../scripts/reference/Probe.java) ran a
 
 Instructions 01 and 02 return the count and transaction depth. Instruction 03 returns the restored array byte (`2A`) and the monotonic counter, which advances through each abort. This comparison covers a small stable program. Transport faults, the separate allocation vector and preview operations remain independent test cases.
 
-### PQC pilot
+### PQC verification
 
-On 24 December 2026 the [preview probe](../scripts/reference/pqc/Probe.java) passed as class files in JCardRuntime on JDK 17 with Bouncy Castle 1.87 and as a CAP in Oracle Simulator 26.1. Both used the same SDK 26.1 full-preview source. The separate [JDK 25 host](../scripts/reference/Pilot.java) used its built-in providers and exchanged APDUs in chunks of at most 200 data bytes. The JCardRuntime CLI and its providers stay off the host class path.
+On 24 December 2026 the [preview probe](../scripts/reference/pqc/Probe.java) passed as class files in JCardRuntime on JDK 17 with Bouncy Castle 1.87 and as a CAP in Oracle Simulator 26.1. The runner builds three pairs of parameter sets from the same SDK 26.1 full-preview source and installs each on fresh simulators. The separate [JDK 25 host](../scripts/reference/Pilot.java) used its built-in providers and exchanged APDUs in chunks of at most 200 data bytes. The JCardRuntime CLI and its providers stay off the host class path.
 
 | Case | JCardRuntime | Oracle 26.1 | Independent check |
 |---|---|---|---|
-| ML-KEM-768 generated key | Passed | Passed | Host imported the 1,184-byte raw public key and encapsulated. SHA-256 of the 32-byte secret matched after applet decapsulation of the 1,088-byte ciphertext. |
+| ML-KEM-512/768/1024 | Passed | Passed | JDK 25 and the applet each encapsulated to the other side’s raw public key. Both directions produced matching SHA-256 confirmations of the 32-byte secret. |
 | ML-KEM-768 seed | Passed | Passed | The 64-byte input d followed by z from [NIST ACVP case 26](https://github.com/usnistgov/ACVP-Server/blob/c719d09ba78c58c8a2083f0967c23fafb2e088bc/gen-val/json-files/ML-KEM-keyGen-FIPS203/internalProjection.json) produced the expected public-key SHA-256 digest and the same encoding on repeat. The derived key also passed encapsulation and confirmation. |
-| ML-DSA-65 generated key | Passed | Passed | Host imported the 1,952-byte public key, verified a 3,309-byte signature on an 801-byte message and rejected an altered message. |
-| Key size queries | Passed | Passed | Expanded KEM, expanded DSA and seed KEM returned 768, 65 and 768. |
+| ML-DSA-44/65/87 | Passed | Passed | Host imported each public key, verified an ordinary signature on an 801-byte message and rejected an altered message. |
+| Key size queries | Passed | Passed | Each applet reported its selected KEM and DSA sizes and the matching KEM seed key size. |
 
-The [simulator tests](../simulator/src/test/java/pro/javacard/engine/JavaCardVersionTest.java) also cover ML-DSA-65 private seed expansion, external μ, modified μ, wrong length and key clearing. These cases still need independent vectors. See [pilot limits](Compatibility.md#pilot-limits).
+The [simulator tests](../simulator/src/test/java/pro/javacard/engine/JavaCardVersionTest.java) cover all four ML-DSA selectors at all three sizes. Seed signing, context, external μ, OneShot, SecretKey destinations and [DHKEM](Compatibility.md#classical-dhkem) currently have local test evidence. See [preview limits](Compatibility.md#preview-coverage).
+
+### Preview measurements
+
+Run `bash scripts/reference/measure.sh` on Linux after packaging. These results used JDK 17, a fresh JVM per row and representation, a 32–256 MiB heap, ten warm-up APDUs and the median of 31 timed APDUs. Each operation uses an existing key to decapsulate a ciphertext or sign a 64-byte message. The clock includes simulator dispatch and excludes setup. Peak RSS comes from Linux VmHWM and includes the whole process, startup and key generation. Shared host load and garbage collection affect both measurements.
+
+| Private operation | Expanded ms | Seed ms | Expanded peak KiB | Seed peak KiB |
+|---|---:|---:|---:|---:|
+| ML-KEM-512 | 3.307 | 2.952 | 96672 | 95220 |
+| ML-KEM-768 | 3.585 | 4.733 | 98196 | 97960 |
+| ML-KEM-1024 | 3.238 | 4.292 | 98236 | 98464 |
+| ML-DSA-44 | 3.412 | 4.051 | 95836 | 96572 |
+| ML-DSA-65 | 3.704 | 4.738 | 95968 | 98708 |
+| ML-DSA-87 | 4.150 | 4.087 | 97828 | 98140 |
 
 ### Reproduce the run
 
@@ -45,11 +58,13 @@ The job uses Maven's default local repository. [cache-jcdk.sh](../scripts/cache-
 | Stable 3.1 | `-target 3.1.0` | Converted, verified, installed and executed |
 | Stable 3.2 | `-target 3.2.0` | Converted, verified, installed and executed |
 | Final preview | `-enable-preview final` | Converted and verified with a BDHKeyAgreement type reference |
-| Full preview | `-enable-preview all` | Converted, verified, installed and executed the PQC probe |
+| Full preview | `-enable-preview all` | Converted, verified, installed and executed three builds of the PQC probe |
 
-Each variant has its own API class path and output directory. Hosted JDK 25 verification uses `--tools-only` to run both stable builds and the PQC probe against JCardRuntime and check all four CAPs. The local comparison adds execution on Oracle.
+Each variant has its own API class path and output directory. Hosted JDK 25 verification uses `--tools-only` to run both stable builds and the PQC probe against JCardRuntime and check all six CAPs. The local comparison adds execution on Oracle.
 
 ### Build and migration evidence
+
+For phase 5, Linux CI-mode builds on JDK 17 and 25 each passed 346 of 347 simulator tests. Both skipped the physical reader. A separate JDK 21 run passed the five-curve DHKEM test. The packaged CLI passed all twelve stable Java Card and GlobalPlatform combinations.
 
 For phase 4, Linux CI-mode builds on JDK 17 and 25 each passed 340 of 341 simulator tests. The physical-reader case was skipped because no reader was configured.
 
@@ -82,4 +97,4 @@ Comparison source [Licel jCardSim e5bafab3](https://github.com/licel/jcardsim/tr
 
 1. Establish a stable baseline with a minimal applet, then compare interrupted APDUs and recovery using the [runtime test plan](../ROADMAP.md#1-improve-the-development-simulator). Record any transport faults the reference harness cannot reproduce.
 2. Compare the [API inputs](../ROADMAP.md#api-inventory-for-all-stages) for each SDK and verify target rejection when updating the preview.
-3. Repeat the [ML-KEM-768 and ML-DSA-65 pilot](../ROADMAP.md#3-pilot-array-views-and-the-pqc-preview). Require separate API, lifecycle, interoperability and multi-buffer APDU results before advertising support.
+3. Repeat [all six parameter sets](../ROADMAP.md#5-expand-the-261-preview). Require separate API, lifecycle, interoperability and multi-buffer APDU results before advertising support.

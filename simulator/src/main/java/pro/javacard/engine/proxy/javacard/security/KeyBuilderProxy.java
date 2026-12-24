@@ -111,8 +111,8 @@ public class KeyBuilderProxy {
         if (key instanceof pro.javacard.engine.core.GenericKey generic) {
             return generic.memory();
         }
-        if (key instanceof pro.javacard.engine.pqc.PilotKey) {
-            return javacard.framework.JCSystem.MEMORY_TYPE_PERSISTENT;
+        if (key instanceof pro.javacard.engine.pqc.PilotKey pqc) {
+            return pqc.memory;
         }
         if (key instanceof KeyWithParameters ours) {
             return ours.getMemoryType();

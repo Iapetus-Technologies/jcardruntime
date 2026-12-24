@@ -15,6 +15,7 @@ import javacard.security.KeyAgreement;
  */
 public class KeyAgreementProxy {
     public static final byte ALG_XDH = 8;
+    public static final byte ALG_EC_BDH_SECP256R1 = 11;
 
     public static final KeyAgreement getInstance(byte algorithm, boolean externalAccess) throws CryptoException {
         pro.javacard.engine.core.AppletApi.checkIdentifier("javacard/security/KeyAgreement", "ALG_", algorithm);

@@ -28,7 +28,7 @@ public class OracleClient {
                     .load(pkg, com.oracle.javacard.ams.config.CAPFile.from(args[2]).getBytes()).install(pkg, app, app).close();
             new APDUScript().append(deploy).run(channel, command -> command, r -> r.getSW() != 0x9000);
             if (args[3].equals("pqc")) {
-                new Pilot(command -> channel.transmit(new CommandAPDU(command)).getBytes()).run();
+                new Pilot(command -> channel.transmit(new CommandAPDU(command)).getBytes(), args, 4).run();
                 return;
             }
             var hex = HexFormat.of();

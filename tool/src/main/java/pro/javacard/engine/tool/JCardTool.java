@@ -143,7 +143,9 @@ public class JCardTool {
             if (options.has(OPT_CAPABILITIES)) {
                 System.out.println("jcard.capabilities.v1 " + SessionEvents.runtime(version)
                         + " targets=3.0.4,3.0.5,3.1,3.2 gp=current,api-1.6,api-1.8 scp=scp03-s16,scp03-s8,scp02"
-                        + " default=3.0.5 partial=true channels=1..20 preview=none,final,all pqc=ML-KEM-768,ML-DSA-65 records=jcard.session.v1,jcard.event.v1");
+                        + " default=3.0.5 partial=true channels=1..20 preview=none,final,all pqc=ML-KEM-512,ML-KEM-768,ML-KEM-1024,ML-DSA-44,ML-DSA-65,ML-DSA-87"
+                        + " dhkem=" + (Runtime.version().feature() >= 21 ? "P256,P384,P521,X25519,X448" : "none")
+                        + " records=jcard.session.v1,jcard.event.v1");
                 return;
             }
             if (options.has(OPT_VERSION)) {

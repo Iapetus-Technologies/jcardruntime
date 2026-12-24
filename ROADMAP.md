@@ -6,7 +6,7 @@ JCardRuntime runs JVM class files for Java Card applet development and IDE debug
 
 The [JCardEngine baseline](CHANGELOG.md#jcardengine-baseline--29-november-2026) already provided a Java Card 3.0.5 simulator, CLI, trace plugin, virtual readers and GlobalPlatform management with SCP02 and SCP03.
 
-As of 24 December 2026, the completed changes below are available in the development build. The [change log](CHANGELOG.md) gives the dated history and test results. Sections 1 through 4 record completed milestones. Section 5 is next.
+As of 24 December 2026, the completed changes below are available in the development build. The [change log](CHANGELOG.md) gives the dated history and test results. Sections 1 through 5 record completed milestones. Section 6 covers release preparation.
 
 | Area | Completed since the fork | Remaining work |
 |---|---|---|
@@ -15,12 +15,12 @@ As of 24 December 2026, the completed changes below are available in the develop
 | Applet lifecycle | Fixed cleanup after failed registration and refused selection. Added per-channel selection and final deselection cleanup. Tested [retry, removal and transient state](notes/Compatibility.md#installation-and-ownership). | Verify default applet selection and multiple interfaces. |
 | Transactions | Added [rollback and commit capacity tracking](notes/Compatibility.md#persistent-transactions) for instrumented fields, array writes and supported atomic operations. Compared view and counter rollback with Oracle. | Compare the [transaction vector](notes/Compatibility.md#transaction-comparison) with physical cards. |
 | Context and memory | Added [array ownership checks and configurable memory budgets](notes/Compatibility.md#context-isolation-and-memory-budgets). Checked shareable boundaries, temporary references and reclamation after package data is released. | Expand coverage of provider-managed storage and uninstrumented helpers. |
-| GlobalPlatform | Added [applet API profiles](notes/Compatibility.md#globalplatform-profiles), card settings, CLI secure channel selection and optional 2.3.1 discovery. | Verify management behavior separately from discovery and implement missing API methods. |
+| GlobalPlatform | Added [applet API profiles](notes/Compatibility.md#globalplatform-profiles), card settings, CLI secure channel selection and optional 2.3.1 discovery. | Verify management behavior separately from discovery and implement missing API methods. [SCP11](#scp11) follows existing secure channel regression tests. |
 | Development tools | Added installation checks, command events and configurable idle timeouts. Added [versioned session records](notes/Tool-Integration.md) and verified install and command breakpoints, resume and reconnect. | Maintain the twelve reader combinations and expand applet behavior coverage. |
-| PQC preview | Added explicit preview selection and [verified ML-KEM-768 and ML-DSA-65](notes/Independent-Verification.md#pqc-pilot) with JDK 25 on both simulators. | Expand parameter sets, operations and lifecycle coverage in section 5. |
+| PQC preview | Added explicit preview selection and [verified all six ML-KEM and ML-DSA parameter sets](notes/Independent-Verification.md#pqc-verification) with JDK 25 on both simulators. | Extend independent verification to contexts, external μ and DHKEM. |
 | Builds and distribution | Added [isolated verification](README.md#verify-the-packaged-simulator), the 12-combination CLI execution test, license and secret scans, and [automated releases](README.md#releases). | Repeat the tests on release candidates and resolve [binary redistribution rights](THIRD-PARTY-NOTICES.md#vendor-api-inputs-requiring-distribution-review). |
 
-**Order of work** — Continue with section 5 and track stable compatibility blockers in section 4. Stable releases can proceed independently of the preview. Apply section 6 to each publication, including the first source push.
+**Order of work** — Prepare the release in section 6 and track stable compatibility blockers in section 4. Advance [SCP11](#scp11) through the parallel GlobalPlatform workstream. Stable releases can proceed independently of the preview. Apply section 6 to each publication, including the first source push.
 
 ## 1. Improve the development simulator
 
@@ -72,9 +72,21 @@ The [generated differences](notes/API-Inventory.md) cover both SDKs, including h
 
 **Milestone** — Select and report management behavior independently of applet API, discovery and secure channel. Reject incompatible combinations with a diagnostic. Publish command-level results per profile and preserve the current defaults.
 
+### SCP11
+
+**Planned after the SCP02 and SCP03 regression checks in item 3 of the GlobalPlatform workstream.** SCP11 is independent of the Java Card 3.2 preview and is outside the release criteria for the current simulator. The CLI currently offers SCP02, SCP03 S8 and SCP03 S16. The default remains SCP03 S16.
+
+Use [GlobalPlatform Amendment F v1.4](https://globalplatform.org/specs-library/secure-channel-protocol-11-amendment-f/) as the reference. Proposed order for the development simulator follows.
+
+1. Define the supported certificate formats, trust anchors, security domain configuration and key lifecycle with disposable credentials. Separate session state by logical channel and test close, reset and failed authentication.
+2. Start with SCP11a and an independent host client. Verify certificate validation, mutual authentication, receipts, secure messaging and clean recovery from rejected commands. Compare sanitized transcripts with an independent implementation.
+3. Evaluate SCP11b and SCP11c individually. Report each verified variant through card settings, CLI capabilities and session records. Reject unimplemented variants without falling back to another protocol.
+
+**Acceptance** requires successful protected management commands, negative tests for untrusted credentials and altered messages, regression coverage for existing channels and documentation of the exact profile and reference client. Keep private keys and session secrets out of events and fixtures.
+
 ## 3. Pilot array views and the PQC preview
 
-**Milestone reached on 24 December 2026.** The [same applet source](scripts/reference/pqc/Probe.java) passed on JCardRuntime as JVM classes and on Oracle Simulator 26.1 as a converted CAP. See [independent results](notes/Independent-Verification.md#pqc-pilot) and [supported operations](notes/Compatibility.md#pilot-limits).
+**Milestone reached on 24 December 2026.** The [same applet source](scripts/reference/pqc/Probe.java) passed on JCardRuntime as JVM classes and on Oracle Simulator 26.1 as a converted CAP. See [independent results](notes/Independent-Verification.md#pqc-verification) and [supported operations](notes/Compatibility.md#preview-coverage).
 
 | Experiment | Result |
 |---|---|
@@ -82,7 +94,7 @@ The [generated differences](notes/API-Inventory.md) cover both SDKs, including h
 | Provider and transport | The existing Bouncy Castle 1.87 dependency provides public APIs for expanded and seed keys, ML-KEM-768 decapsulation and ML-DSA-65 signing and verification. JDK 25 verified both operations across multiple APDUs. External μ passed a simulator round trip. |
 | [Array views](https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacard/framework/JCSystem.html) | Byte arrays retain JVM type and length. Instrumented indexing and Util operations resolve to the original storage. Tests cover overlap, permissions, rollback, temporary storage and a recipient in another context. |
 
-**Revised scope.** Keep the byte subset for the first development release. Section 4 needs two separate view tasks, extending primitive array instrumentation and auditing API calls that consume arrays. The provider evaluation is complete. Section 5 can start with key lifecycle and negative fixtures for the two pilot parameter sets before expanding to the other four. Schedule independent external μ vectors and complete operation coverage separately.
+Sections 4 and 5 record the follow-up work on primitive views, provider integration and independent verification.
 
 ## 4. Expand stable Java Card 3.1 and 3.2 coverage
 
@@ -99,20 +111,16 @@ The [generated differences](notes/API-Inventory.md) cover both SDKs, including h
 
 ## 5. Expand the 26.1 preview
 
-Track BDH and ECSDSA separately under Oracle’s final preview. Test their availability in both preview selections and rejection on stable targets. Report the implemented subset for each selection.
+**Completed 24 December 2026 for the six ML-KEM and ML-DSA parameter sets.** The [independent comparison](notes/Independent-Verification.md#pqc-verification) exercised each set on JCardRuntime and Oracle Simulator 26.1 with a separate JDK 25 verifier. The [compatibility guide](notes/Compatibility.md#preview-coverage) lists the remaining verification work and unsupported variants.
 
-Expand the section 3 probe against the [PQC key factory](https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacardx/security/pqc/PQCKeyFactory.html), [KEM API](https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacardx/crypto/kem/KEM.html) and [Signature API](https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacard/security/Signature.html).
-
-| Feature | Required coverage for the stated preview scope |
-|---|---|
-| Module-lattice keys | ML-KEM-512/768/1024 and ML-DSA-44/65/87. Test PQCKeyFactory and legacy KeyPair generation, private seed and expanded representations, public derivation, EncodableKey import/export, initialized state, clearing and regeneration. Exercise transaction abort, interruption and reset according to each contract. |
-| ML-KEM | Test encapsulation, decapsulation, combined mode and MODE_EXPAND. Check returned interfaces, correct output lengths, supported key forms and interoperability in both directions. Preserve provider implicit rejection behavior for invalid same-length ciphertexts. Test API length errors separately. |
-| ML-DSA | Test all four combinations of original message or external 64-byte μ and ordinary or seed-expanding operation. Use the specified null digest and padding selectors. Cover Signature and applicable OneShot operations, context handling, initialization, reuse, multipart restrictions and verification failure. External μ is distinct from a general prehash mode. |
-| DHKEM | Oracle includes this classical mechanism in the same preview. Schedule P-256, P-384, P-521, X25519 and X448 after ML-KEM. Check legacy EC and XEC forms where allowed. Report coverage per curve. |
-
-Use disposable test keys. Clear owned mutable material and invalidate cached expansions on replacement, clear and applicable lifecycle events. Avoid secret-bearing traces and fixtures. Document JVM and provider limits on guaranteed erasure. Measure peak memory and latency for each representation and the largest parameter sets.
-
-**Milestone** — All six ML-KEM and ML-DSA parameter sets pass the claimed operations with independent verification. Publish separate status for DHKEM and any outstanding preview variants.
+| Workstream | Delivered | Remaining evidence |
+|---|---|---|
+| Module-lattice keys | PQCKeyFactory and KeyPair generation, seed expansion, public derivation, import and export, clearing, regeneration, transaction abort, interrupted command and reset tests. | Validate additional malformed imports and mid-operation power loss on reference devices. |
+| ML-KEM-512, 768 and 1024 | Both directions with JDK 25. Tested separate and combined interfaces, seed expansion, encoded and object keys, array and selected SecretKey outputs, length errors and provider implicit rejection. | Compare SecretKey destinations and failure codes with additional implementations. |
+| ML-DSA-44, 65 and 87 | Independently verified ordinary signatures. Tested all four selectors, OneShot, multipart messages, context handling, external μ, reuse and negative cases locally. | Add independent external μ and context vectors. |
+| DHKEM | P-256, P-384, P-521, X25519 and X448 round trips on JDK 21 and 25. JDK 17 reports unavailable. | Obtain independent per-curve interoperability evidence. |
+| Final preview | Checked BDH and ECSDSA declarations and rejection behavior across profiles. | Implement BDH and both ECSDSA variants when provider and reference coverage are available. |
+| Resource use | [Measured](notes/Independent-Verification.md#preview-measurements) latency and peak process memory for both private key forms at each size. | Repeat on target deployment hosts. |
 
 ## 6. Prepare a release
 

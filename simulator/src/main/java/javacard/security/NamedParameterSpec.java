@@ -44,7 +44,8 @@ public class NamedParameterSpec implements AlgorithmParameterSpec {
                 || name >= BRAINPOOLP192R1 && name <= BRAINPOOLP512T1)) {
             return new NamedParameterSpec(name);
         }
-        if (Simulator.currentPreview() != Preview.ALL || name != ML_KEM_768 && name != ML_DSA_65) {
+        if (Simulator.currentPreview() != Preview.ALL || !(name >= ML_KEM_512 && name <= ML_KEM_1024
+                || name >= ML_DSA_44 && name <= ML_DSA_87)) {
             CryptoException.throwIt(CryptoException.NO_SUCH_ALGORITHM);
         }
         return new NamedParameterSpec(name);

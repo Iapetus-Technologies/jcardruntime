@@ -4,7 +4,7 @@ All three projects run applet classes on the JVM. This comparison focuses on wha
 
 - **Choose jCardSim** for embedded JUnit tests, APDU scripts or experiments with ML-KEM and ML-DSA today. Its PQC build is a separate choice. Budget separately for GlobalPlatform if you need it.
 - **Choose JCardEngine** for a Java Card 3.0.5 workflow that needs integrated GlobalPlatform management, virtual readers and applet tracing, particularly if you already use its build and tooling.
-- **Choose JCardRuntime** to test the same applet against several API boundaries, reproduce card settings or debug long-running APDUs in an IDE. Check the required methods first. The 3.1 and 3.2 targets have partial implementations.
+- **Choose JCardRuntime** to test the same applet against several API boundaries, run all six ML-KEM and ML-DSA parameter sets with integrated GlobalPlatform management, reproduce card settings or debug long-running APDUs in an IDE. Check the required methods first. The 3.1 and 3.2 targets have partial implementations.
 
 ## What each test stage covers
 
@@ -57,7 +57,7 @@ Use the matching SDK to compile each fixture. An API ceiling can reject a newer 
 | Restrict an applet to 3.0.4 | Per-card restriction unverified | Fixed 3.0.5 API | Checks references and selected factory identifiers, including SHA3-256 |
 | Stable 3.1 | Dedicated target unverified | Fixed 3.0.5 API | Partial. Includes primitive views, resources, buffers, counters, XEC, EdDSA and HKDF |
 | Stable 3.2 | Selected preview APIs. Stable coverage unverified | Fixed 3.0.5 API | Partial. Channel encoding, byte-array memory query, intermediate SHA-256, TLS labels and configurable RSA |
-| 26.1 PQC preview | Separate `jc-preview` build exposes ML-KEM-512/768/1024 and ML-DSA-44/65/87 | No preview build identified | [Opt-in 3.2 pilot](Independent-Verification.md#pqc-pilot) for ML-KEM-768 and ML-DSA-65 |
+| 26.1 PQC preview | Separate `jc-preview` build exposes ML-KEM-512/768/1024 and ML-DSA-44/65/87 | No preview build identified | [Verified all six sets](Independent-Verification.md#pqc-verification) in the 3.2 full preview. DHKEM round trips on JDK 21 and 25 |
 | `JCSystem.getVersion()` | Classic reports `0x0300` | Fixed `0x0300` | `0x0300` for both 3.0.x targets, `0x0301` for 3.1 and `0x0302` for 3.2 |
 | Logical channels | Basic channel | Basic channel | 1–20 configurable channels with per-channel selection. Encoding query available on 3.2 |
 | Extended APDUs | Checks `ExtendedLength` and processes extended commands | Extended transfers with a segmented buffer | Segmented transfers, 5 KiB echo and [controlled interruption and retry](Compatibility.md#interrupted-transfers) |
@@ -82,7 +82,7 @@ The jCardSim column distinguishes the open-source core from **GP add-on** featur
 | Reject unsupported applet calls at install | Unverified | No selectable GP API check identified | Versioned profiles check references and reject seven known placeholder methods where declared |
 | Registry and security domains | GP add-on provides registry interaction and one issuer domain. Vendor excludes supplementary domains | Issuer and supplementary domains, registry and extradition tests | Same domain and registry workflows with configurable issuer AID |
 | SCP02 and SCP03 | GP add-on advertises both. SCP03 modes unverified | SCP02 and SCP03 S8/S16 via builder | Same modes via builder and `--scp`. Default SCP03 S16 |
-| SCP11a | GP add-on advertises support | No SCP11a configuration | No SCP11a configuration |
+| SCP11a | GP add-on advertises support | No SCP11a configuration | [Planned](../ROADMAP.md#scp11) after SCP02 and SCP03 regression checks |
 | Lifecycle and management commands | GP add-on command coverage unverified | Selected INSTALL, DELETE, GET/SET STATUS, GET/STORE DATA and PUT KEY workflows | Same workflows with provisional instance cleanup and deferred privilege transfer |
 | LOAD command | GP add-on behavior unverified | Reports unsupported. Register classes with the host first | Same host registration workflow |
 | Contactless management | GP add-on coverage unverified | Contactless registry, activation and PPSE tests | Inherited tests plus stricter checks on contactless placeholders |

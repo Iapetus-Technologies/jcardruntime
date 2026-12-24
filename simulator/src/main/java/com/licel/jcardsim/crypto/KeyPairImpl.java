@@ -5,6 +5,7 @@ package com.licel.jcardsim.crypto;
 
 import com.licel.jcardsim.base.Simulator;
 import javacard.security.*;
+import pro.javacard.engine.pqc.PilotKey;
 import org.bouncycastle.crypto.AsymmetricCipherKeyPair;
 import org.bouncycastle.crypto.AsymmetricCipherKeyPairGenerator;
 import org.bouncycastle.crypto.KeyGenerationParameters;
@@ -92,6 +93,10 @@ public final class KeyPairImpl {
         if (params != null) {
             CryptoException.throwIt(CryptoException.NO_SUCH_ALGORITHM);
         }
+        if (publicKey instanceof PilotKey) {
+            PilotKey.generate(null, publicKey, privateKey);
+            return;
+        }
         // only CryptoException may cross the API
         try {
             initEngine();
@@ -120,6 +125,12 @@ public final class KeyPairImpl {
 
     public KeyPairImpl(PublicKey publicKey, PrivateKey privateKey)
             throws CryptoException {
+        if (publicKey instanceof PilotKey || privateKey instanceof PilotKey) {
+            PilotKey.validate(publicKey, privateKey);
+            this.publicKey = publicKey;
+            this.privateKey = privateKey;
+            return;
+        }
         if (publicKey instanceof XECKey || privateKey instanceof XECKey) {
             pro.javacard.engine.core.CurveKey.validate(publicKey, privateKey);
             this.publicKey = publicKey;

@@ -23,6 +23,8 @@ public class SignatureProxy {
     public static final byte SIG_CIPHER_EDDSA_ED448 = 16;
     public static final byte SIG_CIPHER_EDDSAPH_ED25519 = 17;
     public static final byte SIG_CIPHER_EDDSAPH_ED448 = 18;
+    public static final byte SIG_CIPHER_ECSDSA = 19;
+    public static final byte SIG_CIPHER_ECSDSA_OPTIMIZED = 20;
     public static final byte SIG_CIPHER_ML_DSA = 21;
     public static final byte SIG_CIPHER_ML_DSA_EXTERNAL_MU = 22;
     public static final byte SIG_CIPHER_ML_DSA_EXPAND_SEED = 23;

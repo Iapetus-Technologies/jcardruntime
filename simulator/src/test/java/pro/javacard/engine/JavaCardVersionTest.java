@@ -51,7 +51,9 @@ public class JavaCardVersionTest {
                         %s
                     }
                 }
-                """.formatted(body) + extra + (body.contains("Helper.read") ? """
+                """.formatted(body).replace("import javacardx.apdu.ExtendedLength;",
+                        "import javacardx.apdu.ExtendedLength;" + (api.endsWith("preview.jar")
+                                ? "import javacardx.security.pqc.*; import javacardx.crypto.kem.KEM;" : "")) + extra + (body.contains("Helper.read") ? """
                 class Helper {
                     static byte read(APDU apdu) { return apdu.getLogicalChannelEncoding(); }
                 }
@@ -185,6 +187,262 @@ public class JavaCardVersionTest {
                 """)) {
             runProbe(new JavaCardEngine.Builder().withJavaCardVersion(JC_3_2).withPreview(Preview.ALL)
                     .withClassLoader(loader).build(), loader, 0x9000);
+        }
+    }
+
+    private static void previewProbe(String body) throws Exception {
+        try (var loader = compile(Path.of("target/imports/preview.jar"), body)) {
+            runProbe(new JavaCardEngine.Builder().withJavaCardVersion(JC_3_2).withPreview(Preview.ALL)
+                    .withClassLoader(loader).build(), loader, 0x9000);
+        }
+    }
+
+    @Test
+    public void previewKeys() throws Exception {
+        previewProbe("""
+                short z = 0;
+                for (short name : new short[]{1281,1282,1283,1793,1794,1795}) {
+                    PublicKey pub = (PublicKey) PQCKeyFactory.buildKey(name,z);
+                    PrivateKey seed = (PrivateKey) PQCKeyFactory.buildKey(name,(short)0xc000);
+                    PrivateKey priv = (PrivateKey) PQCKeyFactory.buildKey(name,KeyBuilder.ATTR_PRIVATE);
+                    if (priv.isInitialized()) ISOException.throwIt((short)0x6f01);
+                    new KeyPair(pub,seed).genKeyPair();
+                    PQCKeyFactory.generateKeyPair(seed,null,priv);
+                    for (Key key : new Key[]{pub,seed,priv}) {
+                        EncodableKey enc = (EncodableKey) key;
+                        short n = enc.getEncodingLength();
+                        if (enc.getEncoded(data,(short)3) != n+3) ISOException.throwIt((short)0x6f02);
+                        JCSystem.beginTransaction();
+                        key.clearKey();
+                        JCSystem.abortTransaction();
+                        if (!key.isInitialized()) ISOException.throwIt((short)0x6f03);
+                        key.clearKey();
+                        JCSystem.beginTransaction();
+                        enc.setEncoded(data,(short)3,n);
+                        JCSystem.abortTransaction();
+                        if (key.isInitialized()) ISOException.throwIt((short)0x6f04);
+                        enc.setEncoded(data,(short)3,n);
+                        try { enc.setEncoded(data,z,(short)(n-1)); ISOException.throwIt((short)0x6f05); }
+                        catch (CryptoException e) { if (e.getReason()!=CryptoException.ILLEGAL_VALUE) throw e; }
+                    }
+                    short n = ((EncodableKey)pub).getEncoded(data,z);
+                    if (priv instanceof MLKEMPrivateKey) {
+                        if (((MLKEMPrivateKey)seed).getPublicKey(data,n)!=2*n
+                            || Util.arrayCompare(data,z,data,n,n)!=0) ISOException.throwIt((short)0x6f06);
+                    }
+                    JCSystem.beginTransaction();
+                    new KeyPair(pub,priv).genKeyPair();
+                    JCSystem.abortTransaction();
+                    ((EncodableKey)pub).getEncoded(data,n);
+                    if (Util.arrayCompare(data,z,data,n,n)!=0) ISOException.throwIt((short)0x6f07);
+                    PQCKeyFactory.generateKeyPair(pub,priv);
+                    ((EncodableKey)pub).getEncoded(data,n);
+                    if (Util.arrayCompare(data,z,data,n,n)==0) ISOException.throwIt((short)0x6f08);
+                    pub.clearKey(); seed.clearKey(); priv.clearKey();
+                    Util.arrayFillNonAtomic(data,z,(short)data.length,(byte)0);
+                }
+                """);
+    }
+
+    @Test
+    public void previewKem() throws Exception {
+        previewProbe("""
+                short z = 0;
+                for (short name = 1281; name <= 1283; name++) {
+                    NamedParameterSpec spec = NamedParameterSpec.getInstance(name);
+                    PublicKey pub = (PublicKey) PQCKeyFactory.buildKey(name,z);
+                    PrivateKey seed = (PrivateKey) PQCKeyFactory.buildKey(name,(short)0xc000);
+                    PrivateKey priv = (PrivateKey) PQCKeyFactory.buildKey(name,KeyBuilder.ATTR_PRIVATE);
+                    PQCKeyFactory.generateKeyPair(pub,seed);
+                    PQCKeyFactory.generateKeyPair(seed,pub,priv);
+                    KEM both = KEM.getInstance(KEM.ALG_ML_KEM,spec,(short)0x1003);
+                    KEM.Encapsulator send = (KEM.Encapsulator) both;
+                    KEM.Decapsulator receive = (KEM.Decapsulator) both;
+                    KEM plain = KEM.getInstance(KEM.ALG_ML_KEM,spec,KEM.MODE_DECAPSULATION);
+                    if (plain instanceof KEM.Encapsulator ||
+                        KEM.getInstance(KEM.ALG_ML_KEM,spec,KEM.MODE_ENCAPSULATION) instanceof KEM.Decapsulator)
+                        ISOException.throwIt((short)0x6f11);
+                    short ct = send.encapsulate(pub,data,(short)100,data,z);
+                    if (ct!=send.cipherTextSize() || receive.sharedSecretSize()!=32 ||
+                        receive.decapsulate(seed,data,(short)100,data,(short)32)!=32 ||
+                        Util.arrayCompare(data,z,data,(short)32,(short)32)!=0) ISOException.throwIt((short)0x6f12);
+                    try { ((KEM.Decapsulator)plain).decapsulate(seed,data,(short)100,data,z); ISOException.throwIt((short)0x6f13); }
+                    catch (CryptoException e) { if (e.getReason()!=CryptoException.ILLEGAL_VALUE) throw e; }
+                    data[100] ^= 1;
+                    receive.decapsulate(priv,data,(short)100,data,(short)32);
+                    if (Util.arrayCompare(data,z,data,(short)32,(short)32)==0) ISOException.throwIt((short)0x6f14);
+                    try { receive.decapsulate(priv,data,(short)(data.length-ct+1),data,z); ISOException.throwIt((short)0x6f15); }
+                    catch (ArrayIndexOutOfBoundsException expected) {}
+                    short n = ((EncodableKey)pub).getEncoded(data,(short)2000);
+                    GenericSecretKey g = (GenericSecretKey)KeyBuilder.buildKey(KeyBuilder.TYPE_GENERIC_SECRET,(short)128,false);
+                    AESKey a = (AESKey)KeyBuilder.buildKey(KeyBuilder.TYPE_AES,(short)128,false);
+                    send.encapsulate(data,(short)2000,(short)(n-2000),data,(short)100,g,(short)4,(short)20);
+                    if (receive.decapsulate(priv,data,(short)100,a,(short)4,(short)20)!=16) ISOException.throwIt((short)0x6f16);
+                    g.getKey(data,z); a.getKey(data,(short)16);
+                    if (Util.arrayCompare(data,z,data,(short)16,(short)16)!=0) ISOException.throwIt((short)0x6f17);
+                    try { send.encapsulate(data,z,(short)8,data,z,data,z); ISOException.throwIt((short)0x6f18); }
+                    catch (CryptoException e) { if (e.getReason()!=CryptoException.ILLEGAL_VALUE) throw e; }
+                    try { KEM.getInstance(KEM.ALG_ML_KEM,spec,(short)0x1001); ISOException.throwIt((short)0x6f19); }
+                    catch (CryptoException e) { if (e.getReason()!=CryptoException.ILLEGAL_VALUE) throw e; }
+                    g.clearKey(); a.clearKey(); seed.clearKey(); priv.clearKey();
+                    Util.arrayFillNonAtomic(data,z,(short)data.length,(byte)0);
+                }
+                """);
+    }
+
+    @Test
+    public void previewSignatures() throws Exception {
+        previewProbe("""
+                short z = 0, pos = 300, len = 64;
+                for (short name = 1793; name <= 1795; name++) {
+                    PublicKey pub = (PublicKey) PQCKeyFactory.buildKey(name,z);
+                    PrivateKey seed = (PrivateKey) PQCKeyFactory.buildKey(name,(short)0xc000);
+                    PrivateKey priv = (PrivateKey) PQCKeyFactory.buildKey(name,KeyBuilder.ATTR_PRIVATE);
+                    PQCKeyFactory.generateKeyPair(pub,seed);
+                    PQCKeyFactory.generateKeyPair(seed,pub,priv);
+                    for (byte alg=21;alg<=24;alg++) {
+                        Signature sig = Signature.getInstance((byte)0,alg,(byte)0,false);
+                        PrivateKey k = alg>=23 ? seed : priv;
+                        boolean mu = alg==22 || alg==24;
+                        if (mu) {
+                            sig.init(k,Signature.MODE_SIGN);
+                            try { sig.update(data,z,len); ISOException.throwIt((short)0x6f21); }
+                            catch (CryptoException e) { if (e.getReason()!=CryptoException.ILLEGAL_USE) throw e; }
+                        } else {
+                            sig.init(k,Signature.MODE_SIGN,data,z,(short)255);
+                            sig.update(data,z,len);
+                        }
+                        short size = sig.sign(data,z,len,data,pos);
+                        if (size!=sig.getLength()) ISOException.throwIt((short)0x6f22);
+                        if (mu) sig.init(pub,Signature.MODE_VERIFY);
+                        else sig.init(pub,Signature.MODE_VERIFY,data,z,(short)255);
+                        short n = mu ? len : (short)128;
+                        if (!sig.verify(data,z,n,data,pos,size)) ISOException.throwIt((short)0x6f23);
+                        data[pos] ^= 1;
+                        if (sig.verify(data,z,n,data,pos,size)) ISOException.throwIt((short)0x6f24);
+                        Signature.OneShot one = Signature.OneShot.open((byte)0,alg,(byte)0);
+                        one.init(k,Signature.MODE_SIGN);
+                        size = one.sign(data,z,len,data,pos);
+                        one.init(pub,Signature.MODE_VERIFY);
+                        if (!one.verify(data,z,len,data,pos,size)) ISOException.throwIt((short)0x6f25);
+                        one.close();
+                        try { one.getLength(); ISOException.throwIt((short)0x6f26); }
+                        catch (CryptoException e) { if (e.getReason()!=CryptoException.ILLEGAL_USE) throw e; }
+                    }
+                    seed.clearKey(); priv.clearKey();
+                }
+                """);
+    }
+
+    @Test
+    public void dhKem() throws Exception {
+        previewProbe("""
+                short z = 0;
+                short[] ids = {4099,4100,4101,259,516};
+                short[] bits = {256,384,521,255,448};
+                short[] lengths = {65,97,133,32,56};
+                short[] secrets = {32,48,64,32,64};
+                for (short i=0;i<5;i++) {
+                    NamedParameterSpec spec = NamedParameterSpec.getInstance(ids[i]);
+                    KEM both;
+                    try {
+                        both = KEM.getInstance(KEM.ALG_DHKEM,spec,(short)3);
+                    } catch (CryptoException e) {
+                        if (EXPECT_DH || e.getReason()!=CryptoException.NO_SUCH_ALGORITHM) throw e;
+                        continue;
+                    }
+                    if (!EXPECT_DH) ISOException.throwIt((short)0x6f30);
+                    KeyPair pair;
+                    if (i<3) pair = new KeyPair(KeyPair.ALG_EC_FP,bits[i]);
+                    else pair = new KeyPair((PublicKey)KeyBuilder.buildXECKey(spec,KeyBuilder.ATTR_PUBLIC,false),
+                            (PrivateKey)KeyBuilder.buildXECKey(spec,KeyBuilder.ATTR_PRIVATE,false));
+                    pair.genKeyPair();
+                    KEM.Encapsulator send = (KEM.Encapsulator)both;
+                    KEM.Decapsulator receive = (KEM.Decapsulator)both;
+                    short n = send.encapsulate(pair.getPublic(),data,(short)200,data,z);
+                    if (n!=lengths[i] || send.sharedSecretSize()!=secrets[i] ||
+                            receive.decapsulate(pair.getPrivate(),data,(short)200,data,(short)80)!=secrets[i] ||
+                            Util.arrayCompare(data,z,data,(short)80,secrets[i])!=0)
+                        ISOException.throwIt((short)(0x6f31+i));
+                    if (i<3) ((ECPublicKey)pair.getPublic()).getW(data,(short)400);
+                    else ((XECKey)pair.getPublic()).getEncoded(data,(short)400);
+                    send.encapsulate(data,(short)400,n,data,(short)200,data,z);
+                    receive.decapsulate(pair.getPrivate(),data,(short)200,data,(short)80);
+                    if (Util.arrayCompare(data,z,data,(short)80,secrets[i])!=0) ISOException.throwIt((short)0x6f36);
+                    pair.getPrivate().clearKey();
+                    Util.arrayFillNonAtomic(data,z,(short)data.length,(byte)0);
+                }
+                """.replace("EXPECT_DH", Boolean.toString(Runtime.version().feature() >= 21)));
+    }
+
+    @Test
+    public void finalPreviewAlgorithms() throws Exception {
+        try (var loader = compile(Path.of("target/imports/preview-final.jar"), """
+                try {
+                    javacardx.security.bdh.BDHKeyAgreement bdh = (javacardx.security.bdh.BDHKeyAgreement)
+                        KeyAgreement.getInstance(KeyAgreement.ALG_EC_BDH_SECP256R1,false);
+                    ISOException.throwIt((short)0x6f41);
+                } catch (CryptoException e) { if (e.getReason()!=CryptoException.NO_SUCH_ALGORITHM) throw e; }
+                for (byte alg : new byte[]{Signature.SIG_CIPHER_ECSDSA,Signature.SIG_CIPHER_ECSDSA_OPTIMIZED}) {
+                    try { Signature.getInstance(MessageDigest.ALG_SHA_256,alg,(byte)0,false); ISOException.throwIt((short)0x6f42); }
+                    catch (CryptoException e) { if (e.getReason()!=CryptoException.NO_SUCH_ALGORITHM) throw e; }
+                }
+                """)) {
+            for (var target : values()) {
+                var engine = card(target, loader);
+                var applet = probe(loader);
+                expectThrows(IllegalArgumentException.class, () -> engine.installApplet(AID, applet));
+            }
+            for (var preview : new Preview[]{Preview.FINAL, Preview.ALL}) {
+                runProbe(new JavaCardEngine.Builder().withJavaCardVersion(JC_3_2).withPreview(preview)
+                        .withClassLoader(loader).build(), loader, 0x9000);
+            }
+        }
+    }
+
+    @Test
+    public void previewKeyLifetime() throws Exception {
+        try (var loader = compile(Path.of("target/imports/preview.jar"), """
+                if (Keys.values == null) Keys.setup();
+                if (buf[1]==2) {
+                    JCSystem.beginTransaction();
+                    Keys.values[0].clearKey();
+                    ISOException.throwIt((short)0x6f50);
+                }
+                for (short i=0;i<3;i++) {
+                    if (KeyBuilder.getMemoryType(Keys.values[i])!=i) ISOException.throwIt((short)0x6f51);
+                    buf[i] = (byte)(Keys.values[i].isInitialized() ? 1 : 0);
+                }
+                apdu.setOutgoingAndSend((short)0,(short)3);
+                """, """
+                class Keys {
+                    static Key[] values;
+                    static void setup() {
+                        values = new Key[3];
+                        for (byte i=0;i<3;i++) {
+                            short name = NamedParameterSpec.ML_KEM_512;
+                            values[i] = PQCKeyFactory.buildKey(name,(short)(0xc000 | i));
+                            PQCKeyFactory.generateKeyPair((PublicKey)PQCKeyFactory.buildKey(name,i),(PrivateKey)values[i]);
+                        }
+                    }
+                }
+                """)) {
+            var engine = new JavaCardEngine.Builder().withJavaCardVersion(JC_3_2).withPreview(Preview.ALL)
+                    .withClassLoader(loader).build();
+            engine.installApplet(AID, probe(loader));
+            var read = new CommandAPDU(0x80, 1, 0, 0, 3);
+            try (var session = engine.connect("T=1", true)) {
+                assertEquals(session.transmit(AIDUtil.select(AID)).getSW(), 0x9000);
+                assertEquals(session.transmit(read).getData(), new byte[]{1,1,1});
+                assertEquals(session.transmit(new CommandAPDU(0x80, 2, 0, 0)).getSW(), 0x6f50);
+                assertEquals(session.transmit(read).getData(), new byte[]{1,1,1});
+                assertEquals(session.transmit(AIDUtil.select(AID)).getSW(), 0x9000);
+                assertEquals(session.transmit(read).getData(), new byte[]{1,1,0});
+            }
+            try (var session = engine.connect()) {
+                assertEquals(session.transmit(AIDUtil.select(AID)).getSW(), 0x9000);
+                assertEquals(session.transmit(read).getData(), new byte[]{1,0,0});
+            }
         }
     }
 

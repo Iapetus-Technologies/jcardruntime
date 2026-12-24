@@ -48,6 +48,8 @@ public class GeneratedApiTest {
             "javacard/framework/APDU.LC_ENCODING_TYPE_4_TYPE_16",
             "javacard/framework/JCSystem.ATTR_READABLE_VIEW", "javacard/framework/JCSystem.ATTR_WRITABLE_VIEW",
             "javacard/security/KeyBuilder.ATTR_PRIVATE", "javacard/security/KeyBuilder.ATTR_PUBLIC",
+            "javacard/security/KeyAgreement.ALG_EC_BDH_SECP256R1",
+            "javacard/security/Signature.SIG_CIPHER_ECSDSA", "javacard/security/Signature.SIG_CIPHER_ECSDSA_OPTIMIZED",
             "javacard/security/Signature.SIG_CIPHER_EDDSA",
             "javacard/security/Signature.SIG_CIPHER_EDDSAPH",
             "javacard/security/Signature.SIG_CIPHER_EDDSA_ED25519",
@@ -65,7 +67,7 @@ public class GeneratedApiTest {
     public void previewSurface() throws IOException {
         try (var api = new JarFile("target/imports/preview.jar")) {
             for (String type : Set.of("framework/JCSystem", "security/KeyBuilder", "security/Signature",
-                    "security/AlgorithmParameterSpec", "security/NamedParameterSpec", "x/crypto/kem/KEM",
+                    "security/KeyAgreement", "x/security/bdh/BDHKeyAgreement", "security/AlgorithmParameterSpec", "security/NamedParameterSpec", "x/crypto/kem/KEM",
                     "x/crypto/kem/KEM$Decapsulator", "x/crypto/kem/KEM$Encapsulator", "x/security/pqc/PQCKeyFactory",
                     "x/security/pqc/EncodableKey", "x/security/pqc/MLKEMPrivateKey", "x/security/pqc/MLKEMPublicKey",
                     "x/security/pqc/MLDSAPrivateKey", "x/security/pqc/MLDSAPublicKey")) {
@@ -74,7 +76,7 @@ public class GeneratedApiTest {
                     var expected = declarations(new ClassReader(input), false);
                     var host = new ClassReader(Files.readAllBytes(Path.of("target/runtime-classes", name)));
                     var actual = declarations(host, false);
-                    if (Set.of("framework/JCSystem", "security/KeyBuilder", "security/Signature").contains(type)) {
+                    if (Set.of("framework/JCSystem", "security/KeyBuilder", "security/Signature", "security/KeyAgreement").contains(type)) {
                         actual.removeAll(declarations(host, true));
                     }
                     actual.removeAll(expected);

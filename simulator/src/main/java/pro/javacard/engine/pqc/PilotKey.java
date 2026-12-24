@@ -9,37 +9,42 @@ import org.bouncycastle.crypto.params.*;
 
 import java.util.Arrays;
 
+import com.licel.jcardsim.base.ArrayViews;
+import pro.javacard.engine.core.CardStorage;
+
 import static javacard.security.CryptoException.*;
-import static javacard.security.NamedParameterSpec.ML_KEM_768;
 
 public abstract class PilotKey implements EncodableKey {
     private final NamedParameterSpec params;
     final boolean seed;
     private final byte[] material;
-    private boolean initialized;
+    final Suite suite;
+    public final byte memory;
 
-    private PilotKey(NamedParameterSpec params, boolean seed, int length) {
+    private PilotKey(NamedParameterSpec params, short attributes, int length) {
         this.params = params;
-        this.seed = seed;
-        material = new byte[length];
+        suite = Suite.of(params.getName());
+        seed = (attributes & PQCKeyFactory.ATTR_SEED) != 0;
+        memory = (byte) attributes;
+        material = CardStorage.allocate(1 + (seed ? suite.kem == null ? 32 : 64 : length), memory);
     }
 
     private static final class KemPublic extends PilotKey implements MLKEMPublicKey {
-        KemPublic(NamedParameterSpec params) {
-            super(params, false, 1184);
+        KemPublic(NamedParameterSpec params, short attributes) {
+            super(params, attributes, Suite.of(params.getName()).publicBytes);
         }
     }
 
     private static final class KemPrivate extends PilotKey implements MLKEMPrivateKey {
-        KemPrivate(NamedParameterSpec params, boolean seed) {
-            super(params, seed, seed ? 64 : 2400);
+        KemPrivate(NamedParameterSpec params, short attributes) {
+            super(params, attributes, Suite.of(params.getName()).privateBytes);
         }
 
         @Override
         public short getPublicKey(byte[] out, short offset) {
             var key = kem();
             try {
-                return export(key.getPublicKey(), out, offset);
+                return (short) (offset + export(key.getPublicKey(), out, offset));
             } finally {
                 key.destroy();
             }
@@ -47,30 +52,32 @@ public abstract class PilotKey implements EncodableKey {
     }
 
     private static final class DsaPublic extends PilotKey implements MLDSAPublicKey {
-        DsaPublic(NamedParameterSpec params) {
-            super(params, false, 1952);
+        DsaPublic(NamedParameterSpec params, short attributes) {
+            super(params, attributes, Suite.of(params.getName()).publicBytes);
         }
     }
 
     private static final class DsaPrivate extends PilotKey implements MLDSAPrivateKey {
-        DsaPrivate(NamedParameterSpec params, boolean seed) {
-            super(params, seed, seed ? 32 : 4032);
+        DsaPrivate(NamedParameterSpec params, short attributes) {
+            super(params, attributes, Suite.of(params.getName()).privateBytes);
         }
     }
 
     public static PilotKey create(NamedParameterSpec params, short attributes) {
-        boolean kem = params.getName() == ML_KEM_768;
-        if (!kem && params.getName() != NamedParameterSpec.ML_DSA_65) {
-            throwIt(NO_SUCH_ALGORITHM);
-        }
-        if (attributes == 0) {
-            return kem ? new KemPublic(params) : new DsaPublic(params);
-        }
-        boolean seed = attributes == (short) (Short.MIN_VALUE | PQCKeyFactory.ATTR_SEED);
-        if (!seed && attributes != Short.MIN_VALUE) {
+        boolean kem = Suite.of(params.getName()).kem != null;
+        if ((attributes & 0x3FFF) > 2 || attributes >= PQCKeyFactory.ATTR_SEED) {
             throwIt(ILLEGAL_VALUE);
         }
-        return kem ? new KemPrivate(params, seed) : new DsaPrivate(params, seed);
+        if (attributes >= 0) {
+            return kem ? new KemPublic(params, attributes) : new DsaPublic(params, attributes);
+        }
+        return kem ? new KemPrivate(params, attributes) : new DsaPrivate(params, attributes);
+    }
+
+    public static void validate(PublicKey pub, PrivateKey priv) {
+        if (checked(pub).suite != checked(priv).suite) {
+            throwIt(ILLEGAL_VALUE);
+        }
     }
 
     private static PilotKey checked(Key key) {
@@ -81,12 +88,15 @@ public abstract class PilotKey implements EncodableKey {
     }
 
     public static void generate(PrivateKey source, PublicKey pub, PrivateKey priv) {
+        if (source == null && (priv == null || pub == null)) {
+            throw new NullPointerException();
+        }
         var first = checked(source == null ? priv : source);
         var target = priv == null ? null : checked(priv);
         var output = pub == null ? null : checked(pub);
-        if (source == null && pub == null || priv == null && pub == null
-                || output != null && output.getType() != first.getType()
-                || source != null && (!first.seed || target != null && (target.seed || target.getType() != first.getType()))) {
+        if (priv == null && pub == null
+                || output != null && output.suite != first.suite
+                || source != null && (!first.seed || target != null && (target.seed || target.suite != first.suite))) {
             throwIt(ILLEGAL_VALUE);
         }
         boolean kem = first instanceof KemPrivate;
@@ -98,14 +108,14 @@ public abstract class PilotKey implements EncodableKey {
                 first.getEncoded(input, (short) 0);
             }
             if (kem) {
-                var key = new MLKEMPrivateKeyParameters(MLKEMParameters.ml_kem_768, input);
+                var key = new MLKEMPrivateKeyParameters(first.suite.kem, input);
                 try {
                     save(output, target, input, key.getPublicKey(), key.getEncoded());
                 } finally {
                     key.destroy();
                 }
             } else {
-                var key = new MLDSAPrivateKeyParameters(MLDSAParameters.ml_dsa_65, input);
+                var key = new MLDSAPrivateKeyParameters(first.suite.dsa, input);
                 try {
                     save(output, target, input, key.getPublicKey(), key.getEncoded());
                 } finally {
@@ -137,90 +147,89 @@ public abstract class PilotKey implements EncodableKey {
 
     @Override
     public byte getType() {
-        return (byte) (params.getName() == ML_KEM_768 ? 44 : 45);
+        return (byte) (suite.kem != null ? 44 : 45);
     }
 
     @Override
     public short getSize() {
-        return (short) (params.getName() == ML_KEM_768 ? 768 : 65);
+        return suite.size;
     }
 
     @Override
     public short getEncodingLength() {
-        return (short) material.length;
+        return (short) (material.length - 1);
     }
 
     @Override
     public boolean isInitialized() {
-        return initialized;
+        return material[0] != 0;
     }
 
     @Override
     public void clearKey() {
+        Simulator.__beforeArray(material, 0, material.length);
         Arrays.fill(material, (byte) 0);
-        initialized = false;
     }
 
     @Override
     public void setEncoded(byte[] in, short offset, short length) {
-        if (length != material.length) {
+        if (length != getEncodingLength()) {
             throwIt(ILLEGAL_VALUE);
         }
-        Simulator.__checkArray(in);
-        System.arraycopy(in, offset, material, 0, length);
-        initialized = true;
+        var src = ArrayViews.read(in, offset, length);
+        Simulator.__beforeArray(material, 0, material.length);
+        System.arraycopy(src.storage(), src.start(), material, 1, length);
+        material[0] = 1;
     }
 
     @Override
     public short getEncoded(byte[] out, short offset) {
         checkInitialized();
-        return export(material, out, offset);
+        var dest = ArrayViews.write(out, offset, getEncodingLength(), true);
+        System.arraycopy(material, 1, dest.storage(), dest.start(), getEncodingLength());
+        return (short) (offset + getEncodingLength());
     }
 
     static short export(byte[] value, byte[] out, short offset) {
-        Simulator.__checkArray(out);
-        System.arraycopy(value, 0, out, offset, value.length);
+        var dest = ArrayViews.write(out, offset, value.length, true);
+        System.arraycopy(value, 0, dest.storage(), dest.start(), value.length);
         return (short) value.length;
     }
 
     void checkInitialized() {
-        if (!initialized) {
+        if (!isInitialized()) {
             throwIt(UNINITIALIZED_KEY);
         }
     }
 
-    final MLKEMPrivateKeyParameters kem() {
+    private byte[] encoded() {
         checkInitialized();
-        return new MLKEMPrivateKeyParameters(MLKEMParameters.ml_kem_768, material);
+        return Arrays.copyOfRange(material, 1, material.length);
+    }
+
+    final MLKEMPrivateKeyParameters kem() {
+        byte[] bytes = encoded();
+        try {
+            return new MLKEMPrivateKeyParameters(suite.kem, bytes);
+        } catch (IllegalArgumentException e) {
+            throw new CryptoException(ILLEGAL_VALUE);
+        } finally {
+            Arrays.fill(bytes, (byte) 0);
+        }
     }
 
     MLDSAPrivateKeyParameters signingKey() {
-        checkInitialized();
-        return new MLDSAPrivateKeyParameters(MLDSAParameters.ml_dsa_65, material);
+        byte[] bytes = encoded();
+        try {
+            return new MLDSAPrivateKeyParameters(suite.dsa, bytes);
+        } catch (IllegalArgumentException e) {
+            throw new CryptoException(ILLEGAL_VALUE);
+        } finally {
+            Arrays.fill(bytes, (byte) 0);
+        }
     }
 
     MLDSAPublicKeyParameters verificationKey() {
-        checkInitialized();
-        return new MLDSAPublicKeyParameters(MLDSAParameters.ml_dsa_65, material);
-    }
-
-    public static short decapsulate(PrivateKey key, boolean expand, byte[] in, short offset, byte[] out, short dest) {
-        if (!(key instanceof KemPrivate) || checked(key).seed && !expand) {
-            throwIt(ILLEGAL_VALUE);
-        }
-        Simulator.__checkArray(in);
-        byte[] ciphertext = new byte[1088];
-        System.arraycopy(in, offset, ciphertext, 0, ciphertext.length);
-        var params = checked(key).kem();
-        try {
-            byte[] secret = new org.bouncycastle.crypto.kems.MLKEMExtractor(params).extractSecret(ciphertext);
-            try {
-                return export(secret, out, dest);
-            } finally {
-                Arrays.fill(secret, (byte) 0);
-            }
-        } finally {
-            params.destroy();
-        }
+        return new MLDSAPublicKeyParameters(suite.dsa, encoded());
     }
 }

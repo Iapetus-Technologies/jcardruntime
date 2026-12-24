@@ -36,7 +36,12 @@ java -jar tool/target/jcardruntime.jar --jc-version 3.0.5 --gp-profile api-1.8 \
   `none`. Enable the other choices only for 3.2. Map `final` to SDK 26.1
   `api_classic-preview-final.jar` and `all` to `api_classic-preview.jar`.
   Read `preview` and `pqc` from capabilities and record the active `preview`
-  in the session start event. Only `all` enables the [PQC pilot](Compatibility.md#pilot-limits).
+  in the session start event. Only `all` enables the [PQC operations](Compatibility.md#preview-coverage).
+  Parse the comma-separated `pqc` list for all six parameter sets. Read
+  `dhkem` separately for classical curves. JDK 17 reports `none`.
+  Check provider availability before launching a DHKEM applet on JDK 21+.
+  Keep [SCP11](../ROADMAP.md#scp11) unavailable in the secure channel picker
+  until it is advertised by the runtime.
 - Pass arguments separately so paths containing spaces survive. Use `--params`
   for installation data. The `--check` process executes installation and exits.
   A later debug session installs the applet again.

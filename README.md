@@ -23,7 +23,7 @@ then on the intended physical card. See [what each test stage covers](notes/Simu
 The simulator defaults to **Java Card 3.0.5**.
 Each card can target 3.0.4, 3.0.5, 3.1 or 3.2. These targets limit the API
 available to class-file applets. Implementation is partial, especially for
-3.1 and 3.2. The [PQC pilot](#try-the-pqc-pilot) requires explicit selection.
+3.1 and 3.2. The [PQC preview](#try-the-pqc-preview) requires explicit selection.
 
 Compare [jCardSim, JCardEngine and JCardRuntime](notes/Simulator-Comparison.md) for development features, Java Card behavior and GlobalPlatform support.
 
@@ -216,9 +216,11 @@ Using it as the applet compile API would hide source incompatibilities.
 The [compatibility guide](notes/Compatibility.md) explains installation checks,
 runtime restrictions and transaction behavior.
 
-### Try the PQC pilot
+### Try the PQC preview
 
-Select Java Card 3.2 and SDK 26.1 full preview together. From a built checkout, compile and install the [probe](scripts/reference/pqc/Probe.java) with JDK 17 or later.
+Select Java Card 3.2 and SDK 26.1 full preview together. The simulator supports
+ML-KEM-512/768/1024 and ML-DSA-44/65/87 on JDK 17 and later. Classical DHKEM
+requires a JDK 21+ provider. Run `--capabilities` to inspect the host. From a built checkout, compile and install the [probe](scripts/reference/pqc/Probe.java) with JDK 17 or later.
 
 ```sh
 javac -proc:none -cp simulator/target/imports/preview.jar -d target/pilot scripts/reference/pqc/Probe.java
@@ -229,10 +231,12 @@ java -jar tool/target/jcardruntime.jar --jc-version 3.2 --enable-preview all \
 In Java use `new JavaCardEngine.Builder().withJavaCardVersion(JavaCardVersion.JC_3_2).withPreview(Preview.ALL).build()`.
 The default is `Preview.NONE`. `Preview.FINAL` selects the final-preview declaration set
 (`preview-final.jar`) and excludes PQC. All 3.2 selections report `0x0302`.
-See [pilot limits](notes/Compatibility.md#pilot-limits) and the
-[independent operation tests](notes/Independent-Verification.md#pqc-pilot).
+See [preview coverage](notes/Compatibility.md#preview-coverage) and the
+[independent operation tests](notes/Independent-Verification.md#pqc-verification).
 
 ## Choose a GlobalPlatform applet API
+
+See the [SCP11 roadmap](ROADMAP.md#scp11) for planned secure channel support.
 
 Use `--gp-profile` independently of `--jc-version`. The default `current` preserves
 existing behavior. Opt into `api-1.6` for core 1.6 and contactless 1.2 without

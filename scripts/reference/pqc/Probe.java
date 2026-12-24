@@ -9,8 +9,8 @@ import javacardx.crypto.kem.KEM;
 import javacardx.security.pqc.*;
 
 public final class Probe extends Applet {
-    private final byte[] work = new byte[3309];
-    private final byte[] input = new byte[1088];
+    private final byte[] work = new byte[4627];
+    private final byte[] input = new byte[1568];
     private final byte[] secret = JCSystem.makeTransientByteArray((short) 32, JCSystem.CLEAR_ON_DESELECT);
     private final PublicKey kemPub = (PublicKey) PQCKeyFactory.buildKey(NamedParameterSpec.ML_KEM_768, KeyBuilder.ATTR_PUBLIC);
     private final PrivateKey kemPriv = (PrivateKey) PQCKeyFactory.buildKey(NamedParameterSpec.ML_KEM_768, KeyBuilder.ATTR_PRIVATE);
@@ -55,6 +55,16 @@ public final class Probe extends Applet {
         }
         size = 0;
         switch (ins) {
+            case 9:
+                KEM.Encapsulator sender = (KEM.Encapsulator) KEM.getInstance(KEM.ALG_ML_KEM,
+                        NamedParameterSpec.getInstance(NamedParameterSpec.ML_KEM_768), KEM.MODE_ENCAPSULATION);
+                try {
+                    short n = sender.encapsulate(input, (short) 0, used, work, (short) 0, secret, (short) 0);
+                    size = (short) (n + digest.doFinal(secret, (short) 0, (short) 32, work, n));
+                } finally {
+                    Util.arrayFillNonAtomic(secret, (short) 0, (short) secret.length, (byte) 0);
+                }
+                break;
             case 8:
                 size = Util.setShort(work, (short) 0, kemPriv.getSize());
                 size = Util.setShort(work, size, dsaPriv.getSize());

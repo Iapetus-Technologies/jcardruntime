@@ -7,18 +7,18 @@ Counts cover javacard and javacardx classes and their declared public and protec
 
 | SDK | Target | Types | Exact | Gated within exact | Changed | Missing | Host only | Export files |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| 26.0 | 3.0.4 | 81 | 889 | 225 | 8 | 0 | 588 | 15 |
-| 26.0 | 3.0.5 | 104 | 1133 | 289 | 0 | 0 | 352 | 18 |
-| 26.0 | 3.1.0 | 145 | 1372 | 289 | 3 | 81 | 110 | 24 |
-| 26.0 | 3.2.0 | 147 | 1395 | 289 | 6 | 96 | 84 | 24 |
-| 26.0 | preview-final | 148 | 1395 | 289 | 6 | 102 | 84 | 25 |
-| 26.0 | preview | 148 | 1395 | 289 | 6 | 102 | 84 | 25 |
-| 26.1 | 3.0.4 | 81 | 889 | 225 | 8 | 0 | 588 | 15 |
-| 26.1 | 3.0.5 | 104 | 1133 | 289 | 0 | 0 | 352 | 18 |
-| 26.1 | 3.1.0 | 145 | 1372 | 289 | 3 | 81 | 110 | 24 |
-| 26.1 | 3.2.0 | 147 | 1395 | 289 | 6 | 96 | 84 | 24 |
-| 26.1 | preview-final | 148 | 1395 | 289 | 6 | 102 | 84 | 25 |
-| 26.1 | preview | 157 | 1442 | 289 | 6 | 102 | 37 | 27 |
+| 26.0 | 3.0.4 | 81 | 889 | 225 | 8 | 0 | 600 | 15 |
+| 26.0 | 3.0.5 | 104 | 1133 | 289 | 0 | 0 | 364 | 18 |
+| 26.0 | 3.1.0 | 145 | 1372 | 289 | 3 | 81 | 122 | 24 |
+| 26.0 | 3.2.0 | 147 | 1395 | 289 | 6 | 96 | 96 | 24 |
+| 26.0 | preview-final | 148 | 1400 | 289 | 6 | 97 | 91 | 25 |
+| 26.0 | preview | 148 | 1400 | 289 | 6 | 97 | 91 | 25 |
+| 26.1 | 3.0.4 | 81 | 889 | 225 | 8 | 0 | 600 | 15 |
+| 26.1 | 3.0.5 | 104 | 1133 | 289 | 0 | 0 | 364 | 18 |
+| 26.1 | 3.1.0 | 145 | 1372 | 289 | 3 | 81 | 122 | 24 |
+| 26.1 | 3.2.0 | 147 | 1395 | 289 | 6 | 96 | 96 | 24 |
+| 26.1 | preview-final | 148 | 1400 | 289 | 6 | 97 | 91 | 25 |
+| 26.1 | preview | 157 | 1447 | 289 | 6 | 97 | 44 | 27 |
 
 ## Stable release checks
 
@@ -645,7 +645,7 @@ The symbol links point to the corresponding Oracle class. For older and preview 
 | [`javacard/security/InitializedMessageDigest$OneShot.setInitialDigest([BSS[BSS)V`][javacard/security/InitializedMessageDigest.OneShot] | 3.0.5 | host only | `-` | `1 [javacard/security/CryptoException] null` | both SDKs 3.0.4 | Open |
 | [`javacard/security/InitializedMessageDigest$OneShot.update([BSS)V`][javacard/security/InitializedMessageDigest.OneShot] | 3.0.5 | host only | `-` | `1 [javacard/security/CryptoException] null` | both SDKs 3.0.4 | Open |
 | [`javacard/security/KeyAgreement.ALG_DH_PLAIN:B`][javacard/security/KeyAgreement] | 3.0.5 | host only | `-` | `25 7 null` | both SDKs 3.0.4 | Open |
-| [`javacard/security/KeyAgreement.ALG_EC_BDH_SECP256R1:B`][javacard/security/KeyAgreement] | preview-final | missing | `25 11 null` | `-` | both SDKs preview-final, preview | Open |
+| [`javacard/security/KeyAgreement.ALG_EC_BDH_SECP256R1:B`][javacard/security/KeyAgreement] | preview-final | host only | `-` | `25 11 null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0 | [Declaration only](Compatibility.md#preview-coverage) |
 | [`javacard/security/KeyAgreement.ALG_EC_PACE_GM:B`][javacard/security/KeyAgreement] | 3.0.5 | host only | `-` | `25 5 null` | both SDKs 3.0.4 | Open |
 | [`javacard/security/KeyAgreement.ALG_EC_SVDP_DH:B`][javacard/security/KeyAgreement] | 3.0.4 | changed | `131097 1 null` | `25 1 null` | both SDKs 3.2.0, preview-final, preview | Open |
 | [`javacard/security/KeyAgreement.ALG_EC_SVDP_DHC:B`][javacard/security/KeyAgreement] | 3.0.4 | changed | `131097 2 null` | `25 2 null` | both SDKs 3.2.0, preview-final, preview | Open |
@@ -795,8 +795,8 @@ The symbol links point to the corresponding Oracle class. For older and preview 
 | [`javacard/security/Signature.ALG_AES_CMAC_128:B`][javacard/security/Signature] | 3.0.5 | host only | `-` | `25 49 null` | both SDKs 3.0.4 | Open |
 | [`javacard/security/Signature.SIG_CIPHER_AES_CMAC128:B`][javacard/security/Signature] | 3.0.5 | host only | `-` | `25 10 null` | both SDKs 3.0.4 | Open |
 | [`javacard/security/Signature.SIG_CIPHER_ECDSA_PLAIN:B`][javacard/security/Signature] | 3.0.5 | host only | `-` | `25 9 null` | both SDKs 3.0.4 | Open |
-| [`javacard/security/Signature.SIG_CIPHER_ECSDSA:B`][javacard/security/Signature] | preview-final | missing | `25 19 null` | `-` | both SDKs preview-final, preview | Open |
-| [`javacard/security/Signature.SIG_CIPHER_ECSDSA_OPTIMIZED:B`][javacard/security/Signature] | preview-final | missing | `25 20 null` | `-` | both SDKs preview-final, preview | Open |
+| [`javacard/security/Signature.SIG_CIPHER_ECSDSA:B`][javacard/security/Signature] | preview-final | host only | `-` | `25 19 null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0 | [Declaration only](Compatibility.md#preview-coverage) |
+| [`javacard/security/Signature.SIG_CIPHER_ECSDSA_OPTIMIZED:B`][javacard/security/Signature] | preview-final | host only | `-` | `25 20 null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0 | [Declaration only](Compatibility.md#preview-coverage) |
 | [`javacard/security/Signature.SIG_CIPHER_EDDSA:B`][javacard/security/Signature] | 3.1.0 | host only | `-` | `25 13 null` | both SDKs 3.0.4, 3.0.5 | Open |
 | [`javacard/security/Signature.SIG_CIPHER_EDDSAPH:B`][javacard/security/Signature] | 3.1.0 | host only | `-` | `25 14 null` | both SDKs 3.0.4, 3.0.5 | Open |
 | [`javacard/security/Signature.SIG_CIPHER_EDDSAPH_ED25519:B`][javacard/security/Signature] | 3.2.0 | host only | `-` | `25 17 null` | both SDKs 3.0.4, 3.0.5, 3.1.0 | Open |
@@ -1044,6 +1044,7 @@ The symbol links point to the corresponding Oracle class. For older and preview 
 | [`javacardx/crypto/Cipher.PAD_PKCS1_PSS_EXT_PARAMETERS:B`][javacardx/crypto/Cipher] | 3.2.0 | host only | `-` | `25 23 null` | both SDKs 3.0.4, 3.0.5, 3.1.0 | Open |
 | [`javacardx/crypto/Cipher.getCipherAlgorithm()B`][javacardx/crypto/Cipher] | 3.0.5 | host only | `-` | `1025 [] null` | both SDKs 3.0.4 | Open |
 | [`javacardx/crypto/Cipher.getPaddingAlgorithm()B`][javacardx/crypto/Cipher] | 3.0.5 | host only | `-` | `1025 [] null` | both SDKs 3.0.4 | Open |
+| `javacardx/crypto/kem/KEM$Both` | host | host only | `-` | `48 javacardx/crypto/kem/KEM$Operation [javacardx/crypto/kem/KEM$Encapsulator, javacardx/crypto/kem/KEM$Decapsulator] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
 | [`javacardx/crypto/kem/KEM$Decapsulator`][javacardx/crypto/kem/KEM.Decapsulator] | preview | host only | `-` | `1537 java/lang/Object [] null` | 26.0/3.0.4, 26.0/3.0.5, 26.0/3.1.0, 26.0/3.2.0, 26.0/preview-final, 26.0/preview, 26.1/3.0.4, 26.1/3.0.5, 26.1/3.1.0, 26.1/3.2.0, 26.1/preview-final | Open |
 | [`javacardx/crypto/kem/KEM$Decapsulator.cipherTextSize()S`][javacardx/crypto/kem/KEM.Decapsulator] | preview | host only | `-` | `1025 [] null` | 26.0/3.0.4, 26.0/3.0.5, 26.0/3.1.0, 26.0/3.2.0, 26.0/preview-final, 26.0/preview, 26.1/3.0.4, 26.1/3.0.5, 26.1/3.1.0, 26.1/3.2.0, 26.1/preview-final | Open |
 | [`javacardx/crypto/kem/KEM$Decapsulator.decapsulate(Ljavacard/security/PrivateKey;[BSLjavacard/security/SecretKey;SS)S`][javacardx/crypto/kem/KEM.Decapsulator] | preview | host only | `-` | `1025 [javacard/security/CryptoException] null` | 26.0/3.0.4, 26.0/3.0.5, 26.0/3.1.0, 26.0/3.2.0, 26.0/preview-final, 26.0/preview, 26.1/3.0.4, 26.1/3.0.5, 26.1/3.1.0, 26.1/3.2.0, 26.1/preview-final | Open |
@@ -1056,11 +1057,17 @@ The symbol links point to the corresponding Oracle class. For older and preview 
 | [`javacardx/crypto/kem/KEM$Encapsulator.encapsulate([BSS[BSLjavacard/security/SecretKey;SS)S`][javacardx/crypto/kem/KEM.Encapsulator] | preview | host only | `-` | `1025 [javacard/security/CryptoException] null` | 26.0/3.0.4, 26.0/3.0.5, 26.0/3.1.0, 26.0/3.2.0, 26.0/preview-final, 26.0/preview, 26.1/3.0.4, 26.1/3.0.5, 26.1/3.1.0, 26.1/3.2.0, 26.1/preview-final | Open |
 | [`javacardx/crypto/kem/KEM$Encapsulator.encapsulate([BSS[BS[BS)S`][javacardx/crypto/kem/KEM.Encapsulator] | preview | host only | `-` | `1025 [javacard/security/CryptoException] null` | 26.0/3.0.4, 26.0/3.0.5, 26.0/3.1.0, 26.0/3.2.0, 26.0/preview-final, 26.0/preview, 26.1/3.0.4, 26.1/3.0.5, 26.1/3.1.0, 26.1/3.2.0, 26.1/preview-final | Open |
 | [`javacardx/crypto/kem/KEM$Encapsulator.sharedSecretSize()S`][javacardx/crypto/kem/KEM.Encapsulator] | preview | host only | `-` | `1025 [] null` | 26.0/3.0.4, 26.0/3.0.5, 26.0/3.1.0, 26.0/3.2.0, 26.0/preview-final, 26.0/preview, 26.1/3.0.4, 26.1/3.0.5, 26.1/3.1.0, 26.1/3.2.0, 26.1/preview-final | Open |
-| `javacardx/crypto/kem/KEM$Receiver` | host | host only | `-` | `48 javacardx/crypto/kem/KEM [javacardx/crypto/kem/KEM$Decapsulator] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
-| `javacardx/crypto/kem/KEM$Receiver.cipherTextSize()S` | host | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
-| `javacardx/crypto/kem/KEM$Receiver.decapsulate(Ljavacard/security/PrivateKey;[BSLjavacard/security/SecretKey;SS)S` | host | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
-| `javacardx/crypto/kem/KEM$Receiver.decapsulate(Ljavacard/security/PrivateKey;[BS[BS)S` | host | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
-| `javacardx/crypto/kem/KEM$Receiver.sharedSecretSize()S` | host | host only | `-` | `1 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
+| `javacardx/crypto/kem/KEM$Operation` | host | host only | `-` | `1056 javacardx/crypto/kem/KEM [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
+| `javacardx/crypto/kem/KEM$Operation.cipherTextSize()S` | host | host only | `-` | `17 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
+| `javacardx/crypto/kem/KEM$Operation.decapsulate(Ljavacard/security/PrivateKey;[BSLjavacard/security/SecretKey;SS)S` | host | host only | `-` | `17 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
+| `javacardx/crypto/kem/KEM$Operation.decapsulate(Ljavacard/security/PrivateKey;[BS[BS)S` | host | host only | `-` | `17 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
+| `javacardx/crypto/kem/KEM$Operation.encapsulate(Ljavacard/security/PublicKey;[BSLjavacard/security/SecretKey;SS)S` | host | host only | `-` | `17 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
+| `javacardx/crypto/kem/KEM$Operation.encapsulate(Ljavacard/security/PublicKey;[BS[BS)S` | host | host only | `-` | `17 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
+| `javacardx/crypto/kem/KEM$Operation.encapsulate([BSS[BSLjavacard/security/SecretKey;SS)S` | host | host only | `-` | `17 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
+| `javacardx/crypto/kem/KEM$Operation.encapsulate([BSS[BS[BS)S` | host | host only | `-` | `17 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
+| `javacardx/crypto/kem/KEM$Operation.sharedSecretSize()S` | host | host only | `-` | `17 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
+| `javacardx/crypto/kem/KEM$Receiver` | host | host only | `-` | `48 javacardx/crypto/kem/KEM$Operation [javacardx/crypto/kem/KEM$Decapsulator] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
+| `javacardx/crypto/kem/KEM$Sender` | host | host only | `-` | `48 javacardx/crypto/kem/KEM$Operation [javacardx/crypto/kem/KEM$Encapsulator] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0, preview-final, preview | Open |
 | [`javacardx/crypto/kem/KEM`][javacardx/crypto/kem/KEM] | preview | host only | `-` | `1057 java/lang/Object [] null` | 26.0/3.0.4, 26.0/3.0.5, 26.0/3.1.0, 26.0/3.2.0, 26.0/preview-final, 26.0/preview, 26.1/3.0.4, 26.1/3.0.5, 26.1/3.1.0, 26.1/3.2.0, 26.1/preview-final | Open |
 | [`javacardx/crypto/kem/KEM.ALG_DHKEM:S`][javacardx/crypto/kem/KEM] | preview | host only | `-` | `25 1 null` | 26.0/3.0.4, 26.0/3.0.5, 26.0/3.1.0, 26.0/3.2.0, 26.0/preview-final, 26.0/preview, 26.1/3.0.4, 26.1/3.0.5, 26.1/3.1.0, 26.1/3.2.0, 26.1/preview-final | Open |
 | [`javacardx/crypto/kem/KEM.ALG_ML_KEM:S`][javacardx/crypto/kem/KEM] | preview | host only | `-` | `25 2 null` | 26.0/3.0.4, 26.0/3.0.5, 26.0/3.1.0, 26.0/3.2.0, 26.0/preview-final, 26.0/preview, 26.1/3.0.4, 26.1/3.0.5, 26.1/3.1.0, 26.1/3.2.0, 26.1/preview-final | Open |
@@ -1334,8 +1341,8 @@ The symbol links point to the corresponding Oracle class. For older and preview 
 | [`javacardx/security/SensitiveResult.assertTrue()V`][javacardx/security/SensitiveResult] | 3.0.5 | host only | `-` | `9 [java/lang/SecurityException] null` | both SDKs 3.0.4 | Open |
 | [`javacardx/security/SensitiveResult.assertZero()V`][javacardx/security/SensitiveResult] | 3.0.5 | host only | `-` | `9 [java/lang/SecurityException] null` | both SDKs 3.0.4 | Open |
 | [`javacardx/security/SensitiveResult.reset()V`][javacardx/security/SensitiveResult] | 3.0.5 | host only | `-` | `9 [] null` | both SDKs 3.0.4 | Open |
-| [`javacardx/security/bdh/BDHKeyAgreement`][javacardx/security/bdh/BDHKeyAgreement] | preview-final | missing | `1537 java/lang/Object [] null` | `-` | both SDKs preview-final, preview | Open |
-| [`javacardx/security/bdh/BDHKeyAgreement.generateSecret([BSS[BS[BS[BS)S`][javacardx/security/bdh/BDHKeyAgreement] | preview-final | missing | `1025 [] null` | `-` | both SDKs preview-final, preview | Open |
+| [`javacardx/security/bdh/BDHKeyAgreement`][javacardx/security/bdh/BDHKeyAgreement] | preview-final | host only | `-` | `1537 java/lang/Object [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0 | [Declaration only](Compatibility.md#preview-coverage) |
+| [`javacardx/security/bdh/BDHKeyAgreement.generateSecret([BSS[BS[BS[BS)S`][javacardx/security/bdh/BDHKeyAgreement] | preview-final | host only | `-` | `1025 [] null` | both SDKs 3.0.4, 3.0.5, 3.1.0, 3.2.0 | [Declaration only](Compatibility.md#preview-coverage) |
 | [`javacardx/security/cert/Certificate`][javacardx/security/cert/Certificate] | 3.1.0 | host only | `-` | `1537 java/lang/Object [] null` | both SDKs 3.0.4, 3.0.5 | Open |
 | [`javacardx/security/cert/Certificate.getPublicKey()Ljavacard/security/PublicKey;`][javacardx/security/cert/Certificate] | 3.1.0 | missing | `1025 [javacard/security/CryptoException] null` | `-` | both SDKs 3.1.0, 3.2.0, preview-final, preview | Open |
 | [`javacardx/security/cert/Certificate.getType()S`][javacardx/security/cert/Certificate] | 3.1.0 | host only | `-` | `1025 [] null` | both SDKs 3.0.4, 3.0.5 | Open |
@@ -1555,9 +1562,12 @@ The symbol links point to the corresponding Oracle class. For older and preview 
 [javacardx/crypto/Cipher]: https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacardx/crypto/Cipher.html
 [javacardx/crypto/Cipher.OneShot]: https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacardx/crypto/Cipher.OneShot.html
 [javacardx/crypto/kem/KEM]: https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacardx/crypto/kem/KEM.html
+[javacardx/crypto/kem/KEM.Both]: https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacardx/crypto/kem/KEM.Both.html
 [javacardx/crypto/kem/KEM.Decapsulator]: https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacardx/crypto/kem/KEM.Decapsulator.html
 [javacardx/crypto/kem/KEM.Encapsulator]: https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacardx/crypto/kem/KEM.Encapsulator.html
+[javacardx/crypto/kem/KEM.Operation]: https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacardx/crypto/kem/KEM.Operation.html
 [javacardx/crypto/kem/KEM.Receiver]: https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacardx/crypto/kem/KEM.Receiver.html
+[javacardx/crypto/kem/KEM.Sender]: https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacardx/crypto/kem/KEM.Sender.html
 [javacardx/external/Memory]: https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacardx/external/Memory.html
 [javacardx/external/MemoryAccess]: https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacardx/external/MemoryAccess.html
 [javacardx/framework/event/EventListener]: https://docs.oracle.com/en/java/javacard/3.2/jcapi/api_classic/javacardx/framework/event/EventListener.html

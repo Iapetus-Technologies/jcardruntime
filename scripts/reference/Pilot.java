@@ -14,10 +14,22 @@ public class Pilot {
         byte[] transmit(byte[] command) throws Exception;
     }
     private final Link link;
+    private final int kem, dsa, publicLength, cipherLength, verifyLength, signatureLength;
     private final SecureRandom random = new SecureRandom();
 
-    Pilot(Link link) {
+    Pilot(Link link, String[] args, int start) {
+        this(link, Integer.parseInt(args[start]), Integer.parseInt(args[start + 1]), Integer.parseInt(args[start + 2]),
+                Integer.parseInt(args[start + 3]), Integer.parseInt(args[start + 4]), Integer.parseInt(args[start + 5]));
+    }
+
+    Pilot(Link link, int kem, int dsa, int publicLength, int cipherLength, int verifyLength, int signatureLength) {
         this.link = link;
+        this.kem = kem;
+        this.dsa = dsa;
+        this.publicLength = publicLength;
+        this.cipherLength = cipherLength;
+        this.verifyLength = verifyLength;
+        this.signatureLength = signatureLength;
     }
 
     byte[] exchange(CommandAPDU apdu) throws Exception {
@@ -53,7 +65,7 @@ public class Pilot {
     }
 
     void confirm(byte[] publicKey) throws Exception {
-        var pair = KEM.getInstance("ML-KEM-768").newEncapsulator(key("ML-KEM-768", publicKey)).encapsulate();
+        var pair = KEM.getInstance("ML-KEM-" + kem).newEncapsulator(key("ML-KEM-" + kem, publicKey)).encapsulate();
         upload(pair.encapsulation());
         byte[] secret = pair.key().getEncoded();
         try {
@@ -67,7 +79,33 @@ public class Pilot {
 
     void run() throws Exception {
         exchange(new CommandAPDU(HexFormat.of().parseHex("00a4040006f0010203040500")));
-        confirm(result(3, 1184));
+        confirm(result(3, publicLength));
+        var generator = KeyPairGenerator.getInstance("ML-KEM-" + kem);
+        var pair = generator.generateKeyPair();
+        byte[] encoded = pair.getPublic().getEncoded();
+        byte[] raw = Arrays.copyOfRange(encoded, encoded.length - publicLength, encoded.length);
+        if (!pair.getPublic().equals(key("ML-KEM-" + kem, raw))) throw new AssertionError("Public key encoding");
+        upload(raw);
+        byte[] response = result(9, cipherLength + 32);
+        var receiver = KEM.getInstance("ML-KEM-" + kem).newDecapsulator(pair.getPrivate());
+        byte[] secret = receiver.decapsulate(Arrays.copyOf(response, cipherLength)).getEncoded();
+        try {
+            if (!MessageDigest.isEqual(MessageDigest.getInstance("SHA-256").digest(secret),
+                    Arrays.copyOfRange(response, cipherLength, response.length))) {
+                throw new AssertionError("JDK decapsulation confirmation failed");
+            }
+        } finally {
+            Arrays.fill(secret, (byte) 0);
+        }
+        if (kem == 768) checkSeed();
+        checkSignature();
+        if (!Arrays.equals(result(8, 6), new byte[]{(byte) (kem >> 8), 0, 0, (byte) dsa, (byte) (kem >> 8), 0})) {
+            throw new AssertionError("Wrong key sizes");
+        }
+        System.out.println("PQC verified");
+    }
+
+    private void checkSeed() throws Exception {
         // NIST ACVP ML-KEM-keyGen-FIPS203 public test case 26. Input d || z and SHA-256 of ek.
         var hex = HexFormat.of();
         byte[] seed = hex.parseHex("662F991D44C84D2580DD89393968EC2DDD33B905195C3596EC5293CD714F78CB"
@@ -85,23 +123,24 @@ public class Pilot {
         } finally {
             Arrays.fill(seed, (byte) 0);
         }
-        var verifier = Signature.getInstance("ML-DSA-65");
-        verifier.initVerify(key("ML-DSA-65", result(5, 1952)));
+    }
+
+    private void checkSignature() throws Exception {
+        var verifier = Signature.getInstance("ML-DSA-" + dsa);
+        verifier.initVerify(key("ML-DSA-" + dsa, result(5, verifyLength)));
         byte[] message = new byte[801];
         random.nextBytes(message);
         upload(message);
-        byte[] signature = result(6, 3309);
+        byte[] signature = result(6, signatureLength);
         verifier.update(message);
         if (!verifier.verify(signature)) throw new AssertionError("ML-DSA verification failed");
         message[0] ^= 1;
         verifier.update(message);
         if (verifier.verify(signature)) throw new AssertionError("Wrong message accepted");
-        if (!Arrays.equals(result(8, 6), new byte[]{3, 0, 0, 65, 3, 0})) throw new AssertionError("Wrong key sizes");
-        System.out.println("PQC verified");
     }
 
     public static void main(String[] args) throws Exception {
-        var process = new ProcessBuilder(args).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+        var process = new ProcessBuilder(Arrays.copyOfRange(args, 6, args.length)).redirectError(ProcessBuilder.Redirect.DISCARD).start();
         try (var reader = process.inputReader(); var writer = process.outputWriter()) {
             var hex = HexFormat.of();
             new Pilot(command -> {
@@ -109,7 +148,7 @@ public class Pilot {
                 writer.newLine();
                 writer.flush();
                 return hex.parseHex(reader.readLine());
-            }).run();
+            }, args, 0).run();
         } finally {
             process.destroyForcibly();
             process.waitFor();
