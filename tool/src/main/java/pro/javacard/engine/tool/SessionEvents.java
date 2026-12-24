@@ -74,7 +74,8 @@ final class SessionEvents {
         }
         if (sourceFile != null) {
             var source = Path.of(sourceFile);
-            if (source.getFileName() == null || !source.getFileName().toString().equals(info.source) || !Files.isRegularFile(source)
+            Path filename = source.getFileName();
+            if (filename == null || !filename.toString().equals(info.source) || !Files.isRegularFile(source)
                     || Files.getLastModifiedTime(source).toMillis() > connection.getLastModified()) {
                 throw new IllegalArgumentException("Stale or mismatched applet source, rebuild with debug information");
             }
