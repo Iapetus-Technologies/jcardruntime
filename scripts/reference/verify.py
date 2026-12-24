@@ -22,6 +22,13 @@ COMMANDS = ["00a4040006f0010203040500", "8001000002", "8002000002", "8001000002"
 EXPECTED = ["9000", "00009000", "01009000", "01009000", "6d00", "2a019000", "2a029000"]
 
 
+# Check both sides of the ExtendedLength marker using identical wire commands.
+PAYLOAD = bytes(range(256)).hex() * 4
+COMMANDS += ["800400000301020303", "800400000301020302", "8005000001",
+             "80040000000400" + PAYLOAD + "0400", "8002000002"]
+EXPECTED += ["0102039000", "6700", "019000", "6700", "02009000"]
+
+
 def run(*cmd, private=False, **kwargs):
     result = subprocess.run(cmd, capture_output=True, text=True, timeout=45, **kwargs)
     if result.returncode or "[ SEVERE ]" in result.stdout + result.stderr:
@@ -31,11 +38,18 @@ def run(*cmd, private=False, **kwargs):
     return result.stdout
 
 
-def compare(output):
+def compare(output, extended):
     results = [line[7:] for line in output.splitlines() if line.startswith("result=")]
-    if results != EXPECTED:
-        raise RuntimeError(f"Unexpected responses {results}")
-    print("Verified", *results)
+    expected = EXPECTED.copy()
+    if extended:
+        expected[-2] = PAYLOAD + "9000"
+    if len(results) != len(expected):
+        raise RuntimeError(f"Expected {len(expected)} responses, received {len(results)}")
+    for index, (got, want) in enumerate(zip(results, expected)):
+        if got != want:
+            raise RuntimeError(f"APDU {index + 1}: got {len(got)//2} bytes ending {got[-4:]}, "
+                               f"expected {len(want)//2} bytes ending {want[-4:]}")
+    print("Verified", len(results), "APDUs, ExtendedLength =", extended)
 
 
 def convert(root, mode, api, marker, kem=768, dsa=65):
@@ -44,6 +58,8 @@ def convert(root, mode, api, marker, kem=768, dsa=65):
     source = (HERE / ("pqc" if mode == "all" else ".") / "Probe.java").read_text()
     if mode == "all":
         source = source.replace("ML_KEM_768", f"ML_KEM_{kem}").replace("ML_DSA_65", f"ML_DSA_{dsa}")
+    if api == "3.2.0":
+        source = source.replace("extends Applet {", "extends Applet implements javacardx.apdu.ExtendedLength {")
     if marker:
         source = source.replace("private byte count;", "private byte count;\n    private " + marker + " feature;")
         source = source.replace("byte[] b = a.getBuffer();",
@@ -62,7 +78,7 @@ def convert(root, mode, api, marker, kem=768, dsa=65):
     return cap
 
 
-def oracle(root, cap, sim, pqc=None):
+def oracle(root, cap, sim, pqc=None, extended=False):
     for line in (HERE.parents[1] / "notes/oracle-linux-26.1.sha256").read_text().splitlines():
         digest, name = line.split()
         if sha((sim / name).read_bytes()) != digest:
@@ -95,7 +111,7 @@ def oracle(root, cap, sim, pqc=None):
                 raise RuntimeError("Oracle PQC check incomplete")
             print(f"Oracle 26.1 ML-KEM-{pqc[0]} and ML-DSA-{pqc[1]} verified")
         else:
-            compare(output)
+            compare(output, extended)
     finally:
         proc.kill()
         proc.wait()
@@ -132,7 +148,7 @@ with tempfile.TemporaryDirectory() as tmp:
     for target in ("3.1.0", "3.2.0"):
         cp = os.pathsep.join(map(str, [CLI, root / target]))
         run(runtime / "javac", "-proc:none", "-cp", cp, "-d", root / target, HERE / "RuntimeClient.java")
-        compare(run(runtime / "java", "-cp", cp, "RuntimeClient", target, *COMMANDS))
+        compare(run(runtime / "java", "-cp", cp, "RuntimeClient", target, *COMMANDS), target == "3.2.0")
     if args.tools_only:
         raise SystemExit(0)
     J17 = Path(os.environ["JAVA17_HOME"]) / "bin"
@@ -140,6 +156,6 @@ with tempfile.TemporaryDirectory() as tmp:
         raise SystemExit("JAVA17_HOME must select JDK 17")
     sim = Path(os.environ["JC_HOME_SIMULATOR"]).resolve()
     oracle(root, baseline, sim)
-    oracle(root, stable, sim)
+    oracle(root, stable, sim, extended=True)
     for cap, sizes in previews:
         oracle(root, cap, sim, pqc=sizes)

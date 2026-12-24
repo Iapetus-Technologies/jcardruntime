@@ -108,6 +108,20 @@ def prepare(directory, tag, sha, previous=None, inputs=Path(".")):
     return [*assets, sums]
 
 
+def verify_download(tag, assets):
+    """Compare every downloaded release asset with the tested local input, including the manifest."""
+    with tempfile.TemporaryDirectory() as tmp:
+        run("gh", "release", "download", tag, "--dir", tmp)
+        expected = {Path(asset).name: Path(asset) for asset in assets}
+        actual = {item.name: item for item in Path(tmp).iterdir()}
+        if actual.keys() != expected.keys():
+            raise SystemExit("Published release asset list differs from tested inputs")
+        for name, path in expected.items():
+            if hashlib.sha256(path.read_bytes()).digest() != hashlib.sha256(actual[name].read_bytes()).digest():
+                raise SystemExit(f"Published asset differs from tested input: {name}")
+        print(f"Verified {len(actual)} downloaded release assets")
+
+
 def publish():
     ref = os.environ["GITHUB_REF"]
     sha = os.environ["GITHUB_SHA"]
@@ -141,6 +155,12 @@ def publish():
                     if VERSION.fullmatch(t) and not r["draft"] and not r["prerelease"]}
     tags = run("git", "tag", "--merged", sha, "--sort=-version:refname").splitlines()
     previous = next((t for t in tags if t in version_tags), None)
+    if existing:
+        old = revision("refs/tags/" + DEV)
+        if not ancestor(old, sha):
+            raise SystemExit("Refusing to move the development tag backwards or across histories")
+        if old != sha:
+            previous = old
     title = f"JCardRuntime development ({sha[:8]})" if rolling else f"JCardRuntime {tag}"
     url = f"https://github.com/{repo}/blob/{sha}"
     body = (f"**Standalone CLI** — download `jcardruntime.jar` and run `java -jar jcardruntime.jar --version`.\n\n"
@@ -152,9 +172,6 @@ def publish():
     with tempfile.TemporaryDirectory() as tmp:
         assets = prepare(Path(tmp), tag, sha, previous, Path("target/release-input"))
         if existing:
-            old = revision("refs/tags/" + DEV)
-            if not ancestor(old, sha):
-                raise SystemExit("Refusing to move the development tag backwards or across histories")
             if old != sha:
                 run("gh", "api", "--method", "PATCH", f"{api}/git/refs/tags/{DEV}",
                     "-f", f"sha={sha}", "-F", "force=false")
@@ -167,6 +184,7 @@ def publish():
             flags = ["--prerelease", "--latest=false"] if rolling else ["--verify-tag"]
             run("gh", "release", "create", tag, *assets, "--target", sha,
                 "--title", title, "--notes", body, *flags)
+        verify_download(tag, assets)
     print(f"Released {tag} at {sha}")
 
 
@@ -175,10 +193,26 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--preview", type=Path, help="write development assets locally without GitHub")
     mode.add_argument("--set-version", metavar="TAG", help="set project versions in a CI checkout")
+    mode.add_argument("--stage", metavar="TAG", help="stage a versioned release locally without publishing")
+    parser.add_argument("--inputs", type=Path, default=Path("."), help="root of versioned build for --stage")
     mode.add_argument("--publish", action="store_true", help="publish from GitHub Actions")
     args = parser.parse_args()
     if args.publish:
         publish()
+    elif args.stage:
+        if not VERSION.fullmatch(args.stage):
+            parser.error("Expected a vX.Y.Z release tag")
+        if run("git", "status", "--porcelain", "--untracked-files=no"):
+            parser.error("Stage from a clean source revision")
+        dest = Path("target") / ("release-" + args.stage)
+        if dest.exists():
+            parser.error(f"Release directory exists: {dest}")
+        with tempfile.TemporaryDirectory(dir=dest.parent if dest.parent.exists() else ".") as tmp:
+            bundle = Path(tmp) / "bundle"
+            prepare(bundle, args.stage, revision("HEAD"), inputs=args.inputs)
+            dest.parent.mkdir(exist_ok=True)
+            bundle.rename(dest)
+        print(f"Staged local assets in {dest}")
     elif args.set_version:
         set_version(args.set_version)
     else:

@@ -6,7 +6,7 @@ JCardRuntime runs JVM class files for Java Card applet development and IDE debug
 
 The [JCardEngine baseline](CHANGELOG.md#jcardengine-baseline--29-november-2026) already provided a Java Card 3.0.5 simulator, CLI, trace plugin, virtual readers and GlobalPlatform management with SCP02 and SCP03.
 
-As of 24 December 2026, the completed changes below are available in the development build. The [change log](CHANGELOG.md) gives the dated history and test results. Sections 1 through 5 record completed milestones. Section 6 covers release preparation.
+As of 24 December 2026, the completed changes below are available in the development build. The [change log](CHANGELOG.md) gives the dated history and test results. Sections 1 through 5 record the simulator milestones. Section 6 records release preparation for 0.1.0.
 
 | Area | Completed since the fork | Remaining work |
 |---|---|---|
@@ -17,10 +17,10 @@ As of 24 December 2026, the completed changes below are available in the develop
 | Context and memory | Added [array ownership checks and configurable memory budgets](notes/Compatibility.md#context-isolation-and-memory-budgets). Checked shareable boundaries, temporary references and reclamation after package data is released. | Expand coverage of provider-managed storage and uninstrumented helpers. |
 | GlobalPlatform | Added [applet API profiles](notes/Compatibility.md#globalplatform-profiles), card settings, CLI secure channel selection and optional 2.3.1 discovery. | Verify management behavior separately from discovery and implement missing API methods. [SCP11](#scp11) follows existing secure channel regression tests. |
 | Development tools | Added installation checks, command events and configurable idle timeouts. Added [versioned session records](notes/Tool-Integration.md) and verified install and command breakpoints, resume and reconnect. | Maintain the twelve reader combinations and expand applet behavior coverage. |
-| PQC preview | Added explicit preview selection and [verified all six ML-KEM and ML-DSA parameter sets](notes/Independent-Verification.md#pqc-verification) with JDK 25 on both simulators. | Extend independent verification to contexts, external μ and DHKEM. |
+| PQC preview | Added explicit preview selection and [verified all six ML-KEM and ML-DSA parameter sets](notes/Independent-Verification.md#pqc-verification) with JDK 25 on both simulators. | Extend independent signature generation checks to contexts and external μ. |
 | Builds and distribution | Added [isolated verification](README.md#verify-the-packaged-simulator), the 12-combination CLI execution test, license and secret scans, and [automated releases](README.md#releases). | Repeat the tests on release candidates and resolve [binary redistribution rights](THIRD-PARTY-NOTICES.md#vendor-api-inputs-requiring-distribution-review). |
 
-**Order of work** — Prepare the release in section 6 and track stable compatibility blockers in section 4. Advance [SCP11](#scp11) through the parallel GlobalPlatform workstream. Stable releases can proceed independently of the preview. Apply section 6 to each publication, including the first source push.
+**Order of work** — Use section 6 for each publication and track stable compatibility blockers in section 4. Advance [SCP11](#scp11) through the parallel GlobalPlatform workstream. Stable releases can proceed independently of the preview.
 
 ## 1. Improve the development simulator
 
@@ -117,14 +117,28 @@ Sections 4 and 5 record the follow-up work on primitive views, provider integrat
 |---|---|---|
 | Module-lattice keys | PQCKeyFactory and KeyPair generation, seed expansion, public derivation, import and export, clearing, regeneration, transaction abort, interrupted command and reset tests. | Validate additional malformed imports and mid-operation power loss on reference devices. |
 | ML-KEM-512, 768 and 1024 | Both directions with JDK 25. Tested separate and combined interfaces, seed expansion, encoded and object keys, array and selected SecretKey outputs, length errors and provider implicit rejection. | Compare SecretKey destinations and failure codes with additional implementations. |
-| ML-DSA-44, 65 and 87 | Independently verified ordinary signatures. Tested all four selectors, OneShot, multipart messages, context handling, external μ, reuse and negative cases locally. | Add independent external μ and context vectors. |
-| DHKEM | P-256, P-384, P-521, X25519 and X448 round trips on JDK 21 and 25. JDK 17 reports unavailable. | Obtain independent per-curve interoperability evidence. |
+| ML-DSA-44, 65 and 87 | Independently verified ordinary signatures. Tested all four selectors, OneShot, multipart messages, context handling, external μ, reuse and negative cases locally. | Phase 6 verified NIST context and external μ signatures. Extend independent generation coverage. |
+| DHKEM | P-256, P-384, P-521, X25519 and X448 round trips on JDK 21 and 25. JDK 17 reports unavailable. | Phase 6 confirmed both directions with PyHPKE on all five curves. |
 | Final preview | Checked BDH and ECSDSA declarations and rejection behavior across profiles. | Implement BDH and both ECSDSA variants when provider and reference coverage are available. |
 | Resource use | [Measured](notes/Independent-Verification.md#preview-measurements) latency and peak process memory for both private key forms at each size. | Repeat on target deployment hosts. |
 
 ## 6. Prepare a release
 
-**Before publishing source** — Review [credential checks](CONTRIBUTING.md#keeping-credentials-out-of-git), author email visibility and the refs intended for publication. Verify that the public source snapshot excludes historical JARs and that no merge restores that ancestry. Run the history scan before pushing and verify GitHub push protection and branch settings. Preserve attribution and ensure the baseline needed by the [fork notice check](scripts/check-licenses.py) remains available.
+**0.1.0 development release candidate · 24 December 2026.** Local release preparation covers the tested profiles below. Publication is a separate step. The [workflow](.github/workflows/robot.yml) requires three Linux jobs and Windows JDK 17 before publishing on a push. A version tag creates a permanent release. A push to main updates the rolling prerelease.
+
+| Coverage | Candidate evidence and limits |
+|---|---|
+| Java Card | [3.0.4, 3.0.5, 3.1 and 3.2](notes/Compatibility.md#tested-boundaries) use separate API indexes. Default 3.0.5. [Stable release blockers](notes/Compatibility.md#stable-release-blockers) limit compatibility claims. |
+| GlobalPlatform | All twelve combinations of stable Java Card and applet API profiles passed packaged selection, command and reconnect tests. SCP02 and SCP03 S8/S16 remain available. [SCP11](#scp11) is planned. |
+| Preview | All six module-lattice sets passed [Oracle and independent checks](notes/Independent-Verification.md#pqc-verification). NIST context and external μ verification and two-way DHKEM comparisons passed. [Limits](notes/Compatibility.md#preview-coverage) include BDH and ECSDSA. |
+| APDUs | Both stable probes matched Oracle Simulator 26.1 on [twelve commands each](notes/Independent-Verification.md#reference-run), including extended transfer, rejection and recovery. |
+| Migration | Unchanged [jCardSim and JCardEngine samples](notes/Simulator-Comparison.md#can-i-move-an-existing-305-applet) passed with documented marker settings. Keep applet dependencies separate from the host. |
+| Build | Linux JDK 17, 21 and 25 each passed 346 simulator tests. One physical-reader test was skipped per run. All seven versioned JARs matched byte for byte across two clean JDK 17 builds with a populated dependency cache. Windows remains a hosted CI check. |
+| Distribution | [Stage and verify](README.md#releases) the CLI, library, plugin, source archives, notices, release notes and checksums. Preserve the downloaded and verified development build at `91c80047` for rollback. |
+
+### Publication checks
+
+Review the [public history and credentials](CONTRIBUTING.md#keeping-credentials-out-of-git), author identities, intended refs and repository protection settings before a push. Keep the source snapshot free of historical binary ancestry. Preserve the tree used for [fork attribution](scripts/check-licenses.py). Verify the hosted matrix and downloaded files at the tested revision. Retain the previous verified bundle. Use physical hardware before making device-specific claims.
 
 **Open distribution work** — Resolve the [vendor restrictions](THIRD-PARTY-NOTICES.md#vendor-api-inputs-requiring-distribution-review) through explicit permissions or replacement of restricted inputs. Check API classes, exports and generated indexes. Review corresponding source and relinking requirements for GlobalPlatformPro in the standalone CLI. Verify [license materials](THIRD-PARTY-NOTICES.md) against the final artifacts. Verify the published checksums against the tested revision and retain dependency records, compatibility notes and a rollback version. Review the [change log](CHANGELOG.md) and generate release notes against the previous published revision. Local per-target notes depend on build history and may cover a different interval.
 

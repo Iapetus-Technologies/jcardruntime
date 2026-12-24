@@ -2,7 +2,7 @@
 
 ## Reference run
 
-On 24 December 2026, the [stable fixture](../scripts/reference/Probe.java) ran as JVM bytecode on JCardRuntime with JDK 17 and as a converted CAP on Oracle Java Card Simulator 26.1 using the JDK 25 client. We built the fixture separately for 3.1.0 and 3.2.0. Both builds produced the responses below on fresh instances of each simulator. The expected values were fixed in the [reference runner](../scripts/reference/verify.py).
+On 24 December 2026, the [stable fixture](../scripts/reference/Probe.java) ran as JVM bytecode on JCardRuntime with JDK 17 and as a converted CAP on Oracle Java Card Simulator 26.1 using the JDK 25 client. We built the fixture separately for 3.1.0 and 3.2.0. The 3.1 build omits ExtendedLength and the 3.2 build implements it. The marker controls extended APDU acceptance in these fixtures. Each test starts with a fresh applet and runs all twelve commands in order. The expected values were fixed in the [reference runner](../scripts/reference/verify.py).
 
 | Operation | Command | JCardRuntime | Oracle 26.1 |
 |---|---|---|---|
@@ -13,6 +13,13 @@ On 24 December 2026, the [stable fixture](../scripts/reference/Probe.java) ran a
 | Unknown instruction | `807F0000` | `6D00` | `6D00` |
 | Abort view write and increment counter | `8003000002` | `2A019000` | `2A019000` |
 | Repeat in the same session | `8003000002` | `2A029000` | `2A029000` |
+| Short echo | `800400000301020303` | `0102039000` | `0102039000` |
+| Applet rejects insufficient Le | `800400000301020302` | `6700` | `6700` |
+| Send before setting outgoing mode | `8005000001` | `019000` | `019000` |
+| Extended echo | `80040000000400` + bytes 00–FF repeated four times + `0400` | 3.1 returned `6700`. 3.2 echoed 1,024 bytes and `9000` | Same |
+| Recovery after extended command | `8002000002` | `02009000` | `02009000` |
+
+Instruction 04 loops over received segments and sends the complete response. Instruction 05 reports the APDUException reason byte. These checks use the same expected bytes for each simulator.
 
 Instructions 01 and 02 return the count and transaction depth. Instruction 03 returns the restored array byte (`2A`) and the monotonic counter, which advances through each abort. This comparison covers a small stable program. Transport faults, the separate allocation vector and preview operations remain independent test cases.
 
@@ -27,7 +34,28 @@ On 24 December 2026 the [preview probe](../scripts/reference/pqc/Probe.java) pas
 | ML-DSA-44/65/87 | Passed | Passed | Host imported each public key, verified an ordinary signature on an 801-byte message and rejected an altered message. |
 | Key size queries | Passed | Passed | Each applet reported its selected KEM and DSA sizes and the matching KEM seed key size. |
 
-The [simulator tests](../simulator/src/test/java/pro/javacard/engine/JavaCardVersionTest.java) cover all four ML-DSA selectors at all three sizes. Seed signing, context, external μ, OneShot, SecretKey destinations and [DHKEM](Compatibility.md#classical-dhkem) currently have local test evidence. See [preview limits](Compatibility.md#preview-coverage).
+The [simulator tests](../simulator/src/test/java/pro/javacard/engine/JavaCardVersionTest.java) cover all four ML-DSA selectors at all three sizes. Seed signing, OneShot and SecretKey destinations currently have local test evidence. See [preview limits](Compatibility.md#preview-coverage).
+
+### Independent preview vectors
+
+[The vector runner](../scripts/reference/vectors.py) exercises the packaged simulator over extended APDUs. It pins the public [NIST ML-DSA verification inputs](https://github.com/usnistgov/ACVP-Server/tree/c719d09ba78c58c8a2083f0967c23fafb2e088bc/gen-val/json-files/ML-DSA-sigVer-FIPS204) and expected results by SHA-256. It also checks negative offsets, input overrun, short secret output, wrong key type and cleared keys.
+
+| Parameter set | Context case IDs | External μ case IDs |
+|---|---|---|
+| ML-DSA-44 | 1, 3, 7 | 94, 95, 102 |
+| ML-DSA-65 | 32, 43, 44 | 122, 127, 133 |
+| ML-DSA-87 | 63, 65, 73 | 154, 157, 161 |
+
+The 0.1.0 candidate accepted all 18 signatures and rejected all 18 altered signatures on JDK 17 and 25. These vectors cover verification. Independent checks for generating signatures with these options remain open.
+
+On JDK 25, [PyHPKE](https://pypi.org/project/pyhpke/0.6.3/) and the simulator encapsulated to each other's disposable public keys on P-256, P-384, P-521, X25519 and X448. SHA-256 confirmations of each recovered secret matched in both directions. The Python dependency is confined to the optional reference check. Run from the repository root after packaging, with JDK 25 on PATH.
+
+```sh
+python3 scripts/reference/vectors.py
+python3 -m venv target/reference-env
+target/reference-env/bin/python -m pip install pyhpke==0.6.3
+target/reference-env/bin/python scripts/reference/vectors.py --dhkem
+```
 
 ### Preview measurements
 

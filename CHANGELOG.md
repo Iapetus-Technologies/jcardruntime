@@ -184,3 +184,10 @@ Established independent build coordinates, executable, reader identity and plugi
 - Added DHKEM for P-256, P-384, P-521, X25519 and X448 on JDK 21 and 25. Updated CLI capabilities and the [tool integration guide](notes/Tool-Integration.md). Documented [preview coverage](notes/Compatibility.md#preview-coverage), including unavailable BDH and ECSDSA operations.
 - [Verified all six parameter sets](notes/Independent-Verification.md#pqc-verification) on JCardRuntime and Oracle Simulator 26.1 with a separate JDK 25 client. Recorded seed and expanded key measurements. JDK 17 and 25 each passed 346 simulator tests and skipped the physical reader.
 - Added [SCP11](ROADMAP.md#scp11) to the GlobalPlatform roadmap after the existing secure channel regression work. Current SCP02 and SCP03 selections are unchanged.
+
+## Phase 6 · 24 December 2026
+
+- Prepared the [0.1.0 development release candidate](ROADMAP.md#6-prepare-a-release). Linux JDK 17, 21 and 25 each passed 346 tests and skipped the physical reader. Repeated clean JDK 17 builds produced identical JARs. Rechecked all twelve stable profiles and the [upstream migration examples](notes/Simulator-Comparison.md#can-i-move-an-existing-305-applet).
+- Expanded the Oracle 26.1 comparison to twelve commands per stable fixture, including segmented echo, insufficient Le, an APDU exception reason, extended-length rejection and recovery.
+- Added [independent preview tests](notes/Independent-Verification.md#independent-preview-vectors). Verified 18 NIST signatures with contexts or external μ and rejected 18 altered signatures. Confirmed DHKEM in both directions on all five curves with PyHPKE. Added negative tests for key types, offsets, short outputs and clearing.
+- Added local versioned release staging and automatic comparison of downloaded GitHub assets with the tested bundle. Rolling release notes use the preceding development revision when it advances. Recorded rollback and distribution checks.

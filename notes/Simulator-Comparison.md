@@ -112,6 +112,27 @@ bash scripts/verify-upstream-applets.sh /path/to/jcardsim /path/to/JCardEngine
 
 **Host integration requires migration.** JCardEngine users can generally keep `JavaCardEngine.Builder` and session calls. Update coordinates, executable paths, properties, plugin and terminal filters using the [migration checklist](../CHANGELOG.md#migration-checklist). For jCardSim, port host calls such as `CardSimulator.selectApplet` to the builder and APDU session interface, and check any proprietary modules or file-backed persistence separately. Applets that depend on simulator-specific APIs or optional Java Card features require their own tests.
 
+For a JCardEngine applet that checks its simulator marker, keep the marker opt-in specific to that applet. With the standalone CLI and a directory containing the compiled package tree, test installation first.
+
+```sh
+java -jar jcardruntime.jar --jc-version 3.0.5 --simulator-marker --check \
+  --aid 010203040506 --applet com.licel.jcardsim.samples.HelloWorldApplet classes
+```
+
+For a jCardSim host test, replace its install and select calls with the following session. Put the unchanged applet class on the test classpath. The [executable migration probe](../scripts/UpstreamAppletProbe.java) also checks the response data.
+
+```java
+var card = new pro.javacard.engine.JavaCardEngine.Builder().build();
+var aid = com.licel.jcardsim.utils.AIDUtil.create("010203040506");
+card.installApplet(aid, com.licel.jcardsim.samples.HelloWorldApplet.class);
+try (var session = card.connect()) {
+    var selected = session.transmit(com.licel.jcardsim.utils.AIDUtil.select(aid));
+    if (selected.getSW() != 0x9000) throw new AssertionError("SELECT failed");
+    var hello = session.transmit(new apdu4j.core.CommandAPDU(0, 1, 0, 0, 256));
+    if (hello.getSW() != 0x9000) throw new AssertionError("Hello failed");
+}
+```
+
 ## Reproducing a comparison
 
 Record the revision, build profile, applet compile API, JDK, provider and card settings. Use the same applet sources and APDU sequence for each applicable case. Compare status words, response bytes and state after reset. Record unsupported and unverified cases separately. Follow the [independent verification plan](Independent-Verification.md) when evaluating a compliance claim.

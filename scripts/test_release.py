@@ -22,8 +22,11 @@ class ReleaseTests(unittest.TestCase):
         self.main = self.sha
         self.existing = []
         self.writes = []
+        self.downloads = []
         self.ref = "refs/heads/main"
         self.assets = ["jcardruntime.jar", "SHA256SUMS"]
+        for name in self.assets:
+            Path(name).write_bytes(b"verified")
 
     def command(self, *args):
         if args[:2] == ("git", "rev-parse"):
@@ -34,6 +37,11 @@ class ReleaseTests(unittest.TestCase):
             return json.dumps([self.existing])
         if args[:2] == ("gh", "api") and args[2].endswith("/commits/main"):
             return self.main
+        if args[:3] == ("gh", "release", "download"):
+            self.downloads.append(args[3])
+            for name in self.assets:
+                (Path(args[-1]) / name).write_bytes(Path(name).read_bytes())
+            return ""
         self.writes.append(args)
         return ""
 
@@ -47,10 +55,20 @@ class ReleaseTests(unittest.TestCase):
 
     def test_first_prerelease(self):
         self.publish()
+        self.assertEqual(self.downloads, ["development"])
         self.assertEqual(len(self.writes), 1)
         self.assertEqual(self.writes[0][:4], ("gh", "release", "create", "development"))
         for flag in ("--prerelease", "--latest=false", self.sha, *self.assets):
             self.assertIn(flag, self.writes[0])
+
+    def test_download_rejects_incomplete_or_different_assets(self):
+        def altered(*args):
+            self.command(*args)
+            (Path(args[-1]) / "jcardruntime.jar").write_bytes(b"changed")
+
+        for fake in (altered, lambda *args: None):
+            with patch.object(release, "run", fake), self.assertRaises(SystemExit):
+                release.verify_download("development", self.assets)
 
     def test_rolling_update(self):
         self.existing = [dict(tag_name="development", draft=False, prerelease=True)]

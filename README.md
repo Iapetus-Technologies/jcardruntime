@@ -42,6 +42,8 @@ your JVM. Keep private card profiles in `profiles/local/` and follow the
 
 ## Releases
 
+See the [0.1.0 release checklist and coverage](ROADMAP.md#6-prepare-a-release) for the tested profiles, known limitations and migration examples.
+
 The [release workflow](.github/workflows/robot.yml) publishes to
 [GitHub Releases](https://github.com/Iapetus-Technologies/jcardruntime/releases)
 after all four verification jobs pass. Download **`jcardruntime.jar`** for
@@ -57,7 +59,27 @@ Each release includes the executable, library, thin CLI, Maven plugin, source
 JARs, the pinned GlobalPlatformPro source JAR, a project source ZIP, license
 materials, release notes and `SHA256SUMS`. After downloading the attached
 assets, run `sha256sum -c SHA256SUMS` in their directory. The manifest covers
-the named assets, excluding GitHub's automatic source archives.
+the named assets, excluding GitHub's automatic source archives. After publishing,
+the workflow downloads the attached assets and compares their names and
+contents with the tested release bundle. Check the workflow result before
+adopting a build.
+
+To rehearse a versioned release, use a clean checkout and a separate build
+directory. The source ZIP preserves the committed Maven versions. Apply the
+same version change as CI in the disposable copy. The following commands
+stage local files without creating a tag or contacting GitHub Releases.
+
+```sh
+mkdir -p target
+build=$(mktemp -d)
+git archive HEAD | tar -x -C "$build"
+(cd "$build" && python3 scripts/release.py --set-version v0.1.0 && ./mvnw -B clean install)
+python3 scripts/release.py --stage v0.1.0 --inputs "$build"
+(cd target/release-v0.1.0 && sha256sum -c SHA256SUMS && java -jar jcardruntime.jar --version)
+```
+
+The staging command refuses to overwrite a previous candidate. Keep the
+verified release directory and its checksum manifest together for rollback.
 
 **Distribution notice** — The executable and simulator include Oracle and
 GlobalPlatform classes. [Redistribution rights and GlobalPlatformPro obligations](THIRD-PARTY-NOTICES.md#vendor-api-inputs-requiring-distribution-review)

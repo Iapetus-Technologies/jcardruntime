@@ -5,6 +5,7 @@ package reference;
 import javacard.framework.*;
 
 public final class Probe extends Applet {
+    private final byte[] echo = JCSystem.makeTransientByteArray((short) 1024, JCSystem.CLEAR_ON_RESET);
     private byte count;
     private final byte[] values = new byte[3];
     private final javacardx.security.util.MonotonicCounter sequence =
@@ -17,6 +18,31 @@ public final class Probe extends Applet {
     public void process(APDU a) {
         if (selectingApplet()) return;
         byte[] b = a.getBuffer();
+        if (b[1] == 4) {
+            short size = 0;
+            short received = a.setIncomingAndReceive();
+            if (a.getIncomingLength() > echo.length) ISOException.throwIt(ISO7816.SW_WRONG_LENGTH);
+            while (received > 0) {
+                size = Util.arrayCopyNonAtomic(b, a.getOffsetCdata(), echo, size, received);
+                received = a.receiveBytes(a.getOffsetCdata());
+            }
+            if (size != a.getIncomingLength() || a.setOutgoing() < size) {
+                ISOException.throwIt(ISO7816.SW_WRONG_LENGTH);
+            }
+            a.setOutgoingLength(size);
+            a.sendBytesLong(echo, (short) 0, size);
+            return;
+        }
+        if (b[1] == 5) {
+            try {
+                a.sendBytes((short) 0, (short) 1);
+                ISOException.throwIt((short) 0x6F01);
+            } catch (APDUException e) {
+                b[0] = (byte) e.getReason();
+            }
+            a.setOutgoingAndSend((short) 0, (short) 1);
+            return;
+        }
         if (b[1] == 1) {
             JCSystem.beginTransaction();
             count++;
