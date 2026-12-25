@@ -16,7 +16,19 @@ import java.util.Set;
 /** Immutable initial card settings. The live registry owns subsequent personalization changes. */
 public record CardProfile(String id, String issuerAid, String cplc, String atr, boolean exposeCplc,
                           int maxCommandData, boolean advertiseGp231, int persistentBytes,
-                          int resetBytes, int deselectBytes) {
+                          int resetBytes, int deselectBytes, int apduBufferSize, int t1InBlockSize,
+                          boolean coalesceT1Receives) {
+    public CardProfile(String id, String issuerAid, String cplc, String atr, boolean exposeCplc,
+                       int maxCommandData, boolean advertiseGp231, int persistentBytes, int resetBytes, int deselectBytes) {
+        this(id, issuerAid, cplc, atr, exposeCplc, maxCommandData, advertiseGp231, persistentBytes,
+                resetBytes, deselectBytes, 261, 254, false);
+    }
+
+    public CardProfile withApduSettings(int bufferSize, int blockSize, boolean coalesce) {
+        return new CardProfile(id, issuerAid, cplc, atr, exposeCplc, maxCommandData, advertiseGp231,
+                persistentBytes, resetBytes, deselectBytes, bufferSize, blockSize, coalesce);
+    }
+
     public CardProfile(String id, String issuerAid, String cplc, String atr, boolean exposeCplc,
                        int maxCommandData, boolean advertiseGp231) {
         this(id, issuerAid, cplc, atr, exposeCplc, maxCommandData, advertiseGp231,
@@ -25,12 +37,19 @@ public record CardProfile(String id, String issuerAid, String cplc, String atr, 
 
     private static final HexFormat HEX = HexFormat.of().withUpperCase();
     private static final Set<String> FIELDS = Set.of("id", "issuerAid", "cplc", "atr", "exposeCplc",
-            "maxCommandData", "advertiseGp231", "persistentBytes", "resetBytes", "deselectBytes");
+            "maxCommandData", "advertiseGp231", "persistentBytes", "resetBytes", "deselectBytes",
+            "apduBufferSize", "t1InBlockSize", "coalesceT1Receives");
     public static final CardProfile DEFAULT = new CardProfile("current",
             HEX.formatHex(AIDUtil.bytes(SecurityDomainApplet.OPEN_AID)),
             HEX.formatHex(SecurityDomainApplet.DEFAULT_CPLC), "", true, 255, false);
 
     public CardProfile {
+        if (apduBufferSize < 261 || apduBufferSize > Short.MAX_VALUE) {
+            throw new IllegalArgumentException("APDU buffer size must be in 261..32767");
+        }
+        if (t1InBlockSize < 1 || t1InBlockSize > 254) {
+            throw new IllegalArgumentException("T=1 input block size must be in 1..254");
+        }
         if (persistentBytes < 0 || resetBytes < 0 || deselectBytes < 0) {
             throw new IllegalArgumentException("Memory limits must be nonnegative");
         }
@@ -70,7 +89,10 @@ public record CardProfile(String id, String issuerAid, String cplc, String atr, 
                 fields.getProperty("cplc", DEFAULT.cplc), fields.getProperty("atr", ""),
                 flag(fields, "exposeCplc", true), Integer.parseInt(fields.getProperty("maxCommandData", "255")),
                 flag(fields, "advertiseGp231", false), limit(fields, "persistentBytes"),
-                limit(fields, "resetBytes"), limit(fields, "deselectBytes"));
+                limit(fields, "resetBytes"), limit(fields, "deselectBytes"),
+                Integer.parseInt(fields.getProperty("apduBufferSize", Integer.toString(DEFAULT.apduBufferSize))),
+                Integer.parseInt(fields.getProperty("t1InBlockSize", Integer.toString(DEFAULT.t1InBlockSize))),
+                flag(fields, "coalesceT1Receives", DEFAULT.coalesceT1Receives));
     }
 
     private static int limit(Properties fields, String name) {

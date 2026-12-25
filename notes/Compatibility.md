@@ -114,7 +114,7 @@ The full preview uses the public Java KEM API with a DHKEM provider on JDK 21+. 
 ## Runtime behavior
 
 - [JavaCardVersionTest](../simulator/src/test/java/pro/javacard/engine/JavaCardVersionTest.java) exercises per-card isolation and applet compatibility. It includes 3.1 byte views and the 26.1 preview boundary.
-- The APDU buffer is 261 bytes. Receive large commands in segments. Incoming lengths must fit a signed short. Exercise response bounds and short and extended expected lengths separately.
+- The [APDU buffer](Tool-Integration.md#configure-apdu-delivery) defaults to 261 bytes. Receive large commands in segments. Incoming lengths must fit a signed short. Exercise response bounds and short and extended expected lengths separately.
 - [CallbackTransactionTest](../simulator/src/test/java/com/licel/jcardsim/base/CallbackTransactionTest.java) covers transaction depth at callback boundaries. Normal return from `process()` with a pending transaction discards the response and yields `6F00`. Explicit ISO status words survive cleanup.
 - Use trusted applet classes. The simulator provides development diagnostics for selected firewall rules.
 
@@ -142,8 +142,9 @@ No response or status is delivered. Pending transactions abort and the
 session can immediately accept a new command.
 
 The applet handles ISO command chaining via the original CLA bit. Repeated
-receives move data into the APDU buffer. Extended T=1 reads and modeled T=1
-output use 254-byte blocks. Short reads may aggregate the full input.
+receives move data into the APDU buffer. Extended T=1 reads default to one 254-byte block. Incoming block size and
+coalescing are configurable per card. Coalesced reads still observe modeled
+block interruptions. T=1 output uses 254-byte blocks. Short reads may aggregate the full input.
 `setOutgoingNoChaining` limits output to 252 bytes on T=1 and 256 on T=0.
 The ordinary host interface exchanges whole commands. It does not implement
 a wire protocol, timing, automatic ISO command reassembly, or every T=0 Le

@@ -133,6 +133,19 @@ public class TransferRecoveryTest {
     }
 
     @Test
+    public void interruptedCoalescedRead() {
+        var card = new JavaCardEngine.Builder().withApduBufferSize(4096).withCoalescedT1Receives(true).build();
+        var aid = AIDUtil.create("010203040506");
+        card.installApplet(aid, Probe.class);
+        var large = new CommandAPDU(0x90, 3, 0, 0, new byte[600], 600);
+        try (var session = (SimulatorSession) card.connect("T=1", true)) {
+            assertEquals(session.transmit(AIDUtil.select(aid)).getSW(), 0x9000);
+            interrupt(session, T1_ABORT_RECEIVE, large, 1, APDUException.T1_IFD_ABORT, APDU.STATE_ERROR_T1_IFD_ABORT);
+            assertEquals(session.transmit(large).getData().length, 600);
+        }
+    }
+
+    @Test
     public void interruptedCommands() {
         var card = new JavaCardEngine.Builder().build();
         var aid = AIDUtil.create("010203040506");

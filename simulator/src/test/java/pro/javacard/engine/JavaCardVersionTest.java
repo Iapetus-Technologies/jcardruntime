@@ -1075,6 +1075,69 @@ public class JavaCardVersionTest {
     }
 
     @Test
+    public void apduWorkspaceAndBlockDelivery() throws Exception {
+        var path = Files.createTempFile(Path.of("target"), "apdu-", ".properties");
+        Files.writeString(path, "id=large\napduBufferSize=4096\nt1InBlockSize=64\ncoalesceT1Receives=true\n");
+        var profile = pro.javacard.engine.globalplatform.CardProfile.load(path);
+        var builder = new JavaCardEngine.Builder();
+        for (int size : new int[]{260, 32768}) {
+            expectThrows(IllegalArgumentException.class, () -> new JavaCardEngine.Builder().withApduBufferSize(size).build());
+        }
+        for (int size : new int[]{0, 255}) {
+            expectThrows(IllegalArgumentException.class, () -> new JavaCardEngine.Builder().withT1InBlockSize(size).build());
+        }
+        try (var loader = compile(JC_3_0_5, """
+                short first = apdu.setIncomingAndReceive();
+                short pos = 0;
+                short off = apdu.getOffsetCdata();
+                for (short n = first; n > 0; n = apdu.receiveBytes(off)) {
+                    pos = Util.arrayCopyNonAtomic(buf, off, data, pos, n);
+                }
+                if (buf[1] == 1) {
+                    Util.setShort(buf, (short)0, (short)buf.length);
+                    Util.setShort(buf, (short)2, APDU.getInBlockSize());
+                    Util.setShort(buf, (short)4, first);
+                    apdu.setOutgoingAndSend((short)0, (short)6);
+                } else {
+                    apdu.setOutgoing();
+                    apdu.setOutgoingLength(pos);
+                    apdu.sendBytesLong(data, (short)0, pos);
+                }
+                """)) {
+            builder.withClassLoader(loader);
+            var standard = builder.build();
+            var large = builder.withApduBufferSize(4096).build();
+            var joined = builder.withCardProfile(profile).build();
+            var split = builder.withT1InBlockSize(1).withCoalescedT1Receives(false).build();
+            var maximum = builder.withApduBufferSize(32767).withCoalescedT1Receives(true).build();
+            record Expected(JavaCardEngine card, int size, int block, int firstRead) {}
+            for (var expected : java.util.List.of(
+                    new Expected(standard, 261, 254, 254),
+                    new Expected(large, 4096, 254, 254),
+                    new Expected(joined, 4096, 64, 3321),
+                    new Expected(split, 4096, 1, 1),
+                    new Expected(maximum, 32767, 1, 3321))) {
+                var card = expected.card();
+                card.installApplet(AID, probe(loader));
+                for (String protocol : new String[]{"T=1", "T=0"}) {
+                    try (var session = card.connect(protocol, true)) {
+                        assertEquals(session.transmit(AIDUtil.select(AID)).getSW(), 0x9000);
+                        int size = expected.size();
+                        int block = protocol.equals("T=0") ? 1 : expected.block();
+                        int first = protocol.equals("T=0") ? Math.min(3321, size - 7) : expected.firstRead();
+                        var result = session.transmit(new CommandAPDU(0x80, 1, 0, 0, new byte[3321], 6));
+                        assertEquals(result.getData(), java.nio.ByteBuffer.allocate(6).putShort((short) size)
+                                .putShort((short) block).putShort((short) first).array());
+                        byte[] payload = new byte[5120];
+                        new Random(42).nextBytes(payload);
+                        assertEquals(session.transmit(new CommandAPDU(0x80, 2, 0, 0, payload, payload.length)).getData(), payload);
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
     public void transferAndReset() throws Exception {
         try (var loader = compile(JC_3_0_4, """
                 if (buf[1] == 1) {

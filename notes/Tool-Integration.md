@@ -46,6 +46,69 @@ java -jar tool/target/jcardruntime.jar --jc-version 3.0.5 --gp-profile api-1.8 \
   for installation data. The `--check` process executes installation and exits.
   A later debug session installs the applet again.
 
+## Configure APDU delivery
+
+Keep three settings with each card configuration. Read the effective values from
+`engine.cardProfile()`. The corresponding accessors are `apduBufferSize()`,
+`t1InBlockSize()` and `coalesceT1Receives()`. Each engine owns its own buffer.
+Create a new engine when changing these settings.
+
+| Profile property | Default | CLI option | Valid values |
+|---|---|---|---|
+| `apduBufferSize` | 261 | `--apdu-buffer-size` | 261–32767 bytes |
+| `t1InBlockSize` | 254 | `--t1-in-block-size` | 1–254 bytes |
+| `coalesceT1Receives` | false | `--t1-receive` | Profile boolean. CLI uses `segmented` or `coalesced`. |
+
+Explicit builder or CLI settings override individual profile properties. The
+builder validates ranges at `build()`. Suggested buffer choices are 261, 512,
+1024, 2048, 4096, 8192 and a custom size. Preserve the defaults for existing
+projects. Keep the API target, preview selection and buffer settings independent.
+
+### Launch a PQC sample that expects a complete command in one read
+
+```java
+var engine = new JavaCardEngine.Builder()
+        .withClassLoader(loader)
+        .withJavaCardVersion(JavaCardVersion.JC_3_2)
+        .withPreview(Preview.ALL)
+        .withApduBufferSize(4096)
+        .withT1InBlockSize(254)
+        .withCoalescedT1Receives(true)
+        .build();
+```
+
+Install the applet and call `engine.connect("T=1")` to exercise T=1 explicitly.
+The no-argument `connect()` uses `*`, which currently selects T=0.
+For a CLI launch use `--jc-version 3.2 --enable-preview all --apdu-buffer-size 4096
+--t1-in-block-size 254 --t1-receive coalesced` and select T=1 on the reader.
+
+A 12-byte message plus an ML-DSA-65 signature occupies 3,321 bytes.
+The extended header takes another seven bytes. With a 4,096-byte buffer,
+segmented T=1 returns 254 bytes on the first read. Coalesced mode can
+deliver the entire 3,321 bytes. Larger requests still require a receive loop.
+`APDU.getInBlockSize()` reports the transport block size in either mode.
+T=1 outgoing blocks remain 254 bytes. Short commands and T=0 keep their
+existing receive behavior. Buffer size leaves API access, logical channels,
+Security Domain limits and applet storage budgets unchanged.
+
+### Detect support and test the integration
+
+- Check `--capabilities` for `apduBufferSize=261..32767`, `t1InBlockSize=1..254`
+  and `t1Receive=segmented,coalesced`. Session `start` records report the chosen
+  values under those names. Embedded adapters can check for the three builder
+  methods before offering controls. Keep older engines usable with their
+  defaults and report a clear error if a requested option is unavailable.
+- For portable applets, collect all incoming data using `setIncomingAndReceive()`,
+  `getIncomingLength()`, `getOffsetCdata()` and repeated `receiveBytes()`.
+  Use applet-owned scratch arrays for large keys, signatures and ciphertexts.
+  Send them with `setOutgoing()`, `setOutgoingLength()` and `sendBytesLong()`.
+  Test first with 261 bytes and segmented reads, then repeat with the larger
+  profile. A successful large-buffer run alone can hide portability bugs.
+- Debug probes must avoid storing the install buffer, APDU object or global
+  APDU buffer in argument or local-variable arrays. Use primitive values or
+  approved redacted copies. Test installation and processing with probes
+  enabled as well as plain applet classes.
+
 ## Debug a reader session
 
 Replace `--check` with `--vsmartcard --events`. Set `--vsmartcard-port` to

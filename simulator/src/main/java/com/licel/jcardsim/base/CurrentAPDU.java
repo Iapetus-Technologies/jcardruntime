@@ -12,6 +12,7 @@ import javacard.framework.ISO7816;
 import javacard.framework.JCSystem;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import pro.javacard.engine.globalplatform.CardProfile;
 import pro.javacard.engine.globalplatform.Context;
 
 import java.lang.reflect.Constructor;
@@ -21,8 +22,8 @@ import java.util.Arrays;
 public class CurrentAPDU {
     private static final Logger log = LoggerFactory.getLogger(CurrentAPDU.class);
 
-    // APDU buffer size
-    private static final short APDU_BUFFER_SIZE = 261;
+    private final short t1InBlockSize;
+    private final boolean coalesceT1Receives;
 
     // input block size, for T0 protocol = 1
     public static final short T0_IBS = 1;
@@ -81,8 +82,10 @@ public class CurrentAPDU {
     // APDU class instance (Current APDU for simulator)
     private final APDU apdu;
 
-    CurrentAPDU(TransientMemory transientMemory) {
-        apdu_buffer = (byte[]) transientMemory.makeGlobalArray(JCSystem.ARRAY_TYPE_BYTE, APDU_BUFFER_SIZE);
+    CurrentAPDU(TransientMemory transientMemory, CardProfile profile) {
+        t1InBlockSize = (short) profile.t1InBlockSize();
+        coalesceT1Receives = profile.coalesceT1Receives();
+        apdu_buffer = (byte[]) transientMemory.makeGlobalArray(JCSystem.ARRAY_TYPE_BYTE, (short) profile.apduBufferSize());
         ramVars = transientMemory.makeShortArray(RAM_VARS_LENGTH, JCSystem.CLEAR_ON_RESET, Context.JCRE);
 
         // Create the APDU instance
@@ -128,7 +131,11 @@ public class CurrentAPDU {
      * @see #receiveBytes(short)
      */
     public short getInBlockSize() {
-        return (getProtocol() & APDU.PROTOCOL_T1) == APDU.PROTOCOL_T1 ? T1_BLOCK_SIZE : T0_IBS;
+        return isT1() ? t1InBlockSize : T0_IBS;
+    }
+
+    private boolean isT1() {
+        return (getProtocol() & APDU.PROTOCOL_T1) == APDU.PROTOCOL_T1;
     }
 
     /**
@@ -148,7 +155,7 @@ public class CurrentAPDU {
      * @see #setOutgoingLength(short)
      */
     public short getOutBlockSize() {
-        return (getProtocol() & APDU.PROTOCOL_T1) == APDU.PROTOCOL_T1 ? T1_BLOCK_SIZE : T0_OBS;
+        return isT1() ? T1_BLOCK_SIZE : T0_OBS;
     }
 
     /**
@@ -249,7 +256,7 @@ public class CurrentAPDU {
         }
         noChaining = true;
         state = APDU.STATE_OUTGOING;
-        if (getInBlockSize() == T0_IBS && (extended || ramVars[LC] != 0)) {
+        if (!isT1() && (extended || ramVars[LC] != 0)) {
             return 256;
         }
         return ramVars[LE];
@@ -302,6 +309,18 @@ public class CurrentAPDU {
         ramVars[LR] = len;
     }
 
+    private void checkReceiveFaults(short length) {
+        if (fault != Interruption.T1_ABORT_RECEIVE) {
+            return;
+        }
+        // Count physical blocks even if a read spans several or ends partway through one.
+        int block = extended && isT1() ? t1InBlockSize : length;
+        int used = extended && isT1() ? (ramVars[LC] - remaining_bytes) % block : 0;
+        for (int pos = used == 0 ? 0 : block - used; pos < length; pos += block) {
+            interrupt(Interruption.T1_ABORT_RECEIVE, APDU.STATE_ERROR_T1_IFD_ABORT, APDUException.T1_IFD_ABORT);
+        }
+    }
+
     public short receiveBytes(short bOff) throws APDUException {
         if (state <= APDU.STATE_INITIAL || state > APDU.STATE_FULL_INCOMING) {
             APDUException.throwIt(APDUException.ILLEGAL_USE);
@@ -313,14 +332,11 @@ public class CurrentAPDU {
             APDUException.throwIt(APDUException.BUFFER_BOUNDS);
         }
         if (remaining_bytes != 0) {
-            interrupt(Interruption.T1_ABORT_RECEIVE, APDU.STATE_ERROR_T1_IFD_ABORT, APDUException.T1_IFD_ABORT);
-            short chunklen = (short) (apdu_buffer.length - bOff);
-            if (getInBlockSize() == T1_BLOCK_SIZE && extended) {
-                chunklen = T1_BLOCK_SIZE;
+            short chunklen = (short) Math.min(apdu_buffer.length - bOff, remaining_bytes);
+            if (isT1() && extended && !coalesceT1Receives) {
+                chunklen = (short) Math.min(chunklen, t1InBlockSize);
             }
-            if (remaining_bytes < chunklen) {
-                chunklen = remaining_bytes;
-            }
+            checkReceiveFaults(chunklen);
             remaining_bytes -= chunklen;
             System.arraycopy(incoming_buffer, current_pos, apdu_buffer, bOff, chunklen);
             current_pos += chunklen;

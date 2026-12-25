@@ -191,3 +191,9 @@ Established independent build coordinates, executable, reader identity and plugi
 - Expanded the Oracle 26.1 comparison to twelve commands per stable fixture, including segmented echo, insufficient Le, an APDU exception reason, extended-length rejection and recovery.
 - Added [independent preview tests](notes/Independent-Verification.md#independent-preview-vectors). Verified 18 NIST signatures with contexts or external μ and rejected 18 altered signatures. Confirmed DHKEM in both directions on all five curves with PyHPKE. Added negative tests for key types, offsets, short outputs and clearing.
 - Added local versioned release staging and automatic comparison of downloaded GitHub assets with the tested bundle. Rolling release notes use the preceding development revision when it advances. Recorded rollback and distribution checks.
+
+## Configurable APDU delivery · 25 December 2026
+
+- Added per-card APDU buffer capacity, T=1 input block size and optional coalesced extended reads. Existing cards retain 261-byte buffers and segmented 254-byte T=1 input.
+- Added [builder, profile and CLI settings](notes/Tool-Integration.md#configure-apdu-delivery), capability discovery, session reporting and integration guidance for PQC applets.
+- Tested buffer limits, profile overrides, transport isolation, multi-read transfers, interruption recovery and packaged CLI settings.

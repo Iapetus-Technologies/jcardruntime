@@ -117,6 +117,28 @@ public interface JavaCardEngine {
         private Simulator.ChannelCount channels = new Simulator.ChannelCount(1);
         private java.util.function.LongSupplier clock = System::nanoTime;
 
+        private Integer apduBufferSize;
+        private Integer t1InBlockSize;
+        private Boolean coalesceT1Receives;
+
+        /** Override the profile's shared APDU workspace (261..32767 bytes). */
+        public Builder withApduBufferSize(int bytes) {
+            apduBufferSize = bytes;
+            return this;
+        }
+
+        /** T=1 incoming block size (1..254 bytes). Outgoing blocks are unchanged. */
+        public Builder withT1InBlockSize(int bytes) {
+            t1InBlockSize = bytes;
+            return this;
+        }
+
+        /** Allow one extended T=1 receive call to collect several blocks, up to the available space. */
+        public Builder withCoalescedT1Receives(boolean enabled) {
+            coalesceT1Receives = enabled;
+            return this;
+        }
+
         public Builder withLogicalChannels(int count) {
             channels = new Simulator.ChannelCount(count);
             return this;
@@ -194,14 +216,18 @@ public interface JavaCardEngine {
         }
 
         public JavaCardEngine build() {
-            var gp = new GlobalPlatformEngine(scpConfig, profile, cardProfile);
+            var effective = cardProfile.withApduSettings(
+                    apduBufferSize == null ? cardProfile.apduBufferSize() : apduBufferSize,
+                    t1InBlockSize == null ? cardProfile.t1InBlockSize() : t1InBlockSize,
+                    coalesceT1Receives == null ? cardProfile.coalesceT1Receives() : coalesceT1Receives);
+            var gp = new GlobalPlatformEngine(scpConfig, profile, effective);
             var sim = new Simulator(classLoader, gp, faultConfig, preferences, version, simulatorMarker, observer, preview, channels, clock);
             var scope = sim.asCurrent();
             try (scope) {
                 // Constructors use JCSystem so we need the "current" reference
                 gp.bootstrap();
             }
-            sim.getTransientMemory().configure(cardProfile);
+            sim.getTransientMemory().configure(effective);
             // Power on the freshly bootstrapped card: a reset-on-close session arms the power-up
             // that selects the default applet on the first command.
             sim.connect("*", true).close();

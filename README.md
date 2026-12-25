@@ -238,6 +238,16 @@ Using it as the applet compile API would hide source incompatibilities.
 The [compatibility guide](notes/Compatibility.md) explains installation checks,
 runtime restrictions and transaction behavior.
 
+### Choose APDU buffer and receive settings
+
+The default APDU buffer holds 261 bytes. Extended T=1 reads deliver one
+254-byte block at a time. Configure the workspace with
+`withApduBufferSize(4096)` or `--apdu-buffer-size 4096`. For samples that
+need several blocks in a single receive call, also select
+`withCoalescedT1Receives(true)` or `--t1-receive coalesced`.
+The [integration guide](notes/Tool-Integration.md#configure-apdu-delivery)
+covers profile settings, capability detection and the PQC launch example.
+
 ### Try the PQC preview
 
 Select Java Card 3.2 and SDK 26.1 full preview together. The simulator supports

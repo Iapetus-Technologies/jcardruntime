@@ -1,4 +1,5 @@
 // SPDX-FileCopyrightText: 2026 Martin Paljak <martin@martinpaljak.net>
+// Modified by JCardRuntime contributors in 2026.
 // SPDX-License-Identifier: Apache-2.0
 package pro.javacard.engine.globalplatform;
 
@@ -87,7 +88,7 @@ public final class EngineCRSApplet extends Applet implements CRSApplication {
     private static final byte P2_CONTINUATION_FLAG = (byte) 0x01;
     private static final byte P2_RFU_MASK = (byte) 0xFE;
 
-    // Short Le=00 caps payload at 256 (sim APDU buffer is 261)
+    // Short Le=00 caps payload at 256
     // TODO: we have a constant for this, returned in FCI and stored as a tag.
     private static final int CHUNK_SIZE = 256;
 

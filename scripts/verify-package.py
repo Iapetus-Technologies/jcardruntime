@@ -83,6 +83,9 @@ def matrix(classes):
     check_cli(["--jc-version", "3.2", "--enable-preview", "final", *probe], "outside target API", False)
     check_cli(["--jc-version", "3.2", "--enable-preview", "all", "--expect-preview", "all", *probe], "preview=all")
     check_cli(["--jc-version", "3.2", "--expect-preview", "all", *probe], "Applet preview mismatch", False)
+    check_cli(["--apdu-buffer-size", "32768", "--version"], "APDU buffer size must be", False)
+    check_cli(["--t1-in-block-size", "255", "--version"], "T=1 input block size must be", False)
+    check_cli(["--t1-receive", "auto", "--version"], "--t1-receive requires", False)
     check_cli(["--logical-channels", "21", "--version"], "Logical channels must be", False)
     check_cli(["--jc-version", "3.1", "--enable-preview", "all", "--version"], "Preview requires", False)
     for jc, feature, api in [("3.0.4", "SensitiveArrays.isIntegritySensitiveArraysSupported()", "3.0.5"),
@@ -205,6 +208,7 @@ def loopback(classes, *, debug=False, target="3.0.5", profile="current", quick=F
                "--vsmartcard-port", str(server.getsockname()[1]), "--vsmartcard-protocol", "T=1",
                "--card-profile", PROFILE, "--applet", "fixture.SessionProbe", "--aid", AID, classes]
         if debug:
+            cmd.extend(["--apdu-buffer-size", "4096", "--t1-in-block-size", "64", "--t1-receive", "coalesced"])
             subprocess.run([tool("javac"), "--add-modules", "jdk.jdi", "-d", classes.parent,
                             ROOT / "scripts/BreakpointProbe.java"], check=True)
             cmd.insert(1, "-agentlib:jdwp=transport=dt_socket,server=y,suspend=y,address=127.0.0.1:0")
@@ -244,6 +248,9 @@ def loopback(classes, *, debug=False, target="3.0.5", profile="current", quick=F
                 or [r["seq"] for r in records] != [str(i + 1) for i in range(len(records))]
                 or len({r["session"] for r in records}) != 1
                 or records[0]["revision"] != hashlib.sha256(CLI.read_bytes()).hexdigest()
+                or records[0]["apduBufferSize"] != ("4096" if debug else "261")
+                or records[0]["t1InBlockSize"] != ("64" if debug else "254")
+                or records[0]["t1Receive"] != ("coalesced" if debug else "segmented")
                 or records[0]["channels"] != "4" or records[0]["target"] != target or records[0]["preview"] != "none" or records[0]["gp"] != profile
                 or records[1]["class"] != "fixture.SessionProbe" or records[1]["aid"] != AID
                 or records[1]["source"] != source.name or records[1]["sha256"] != digest
@@ -260,6 +267,7 @@ def loopback(classes, *, debug=False, target="3.0.5", profile="current", quick=F
 
 def diagnostics(classes):
     check_cli(["--capabilities"], "jcard.capabilities.v1 ")
+    check_cli(["--capabilities"], "apduBufferSize=261..32767 t1InBlockSize=1..254 t1Receive=segmented,coalesced")
     check_cli(["--capabilities"], "preview=none,final,all pqc=ML-KEM-512,ML-KEM-768,ML-KEM-1024,ML-DSA-44,ML-DSA-65,ML-DSA-87")
     args = ["--check", "--aid", AID, "--applet", "fixture.SessionProbe", classes]
     check_cli(["--expect-class-sha256", "0" * 64, *args], "Stale applet class", False)

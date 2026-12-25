@@ -48,6 +48,12 @@ public class JCardTool {
     static OptionSpec<Void> OPT_VERSION = parser.acceptsAll(Arrays.asList("V", "version"), "Show version");
     static OptionSpec<Void> OPT_CONTROL = parser.acceptsAll(Arrays.asList("c", "control"), "Start control interface");
 
+    static OptionSpec<Integer> OPT_BUFFER = parser.accepts("apdu-buffer-size", "APDU workspace bytes (261-32767)")
+            .withRequiredArg().ofType(Integer.class);
+    static OptionSpec<Integer> OPT_T1_IN = parser.accepts("t1-in-block-size", "T=1 incoming block bytes (1-254)")
+            .withRequiredArg().ofType(Integer.class);
+    static OptionSpec<String> OPT_RECEIVE = parser.accepts("t1-receive", "Extended T=1 reads (segmented or coalesced)")
+            .withRequiredArg();
     static OptionSpec<Integer> OPT_CHANNELS = parser.accepts("logical-channels", "Logical channels including basic (1-20)")
             .withRequiredArg().ofType(Integer.class).defaultsTo(1);
     static OptionSpec<String> OPT_EXPECT_PREVIEW = parser.accepts("expect-preview", "Required applet build preview")
@@ -118,6 +124,13 @@ public class JCardTool {
             OptionSet options = parser.parse(args);
 
             var card = options.has(OPT_CARD) ? CardProfile.load(Path.of(options.valueOf(OPT_CARD))) : CardProfile.DEFAULT;
+            boolean coalesce = options.has(OPT_RECEIVE) ? switch (options.valueOf(OPT_RECEIVE)) {
+                case "segmented" -> false;
+                case "coalesced" -> true;
+                default -> throw new IllegalArgumentException("--t1-receive requires segmented or coalesced");
+            } : card.coalesceT1Receives();
+            card = card.withApduSettings(options.has(OPT_BUFFER) ? options.valueOf(OPT_BUFFER) : card.apduBufferSize(),
+                    options.has(OPT_T1_IN) ? options.valueOf(OPT_T1_IN) : card.t1InBlockSize(), coalesce);
             String channel = options.valueOf(OPT_SCP);
             SCPConfig scp = switch (channel) {
                 case "scp03-s16" -> new SCPConfig.SCP03(true);
@@ -144,6 +157,7 @@ public class JCardTool {
                 System.out.println("jcard.capabilities.v1 " + SessionEvents.runtime(version)
                         + " targets=3.0.4,3.0.5,3.1,3.2 gp=current,api-1.6,api-1.8 scp=scp03-s16,scp03-s8,scp02"
                         + " default=3.0.5 partial=true channels=1..20 preview=none,final,all pqc=ML-KEM-512,ML-KEM-768,ML-KEM-1024,ML-DSA-44,ML-DSA-65,ML-DSA-87"
+                        + " apduBufferSize=261..32767 t1InBlockSize=1..254 t1Receive=segmented,coalesced"
                         + " dhkem=" + (Runtime.version().feature() >= 21 ? "P256,P384,P521,X25519,X448" : "none")
                         + " records=jcard.session.v1,jcard.event.v1");
                 return;
@@ -169,7 +183,8 @@ public class JCardTool {
 
 
             if (options.has(OPT_PASSTHROUGH_HOST) && (options.has(OPT_CHECK) || options.has(OPT_CHANNELS) || options.has(OPT_EXPECT_PREVIEW) || options.has(OPT_PREVIEW) || options.has(OPT_TARGET) || options.has(OPT_GP)
-                    || options.has(OPT_CARD) || options.has(OPT_SCP))) {
+                    || options.has(OPT_CARD) || options.has(OPT_SCP)
+                    || options.has(OPT_BUFFER) || options.has(OPT_T1_IN) || options.has(OPT_RECEIVE))) {
                 throw new IllegalArgumentException("Card targets and --check require a local simulator");
             }
             ExecutorService exec = Executors.newFixedThreadPool(3);
@@ -267,7 +282,9 @@ public class JCardTool {
                 var events = new SessionEvents(options.has(OPT_EVENTS));
                 if (options.has(OPT_EVENTS)) {
                     events.emit("start", SessionEvents.runtime(version) + " target=" + target + " preview=" + preview + " channels=" + channels + " gp=" + profile
-                            + " card=" + card.id() + " scp=" + channel);
+                            + " card=" + card.id() + " scp=" + channel
+                            + " apduBufferSize=" + card.apduBufferSize() + " t1InBlockSize=" + card.t1InBlockSize()
+                            + " t1Receive=" + (coalesce ? "coalesced" : "segmented"));
                     Runtime.getRuntime().addShutdownHook(new Thread(events::stop));
                 }
                 for (InstallSpec s : spec) {

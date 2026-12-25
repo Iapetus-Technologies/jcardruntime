@@ -274,7 +274,7 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
         this.simulatorMarker = simulatorMarker;
         this.transientMemory = new TransientMemory(contextStack);
         this.globalPlatform = globalPlatform;
-        this.currentAPDU = new CurrentAPDU(transientMemory);
+        this.currentAPDU = new CurrentAPDU(transientMemory, globalPlatform.cardProfile());
         this.faultConfig = faultConfig;
         this.rng = preferences.valueOf(JavaCardEngine.RNG_SEED).<SecureRandom>map(DeterministicRandom::new).orElseGet(SecureRandom::new);
         this.trace = preferences.valueOf(JavaCardEngine.TRACE_FILTER).map(Pattern::compile).orElse(null);
