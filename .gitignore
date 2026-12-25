@@ -76,3 +76,8 @@ secrets/
 id_rsa
 id_ed25519
 id_ecdsa
+
+# Local whitepaper and its copyright notice
+/notes/Whitepaper.md
+/notes/JCardRuntime-0.1.0.pdf
+/notes/LicenseRef-Iapetus-Whitepaper.txt
