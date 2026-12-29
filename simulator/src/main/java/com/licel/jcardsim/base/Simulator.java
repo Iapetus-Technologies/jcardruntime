@@ -7,6 +7,9 @@ package com.licel.jcardsim.base;
 import apdu4j.core.BIBO;
 import apdu4j.core.CommandAPDU;
 import apdu4j.prefs.Preferences;
+import apdu4j.prefs.PreferenceProvider;
+import com.licel.jcardsim.utils.ByteUtil;
+import pro.javacard.engine.globalplatform.SCPConfig;
 import pro.javacard.engine.core.DeterministicRandom;
 import com.licel.jcardsim.utils.AIDUtil;
 import javacard.framework.*;
@@ -72,6 +75,8 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
     // NOTE: would like to use ReentrantLock but because we have to trigger a timeout from a scheduler
     // in SimulatorSession due to VSmartCard messaging discrepancies, a Semaphore is currently used instead.
     final Semaphore lock = new Semaphore(1, true);
+
+    private String directProtocol = "T=0";
 
     // The thread that creates this Simulator instance. Used for assisting warnings.
     final Thread creator = Thread.currentThread();
@@ -212,6 +217,46 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
 
     private final CallLog calls;
 
+    /** A ready-to-use default card for jCardSim test fixtures. */
+    public Simulator() {
+        this(Objects.requireNonNullElse(Thread.currentThread().getContextClassLoader(), Simulator.class.getClassLoader()),
+                new GlobalPlatformEngine(SCPConfig.defaultConfig(), GlobalPlatformProfile.CURRENT, CardProfile.DEFAULT),
+                null, Preferences.from(PreferenceProvider.systemProperties()));
+        var scope = enterScope();
+        try (scope) {
+            globalPlatform.bootstrap();
+        }
+        transientMemory.configure(globalPlatform.cardProfile());
+        resetLocked();
+    }
+
+    public void changeProtocol(String protocol) {
+        SimulatorSession.getProtocolByte(protocol);
+        directProtocol = protocol;
+    }
+
+    public String getProtocol() {
+        return directProtocol;
+    }
+
+    public byte[] transmitCommand(byte[] command) {
+        try (var session = new SimulatorSession(this, directProtocol, Duration.ZERO, false, false)) {
+            return session.transceive(command);
+        }
+    }
+
+    public byte[] selectAppletWithResult(AID aid) {
+        return transmitCommand(AIDUtil.selectBytes(aid));
+    }
+
+    public boolean selectApplet(AID aid) {
+        return ByteUtil.getSW(selectAppletWithResult(aid)) == ISO7816.SW_NO_ERROR;
+    }
+
+    public void reset() {
+        new SimulatorSession(this, directProtocol, Duration.ZERO, true, false).close();
+    }
+
     public Simulator(ClassLoader loader, GlobalPlatformEngine globalPlatform, FaultyConfig faultConfig, Preferences preferences) {
         this(loader, globalPlatform, faultConfig, preferences, JavaCardVersion.JC_3_0_5, false, null);
     }
@@ -314,6 +359,10 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
 
     // Use in try-with-resources block to have this simulator instance as current simulator
     public CurrentSimulator asCurrent() {
+        return enterScope();
+    }
+
+    private CurrentSimulator enterScope() {
         currentSimulator.set(this);
         return this::endScope;
     }
@@ -1088,10 +1137,8 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
         responseBufferSize = Util.arrayCopyNonAtomic(buffer, bOff, responseBuffer, responseBufferSize, len);
     }
 
-    // Power down: clear volatile state and arm power-up. Reachable only through a session that
-    // closes with resetOnClose (SimulatorSession), never as a bare call.
-    void reset() {
-        // The owning session holds the card lock until reset is complete.
+    // Arm power-up during construction or while a reset-on-close session holds the lock.
+    void resetLocked() {
         Arrays.fill(responseBuffer, (byte) 0);
         if (transaction != null) {
             abortTransaction();
@@ -1330,6 +1377,13 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
     @Override
     public EngineRegistryEntry internalInstallApplet(AID appletAID, Class<? extends Applet> appletClass, byte[] privileges,
                                                      byte[] parameters, boolean exposed, EngineRegistryEntry pkg) {
+        return internalInstallApplet(appletAID, appletClass, privileges, parameters, exposed, pkg, null);
+    }
+
+    private record InstallBuffer(byte[] bytes, short offset, int length) {}
+
+    private EngineRegistryEntry internalInstallApplet(AID appletAID, Class<? extends Applet> appletClass, byte[] privileges,
+                                                      byte[] parameters, boolean exposed, EngineRegistryEntry pkg, InstallBuffer raw) {
         final Class<?> klass;
 
         log.info("Installing applet class {}, loaded by {}", appletClass.getName(),
@@ -1358,11 +1412,13 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
             throw new IllegalArgumentException("Class does not provide install method");
         }
 
-        // Construct _actual_ install parameters
-        var install_parameters = Helpers.install_parameters(AIDUtil.bytes(appletAID), privileges, parameters);
-        // Real hardware passes install() the actual APDU buffer, not a separately allocated array.
+        // Legacy callers already supply the complete install data. Only GP controls privileges.
+        if (raw == null) {
+            var data = Helpers.install_parameters(AIDUtil.bytes(appletAID), privileges, parameters);
+            raw = new InstallBuffer(data, (short) 0, data.length);
+        }
         var install_buffer = currentAPDU.getBuffer();
-        System.arraycopy(install_parameters, 0, install_buffer, 0, install_parameters.length);
+        System.arraycopy(raw.bytes(), raw.offset(), install_buffer, raw.offset(), raw.length());
 
         interesting.add(klass.getPackageName());
         // JCRE 3.2 11.2: the new applet is the currently selected applet for the whole of install(), so its
@@ -1392,7 +1448,7 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
                     }
                 }
             }
-            installMethod.invoke(null, install_buffer, (short) 0, (byte) install_parameters.length);
+            installMethod.invoke(null, install_buffer, raw.offset(), (byte) raw.length());
             if (entry.owner() == null) {
                 throw new JavaCardEngineException("install() did not call register()");
             }
@@ -1434,7 +1490,30 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
         return entry;
     }
 
+    private static AID packageFor(AID appletAID) {
+        // Strip the instance byte, or append a marker at the five-byte minimum.
+        var ab = AIDUtil.bytes(appletAID);
+        return AIDUtil.create(Arrays.copyOf(ab, ab.length > 5 ? ab.length - 1 : ab.length + 1));
+    }
+
+    public AID loadApplet(AID aid, Class<? extends Applet> type) {
+        loadApplet(packageFor(aid), aid, type);
+        return aid;
+    }
+
+    /** Pass an already encoded install buffer through to Applet.install without wrapping it again. */
+    public AID installApplet(AID aid, Class<? extends Applet> type, byte[] buffer, short offset, byte length) {
+        int size = Byte.toUnsignedInt(length);
+        Objects.checkFromIndexSize(offset, size, buffer.length);
+        Objects.checkFromIndexSize(offset, size, currentAPDU.getBuffer().length);
+        return installApplet(aid, type, null, false, new InstallBuffer(buffer, offset, size));
+    }
+
     private AID installApplet(AID appletAID, Class<? extends Applet> appletClass, byte[] parameters, boolean exposed) {
+        return installApplet(appletAID, appletClass, parameters, exposed, null);
+    }
+
+    private AID installApplet(AID appletAID, Class<? extends Applet> appletClass, byte[] parameters, boolean exposed, InstallBuffer raw) {
         classLoader.verifyApplet(appletClass);
         var scope = asCurrent();
         try (scope) {
@@ -1443,16 +1522,12 @@ public class Simulator implements JavaCardEngine, JavaCardRuntime {
             if (selections[channel] != null) {
                 deselect(selections[channel]);
             }
-            // Derive the package AID from the applet AID: strip the trailing instance byte,
-            // or append a marker byte when the AID is already at the 5-byte minimum.
-            // Both forms stay within the legal 5..16 byte range.
-            var ab = AIDUtil.bytes(appletAID);
-            var pkgAid = AIDUtil.create(ab.length > 5 ? Arrays.copyOf(ab, ab.length - 1) : Arrays.copyOf(ab, ab.length + 1));
+            var pkgAid = packageFor(appletAID);
             var pkg = globalPlatform.ensurePackage(pkgAid, appletAID, appletClass);
             // Install as the ISD, so install() sees getPreviousContextAID() == ISD like a GP install.
             contextStack.push(globalPlatform.isd());
             try {
-                var entry = internalInstallApplet(appletAID, appletClass, null, parameters, exposed, pkg);
+                var entry = internalInstallApplet(appletAID, appletClass, null, parameters, exposed, pkg, raw);
                 // This path carries no INSTALL parameters requesting contactless activation, so the applet
                 // is born ACTIVATED and reachable on either interface.
                 ContactlessEngine.applyCLState(entry, CLState.ACTIVATED);

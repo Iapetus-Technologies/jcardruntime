@@ -175,3 +175,49 @@ Enable the [comment trace plugin](COMMENT-TRACE.md) for source annotations.
 The separate `--simulator-marker` option is off by default. For in-process tests,
 use the [library setup](../README.md#choose-a-java-card-target) with the same
 target and profiles. The default reader name is `JCardRuntime.Terminal`.
+
+## Run jCardSim JUnit fixtures
+
+The standard JCardRuntime JAR supports in-process fixtures using
+`com.licel.jcardsim.base.Simulator` or
+`com.licel.jcardsim.smartcardio.CardSimulator`. Use one simulator per fixture.
+For example, given an applet class named `MyApplet` and a test command it accepts:
+
+```java
+var card = new CardSimulator();
+var aid = AIDUtil.create("D0000CAFE001");
+card.installApplet(aid, MyApplet.class);
+ByteUtil.requireSW(card.selectAppletWithResult(aid), 0x9000);
+var response = card.transmitCommand(new javax.smartcardio.CommandAPDU(0x80, 1, 0, 0));
+ByteUtil.requireSW(response.getBytes(), 0x9000);
+```
+
+The five-argument `installApplet(aid, type, data, offset, length)` takes the
+complete install data. The selected bytes go into the card's APDU buffer at the
+same offset. The unsigned length and offset must fit both buffers. The existing
+three-argument API takes only application parameters and builds the install data.
+Both paths retain class isolation and normal registration checks.
+
+Direct commands preserve selection between calls. Use `changeProtocol("T=1")`
+to change the default T=0 transport. Close any explicit `connect()` session before
+a direct command or reset. `reset()` power cycles the card and retains installed
+applets. Construct another simulator for a fresh card. This subset covers local
+applet tests. It does not emulate jCardSim remote services or terminal assignment.
+
+### Legacy SELECT return type
+
+JCardRuntime's `AIDUtil.select(AID)` returns an apdu4j command. Some jCardSim
+tests expect a byte array. Java cannot resolve that difference from the return
+type alone. For editable source, use `selectBytes(aid)` or `selectCommand(aid)`
+explicitly. To compile unchanged legacy source, build the optional test JAR
+from the repository root with JDK 17:
+
+```sh
+make jcardsim-compat
+```
+
+Use `tool/target/jcardruntime-jcardsim.jar` as the only simulator JAR on both
+the test compiler and runner classpaths. Supply JUnit separately. The script
+adds the byte-array method and marks the original method synthetic so previously
+compiled apdu4j callers can still link. Rebuild this local variant after each
+runtime update. The standard JAR remains unchanged.

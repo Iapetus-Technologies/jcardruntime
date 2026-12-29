@@ -197,3 +197,8 @@ Established independent build coordinates, executable, reader identity and plugi
 - Added per-card APDU buffer capacity, T=1 input block size and optional coalesced extended reads. Existing cards retain 261-byte buffers and segmented 254-byte T=1 input.
 - Added [builder, profile and CLI settings](notes/Tool-Integration.md#configure-apdu-delivery), capability discovery, session reporting and integration guidance for PQC applets.
 - Tested buffer limits, profile overrides, transport isolation, multi-read transfers, interruption recovery and packaged CLI settings.
+
+## Local jCardSim test compatibility · 29 December 2026
+
+- Added direct simulator and Smart Card I/O calls, raw install buffers and legacy byte and AID helpers for JUnit fixtures.
+- Added an [optional test JAR](notes/Tool-Integration.md#legacy-select-return-type) for sources expecting SELECT bytes while retaining the standard apdu4j API.

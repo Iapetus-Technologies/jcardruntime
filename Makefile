@@ -7,7 +7,7 @@ JAVA17 ?= $(JAVA_HOME)
 JAVA21 ?= $(JAVA_HOME)
 JAVA25 ?= $(JAVA_HOME)
 
-.PHONY: reference verify 17 21 25 test fast fastinstall reuse ci gate format format-check
+.PHONY: reference verify 17 21 25 test fast fastinstall jcardsim-compat reuse ci gate format format-check
 verify:
 	./mvnw -B clean verify
 
@@ -35,6 +35,12 @@ fast:
 
 fastinstall:
 	./mvnw -DskipTests -Djacoco.skip=true -Dspotbugs.skip=true -Dcaps.skip=true clean install
+
+# Build and exercise both SELECT signatures without changing the standard artifact.
+jcardsim-compat:
+	JAVA_HOME="$(JAVA17)" ./mvnw -B -pl tool -am package
+	"$(if $(JAVA17),$(JAVA17)/bin/)java" -cp tool/target/jcardruntime.jar scripts/JCardSimCompat.java
+	JAVA_HOME="$(JAVA17)" bash scripts/verify-jcardsim-compat.sh
 
 reuse:
 	reuse --no-multiprocessing lint

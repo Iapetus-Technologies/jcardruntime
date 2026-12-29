@@ -138,6 +138,13 @@ Isolated verification writes a separate `target/verified.*/RELEASE-NOTES.txt`
 for the three-JAR bundle. Its comparison starts at the last successful isolated
 verification and advances only after the packaged checks and checksums succeed.
 
+### Run existing jCardSim tests
+
+For JUnit fixtures that expect `AIDUtil.select(AID)` to return bytes, run
+`make jcardsim-compat` with JDK 17. This builds and tests
+`tool/target/jcardruntime-jcardsim.jar` alongside the standard runtime.
+See [supported simulator calls and classpath setup](notes/Tool-Integration.md#run-jcardsim-junit-fixtures).
+
 ## Verify the packaged simulator
 
 With JDK 17, Git, Bash, GNU tar and Python 3, run the following from the repository root.

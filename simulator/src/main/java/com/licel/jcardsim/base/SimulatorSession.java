@@ -51,6 +51,10 @@ public final class SimulatorSession implements BIBO {
     final Thread owner;
 
     SimulatorSession(Simulator simulator, String protocol, Duration timeout, boolean resetOnClose) {
+        this(simulator, protocol, timeout, resetOnClose, true);
+    }
+
+    SimulatorSession(Simulator simulator, String protocol, Duration timeout, boolean resetOnClose, boolean waitForCard) {
         this.simulator = simulator;
         this.owner = Thread.currentThread();
         this.protocol = protocol;
@@ -62,7 +66,11 @@ public final class SimulatorSession implements BIBO {
             throw new IllegalArgumentException("Negative idle timeout");
         }
         idleMillis = timeout.toMillis();
-        simulator.lock.acquireUninterruptibly();
+        if (waitForCard) {
+            simulator.lock.acquireUninterruptibly();
+        } else if (!simulator.lock.tryAcquire()) {
+            throw new IllegalStateException("Close the active card session before using the direct simulator API");
+        }
         if (idleMillis > 0) {
             scheduleTimeout();
         }
@@ -98,7 +106,7 @@ public final class SimulatorSession implements BIBO {
         cancelTimeout();
         try {
             if (resetOnClose) {
-                simulator.reset();
+                simulator.resetLocked();
             }
         } finally {
             simulator.lock.release();

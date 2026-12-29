@@ -1,4 +1,5 @@
 // SPDX-FileCopyrightText: 2014 Robert Bachmann
+// Modified by JCardRuntime contributors in 2026.
 // SPDX-License-Identifier: Apache-2.0
 package com.licel.jcardsim.utils;
 
@@ -52,7 +53,19 @@ public final class AIDUtil {
      * @throws java.lang.NullPointerException if <code>aid</code> is null
      */
     public static CommandAPDU select(AID aid) {
+        return selectCommand(aid);
+    }
+
+    public static CommandAPDU selectCommand(AID aid) {
         return new CommandAPDU(selectBytes(aid));
+    }
+
+    public static byte[] select(String aid) {
+        return selectBytes(create(aid));
+    }
+
+    public static String toString(AID aid) {
+        return ByteUtil.hexString(bytes(aid));
     }
 
     /**

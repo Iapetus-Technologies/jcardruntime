@@ -1,4 +1,5 @@
 // SPDX-FileCopyrightText: 2014 Robert Bachmann
+// Modified by JCardRuntime contributors in 2026.
 // SPDX-License-Identifier: Apache-2.0
 package com.licel.jcardsim.utils;
 
@@ -45,6 +46,30 @@ public final class ByteUtil {
      */
     public static short getShort(byte[] bArray, int offset) {
         return (short) (((short) bArray[offset] << 8) + ((short) bArray[offset + 1] & 0xff));
+    }
+
+    public static byte[] byteArray(String value) {
+        return org.bouncycastle.util.encoders.Hex.decode(value);
+    }
+
+    public static String hexString(byte[] data) {
+        return hexString(data, 0, data.length);
+    }
+
+    public static String hexString(byte[] data, int offset, int length) {
+        java.util.Objects.checkFromIndexSize(offset, length, data.length);
+        return HexFormat.of().withUpperCase().formatHex(data, offset, offset + length);
+    }
+
+    public static void requireSW(byte[] response, short expected) {
+        requireSW(response, Short.toUnsignedInt(expected));
+    }
+
+    public static void requireSW(byte[] response, int expected) {
+        int actual = Short.toUnsignedInt(getSW(response));
+        if (actual != expected) {
+            throw new AssertionError("Expected status word %04X but got %04X".formatted(expected, actual));
+        }
     }
 
     private ByteUtil() {
