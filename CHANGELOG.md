@@ -202,3 +202,9 @@ Established independent build coordinates, executable, reader identity and plugi
 
 - Added direct simulator and Smart Card I/O calls, raw install buffers and legacy byte and AID helpers for JUnit fixtures.
 - Added an [optional test JAR](notes/Tool-Integration.md#legacy-select-return-type) for sources expecting SELECT bytes while retaining the standard apdu4j API.
+
+## Object deletion and live keys · 29 December 2026
+
+- Preserve key components and shared EC domain parameters when an applet requests object deletion. Follow both keys held by a reachable key pair.
+- Retain the built-in Contactless Registry Service applet’s paging buffers during reclamation.
+- Added tests for persistent and transient AES keys, EC keys generated after a deletion request, reselection and reclamation after the last reference is dropped.

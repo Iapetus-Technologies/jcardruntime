@@ -2,7 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.licel.jcardsim.base;
 
+import com.licel.jcardsim.crypto.KeyWithParameters;
+import javacard.security.KeyPair;
 import pro.javacard.engine.core.IsolatingClassReloader;
+import pro.javacard.engine.globalplatform.EngineCRSApplet;
 import pro.javacard.engine.globalplatform.EngineRegistryEntry;
 
 import java.lang.reflect.Modifier;
@@ -44,7 +47,15 @@ final class AppletRoots {
             if (!seen.add(obj)) {
                 continue;
             }
-            if (obj instanceof Object[] elements) {
+            if (obj instanceof KeyPair pair) {
+                // A pair can be the only live reference to either component.
+                if (pair.getPublic() != null) {
+                    pending.add(pair.getPublic());
+                }
+                if (pair.getPrivate() != null) {
+                    pending.add(pair.getPrivate());
+                }
+            } else if (obj instanceof Object[] elements) {
                 for (var element : elements) {
                     if (element != null) {
                         pending.add(element);
@@ -59,7 +70,9 @@ final class AppletRoots {
 
     private static boolean inspect(Class<?> type) {
         return type.getClassLoader() instanceof IsolatingClassReloader
+                || type == EngineCRSApplet.class
                 || javacardx.framework.nio.Buffer.class.isAssignableFrom(type)
+                || KeyWithParameters.isKeyStorage(type)
                 || type == pro.javacard.engine.core.GenericKey.class
                 || pro.javacard.engine.core.CurveKey.class.isAssignableFrom(type)
                 || type == javacardx.security.util.MonotonicCounter.class

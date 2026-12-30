@@ -1,4 +1,5 @@
 // SPDX-FileCopyrightText: 2011 Licel LLC.
+// Modified by JCardRuntime contributors in 2026.
 // SPDX-License-Identifier: Apache-2.0
 package com.licel.jcardsim.crypto;
 
@@ -10,6 +11,12 @@ import org.bouncycastle.crypto.KeyGenerationParameters;
 import java.security.SecureRandom;
 
 public abstract class KeyWithParameters implements Key {
+
+    // Only follow card-owned key storage during object deletion. Provider objects
+    // and the host JVM's cryptographic state are outside the applet graph.
+    public static boolean isKeyStorage(Class<?> type) {
+        return KeyWithParameters.class.isAssignableFrom(type) || type == ECDomain.class || type == ByteContainer.class;
+    }
 
     protected short size;
     // persistent KeyBuilder.TYPE_* constant, for internal comparisons
